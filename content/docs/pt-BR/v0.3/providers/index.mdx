@@ -155,7 +155,7 @@ local_engine = OpenAIEngine(
 
 Compreender as diferenças arquiteturais entre versões auxilia na escolha da configuração ideal:
 
-| Área Arquitetural | Linha de Base `v0.3.4` (Estável) | Última Estável `v0.4.0` |
+| Área Arquitetural | Linha de Base `v0.3.4` (Estável) | Linha estável `v0.4` (patch atual `0.4.1`) |
 | :--- | :--- | :--- |
 | **Motor Gemini em Tempo de Execução** | Baseado no SDK `google-genai` do Google (`from google import genai`). | **Zero Bloqueio de SDK**: Reimplementado com `httpx` assíncrono nativo diretamente contra `https://generativelanguage.googleapis.com/v1beta`. |
 | **Pool de Conexões** | Manipuladores de conexão separados por requisição. | **Pool de Conexões com Ciclo de Vida do Runner**: O `_ClientPool` gerencia conexões persistentes *keepalive* compartilhadas entre turnos via `async with runner:`. |
@@ -163,7 +163,7 @@ Compreender as diferenças arquiteturais entre versões auxilia na escolha da co
 | **Guarda de Credenciais** | `_resolve_api_key` limita chaves de ambiente aos endpoints oficiais exatos e exige credenciais explícitas para URLs remotas customizadas. | Mantém o isolamento *fail-closed*. |
 
 <Callout type="info" title="Pool de Conexões na v0.4.0">
-Na versão estável `v0.3.4`, turnos são executados diretamente via <code>await runner.run_async(...)</code>. Na versão v0.4.0 `v0.4.0`, envolva as execuções do runner dentro de <code>async with runner:</code> para habilitar conexões HTTP persistentes (*keepalive*) compartilhadas entre turnos:
+Na versão estável `v0.3.4`, turnos são executados diretamente via <code>await runner.run_async(...)</code>. Na `v0.4.0`, envolva as execuções do runner dentro de <code>async with runner:</code> para habilitar conexões HTTP persistentes (*keepalive*) compartilhadas entre turnos:
 
 ```python
 # [no-exec: requires real provider engine for turn execution]

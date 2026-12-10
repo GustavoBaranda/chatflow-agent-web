@@ -126,7 +126,7 @@ Network dropouts, rate limits, and tool exceptions can leave conversational stat
 | Method | Signature | Notes |
 | :--- | :--- | :--- |
 | `run_async` | `run_async(session_id, user_message, metadata=None, *, turn_timeout=None) -> AgentResponse` | `turn_timeout` is keyword-only and must be a positive finite number (booleans are rejected with `ValueError`). It starts once the turn holds the session lock. On expiry the turn is rolled back and `TimeoutError` (`asyncio.TimeoutError`) is raised. |
-| `run` | `run(session_id, user_message, metadata=None) -> AgentResponse` | Synchronous convenience wrapper (does **not** accept `turn_timeout`); raises `RuntimeError` if called from a running event loop. |
+| `run` | `run(session_id, user_message, metadata=None, *, turn_timeout=None) -> AgentResponse` | Synchronous wrapper. Since `0.4.1`, keyword-only `turn_timeout` is forwarded to `run_async()` and is not validated again (`0.4.0` did not accept it). `None` sets no limit. Closing the private event loop can return later than the limit while an already-running synchronous tool finishes. Raises `RuntimeError` inside a running event loop. |
 | `spawn_turn` | `spawn_turn(session_id, user_message, metadata=None) -> asyncio.Task[AgentResponse]` | Starts a turn as an independent task, for example a follow-up queued by a tool for its own session. It runs after the current turn ends; do not await it inside that turn (it would deadlock). |
 | `reset_session_async` | `reset_session_async(session_id) -> bool` | Clears session history under the session turn lock, waits for any escaping synchronous thread work, rejects reentrant calls with `ReentrantTurnError`, and offloads file-backed SQLite writes via the store's dedicated 4-worker `ThreadPoolExecutor` (`_run_blocking`). Returns `True` if an existing session was cleared, or `False` if no session existed for `session_id`. |
 | `reset_session` | `reset_session(session_id) -> bool` | Synchronous wrapper around `reset_session_async()`; returns `True` if an existing session was cleared or `False` if none existed, and raises `RuntimeError` inside an active event loop. |
@@ -215,7 +215,7 @@ The `Runner` execution engine includes major concurrency, session-safety, and pe
 * Session locking via `session.lock` serializing messages per session.
 * Checkpoint-based rollback on turn exceptions.
 
-### Latest Stable Enhancements (`v0.4.0`)
+### Enhancements since `v0.4.0`
 * <VersionBadge version="0.4.0" status="stable" /> **Connection Pooling (`async with runner:`):** Inside the scope, the Gemini requests the runner makes on that event loop share one pooled `httpx` client, closed automatically when the scope exits. `Runner.run()`, `TelegramChannel.run()`, and the `WhatsAppChannel` app open this scope automatically:
 ```python
 # [min-version: 0.4.0]

@@ -81,6 +81,7 @@ El constructor de `TelegramChannel` acepta las siguientes opciones:
 | `allowed_updates` | `list[str] \| None` | `None` | Restringe tipos de actualizaciones (ej. `["message"]`). Por defecto todas. |
 | `concurrent_updates` | `bool \| int \| BaseUpdateProcessor` | `False` | Keyword-only (`v0.4.0`). Habilita el procesamiento concurrente entre distintos chats (validado con `ConfigurationError`). |
 | `max_retry_after_seconds` | `float` | `60.0` | Keyword-only (`v0.4.0`). Tiempo máximo de espera (en segundos) ante `RetryAfter` por bloque saliente (validado con `ConfigurationError`). |
+| `turn_timeout` | `float \| None` | `None` | Solo por palabra clave (`v0.4.1`). Se reenvía a `Runner.run_async()`. `None` deja el turno sin límite. Un número positivo y finito de segundos acota el turno; al vencer se revierte la sesión y el bot envía `fallback_message`. `bool`, `0`, negativos, `nan` e `inf` lanzan `ConfigurationError`. |
 
 ## Comandos Integrados y Seguridad en Grupos
 

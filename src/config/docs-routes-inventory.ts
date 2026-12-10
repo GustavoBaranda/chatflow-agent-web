@@ -21,7 +21,7 @@ export const DOCUMENTATION_ROUTE_INVENTORY: readonly RouteMappingEntry[] = [
   { unversionedSubpath: 'getting-started/installation', section: 'getting-started', title: 'Installation' },
   { unversionedSubpath: 'getting-started/quickstart', section: 'getting-started', title: 'Quickstart' },
   { unversionedSubpath: 'getting-started/core-concepts', section: 'getting-started', title: 'Core Concepts' },
-  { unversionedSubpath: 'getting-started/whats-new', section: 'getting-started', title: "What's New in 0.4.0" },
+  { unversionedSubpath: 'getting-started/whats-new', section: 'getting-started', title: "What's New in 0.4.1" },
   { unversionedSubpath: 'getting-started/migration', section: 'getting-started', title: 'Migrating from 0.3.4 to 0.4.0' },
   { unversionedSubpath: 'guides/agents', section: 'guides', title: 'Agents Guide' },
   { unversionedSubpath: 'guides/tools', section: 'guides', title: 'Tools Guide' },

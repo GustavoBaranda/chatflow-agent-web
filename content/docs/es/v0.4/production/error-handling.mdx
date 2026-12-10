@@ -157,9 +157,9 @@ async def execute_turn_with_recovery(
 
 ## Tiempos Límite de Turno y Fronteras de Recursos
 
-<VersionBadge version="0.4.0" status="stable" />
+<VersionBadge version="0.4.1" status="stable" />
 
-A partir de `v0.4.0`, `run_async` admite un parámetro explícito `turn_timeout` (en segundos). A diferencia de los tiempos límite genéricos de petición, `turn_timeout` comienza a contabilizarse únicamente **después** de que la llamada adquiere el bloqueo de sesión, garantizando que los turnos en cola no expiren prematuramente mientras esperan a turnos anteriores:
+Desde `v0.4.0`, `run_async` admite `turn_timeout` solo por palabra clave (en segundos). Desde `v0.4.1`, `Runner.run(session_id, user_message, metadata=None, *, turn_timeout=None)` reenvía ese mismo límite (`run()` de `0.4.0` no lo aceptaba). A diferencia de los tiempos límite genéricos de petición, `turn_timeout` comienza a contabilizarse únicamente **después** de que la llamada adquiere el bloqueo de sesión, así que los turnos en cola no expiran mientras esperan a turnos anteriores:
 
 ```python
 # [min-version: 0.4.0]

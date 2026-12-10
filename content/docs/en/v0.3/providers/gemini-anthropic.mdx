@@ -61,7 +61,7 @@ assistant = Agent(
 The Gemini implementation underwent an architectural shift between releases:
 
 * **In `v0.3.4` (Stable):** The engine uses Google's official `google-genai` SDK (`from google import genai`), which is installed automatically as a core dependency. There is no connection pooling.
-* **In `v0.4.0` (Latest Stable):** The engine was rewritten using native asynchronous `httpx` against `https://generativelanguage.googleapis.com/v1beta`. This removes the `google-genai` dependency and, inside an `async with runner:` scope, lets Gemini requests share one pooled HTTP client.
+* **Since `v0.4.0` (current patch `0.4.1`):** The engine was rewritten using native asynchronous `httpx` against `https://generativelanguage.googleapis.com/v1beta`. This removes the `google-genai` dependency and, inside an `async with runner:` scope, lets Gemini requests share one pooled HTTP client.
 
 In v0.3.4, run turns directly on a shared runner:
 

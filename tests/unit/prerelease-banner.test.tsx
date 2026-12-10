@@ -15,7 +15,7 @@ describe('PrereleaseBanner Component Unit Tests', () => {
       </NextIntlClientProvider>,
     );
 
-    expect(html).toContain('0.4.0');
+    expect(html).toContain('0.4.1');
     expect(html).toContain('0.3.4');
     expect(html).toContain('href="/en/docs/v0.3/guides/agents"');
     expect(html).toContain('data-testid="prerelease-banner"');

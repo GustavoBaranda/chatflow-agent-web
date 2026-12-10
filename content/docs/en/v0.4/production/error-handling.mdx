@@ -155,9 +155,9 @@ async def execute_turn_with_recovery(
 
 ## Turn Timeouts & Resource Boundaries
 
-<VersionBadge version="0.4.0" status="stable" />
+<VersionBadge version="0.4.1" status="stable" />
 
-In `v0.4.0`, `Runner.run_async()` supports an explicit keyword-only `turn_timeout: float | None = None` parameter (in seconds). The synchronous wrapper `Runner.run(session_id, user_message, metadata=None)` does **not** accept `turn_timeout`. Unlike generic request timeouts, `turn_timeout` begins counting only **after** the call acquires the session lock, ensuring queued turns do not expire prematurely while waiting behind earlier turns:
+Since `v0.4.0`, `Runner.run_async()` supports keyword-only `turn_timeout: float | None = None` (seconds). Since `v0.4.1`, `Runner.run(session_id, user_message, metadata=None, *, turn_timeout=None)` forwards that same keyword-only limit (`0.4.0`'s `run()` did not accept it). Unlike generic request timeouts, `turn_timeout` begins counting only **after** the call acquires the session lock, so queued turns do not expire while waiting behind earlier turns:
 
 ```python
 # [min-version: 0.4.0]

@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Documentation Versioning & Navigation E2E Suite (0.4.0 Latest / Stable Promotion)', () => {
-  test('VersionSelector displays active v0.4 Latest / Stable and SDK 0.4.0 badge on /docs/v0.4', async ({ page }) => {
+test.describe('Documentation Versioning & Navigation E2E Suite (0.4.1 Latest / Stable Promotion)', () => {
+  test('VersionSelector displays active v0.4 Latest / Stable and SDK 0.4.1 badge on /docs/v0.4', async ({ page }) => {
     await page.goto('/en/docs/v0.4');
     await page.waitForLoadState('networkidle');
 
@@ -9,7 +9,7 @@ test.describe('Documentation Versioning & Navigation E2E Suite (0.4.0 Latest / S
     await expect(trigger).toBeVisible();
     await expect(trigger).toContainText('v0.4');
     await expect(trigger).toContainText('Latest / Stable');
-    await expect(trigger).toContainText('0.4.0');
+    await expect(trigger).toContainText('0.4.1');
     await expect(trigger).not.toContainText('RC1');
     await expect(trigger).not.toContainText('0.4.0rc1');
   });
@@ -43,7 +43,7 @@ test.describe('Documentation Versioning & Navigation E2E Suite (0.4.0 Latest / S
     expect(page.url()).toContain('/en/docs/v0.4/guides/agents');
   });
 
-  test('VersionSelector dropdown lists only stable versions (0.4.0 and 0.3.4) with zero RC options', async ({ page }) => {
+  test('VersionSelector dropdown lists only stable versions (0.4.1 and 0.3.4) with zero RC options', async ({ page }) => {
     await page.goto('/en/docs/v0.4');
     await page.waitForLoadState('networkidle');
 
@@ -52,7 +52,7 @@ test.describe('Documentation Versioning & Navigation E2E Suite (0.4.0 Latest / S
 
     const listbox = page.locator('[data-testid="version-selector-listbox"]').first();
     await expect(listbox).toBeVisible();
-    await expect(listbox).toContainText('0.4.0');
+    await expect(listbox).toContainText('0.4.1');
     await expect(listbox).toContainText('0.3.4');
     await expect(listbox).not.toContainText('0.4.0rc1');
     await expect(listbox).not.toContainText('0.4.0rc2');
@@ -71,7 +71,7 @@ test.describe('Documentation Versioning & Navigation E2E Suite (0.4.0 Latest / S
     await expect(listbox).toBeVisible();
 
     const option04 = page.locator('[data-testid="version-option-v0.4"]').first();
-    await expect(option04).toContainText('0.4.0');
+    await expect(option04).toContainText('0.4.1');
     await option04.click();
 
     await page.waitForURL(/\/es\/docs\/v0\.4\/guides\/agents/);
@@ -96,12 +96,13 @@ test.describe('Documentation Versioning & Navigation E2E Suite (0.4.0 Latest / S
     expect(page.url()).toContain('/en/docs/v0.3/guides/runner-lifecycle');
   });
 
-  test('renders What is New in 0.4.0 and Migration Guide 0.3.4 -> 0.4.0 across en, es, and pt-BR', async ({ page }) => {
+  test('renders What is New in 0.4.1 and Migration Guide 0.3.4 -> 0.4.0 across en, es, and pt-BR', async ({ page }) => {
     for (const locale of ['en', 'es', 'pt-BR']) {
       const wnRes = await page.goto(`/${locale}/docs/v0.4/getting-started/whats-new`);
       expect(wnRes?.status()).toBe(200);
       await page.waitForLoadState('networkidle');
       await expect(page.locator('article h1, main h1')).toHaveCount(1);
+      await expect(page.locator('main')).toContainText('0.4.1');
       await expect(page.locator('main')).toContainText('0.4.0');
       await expect(page.locator('main')).toContainText('ToolArgumentValidationError');
 

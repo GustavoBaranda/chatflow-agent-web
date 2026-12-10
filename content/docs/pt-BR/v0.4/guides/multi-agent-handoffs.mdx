@@ -167,7 +167,7 @@ A geração e sanitização de handoffs trazem melhorias substanciais de confiab
 * <VersionBadge version="0.3.4" status="stable" /> Sanitização básica por regex: `clean = re.sub(r"[^a-zA-Z0-9_]", "_", name.strip().lower())`.
 * Histórico de sessão compartilhado preserva todo o contexto conversacional entre transferências.
 
-### Melhorias da Versão Estável (`v0.4.0`)
+### Melhorias desde a `v0.4.0`
 * <VersionBadge version="0.4.0" status="stable" /> **Transliteração Unicode NFKD:** Converte automaticamente caracteres com acento para ASCII limpo (ex.: `AtenciónAlCliente` torna-se `transfer_to_atencionalcliente`).
 * <VersionBadge version="0.4.0" status="stable" /> **Fallback Determinístico por Hash:** Nomes de agentes em alfabetos não latinos (ex.: japonês, árabe, cirílico) ou emojis recorrem a um prefixo hash SHA-256 determinístico (`transfer_to_u<hash>`) garantindo sintaxe válida de identificador.
 * <VersionBadge version="0.4.0" status="stable" /> **Desambiguação em Colisões:** Se dois agentes gerarem nomes sanitizados equivalentes, sufixos numéricos (`_2`, `_3`) são adicionados automaticamente para evitar sobreposição de esquemas.

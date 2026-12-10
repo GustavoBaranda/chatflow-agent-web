@@ -128,7 +128,7 @@ Oscilações de rede, limites de taxa de API e exceções em ferramentas podem d
 | Método | Assinatura | Observações |
 | :--- | :--- | :--- |
 | `run_async` | `run_async(session_id, user_message, metadata=None, *, turn_timeout=None) -> AgentResponse` | `turn_timeout` é somente nomeado (*keyword-only*) e deve ser um número positivo e finito (booleanos são rejeitados com `ValueError`). Ele começa a contar quando o turno detém o bloqueio da sessão. Ao expirar, o turno é revertido e `TimeoutError` (`asyncio.TimeoutError`) é lançado. |
-| `run` | `run(session_id, user_message, metadata=None) -> AgentResponse` | Wrapper síncrono (**não** aceita `turn_timeout`); lança `RuntimeError` se chamado a partir de um event loop em execução. |
+| `run` | `run(session_id, user_message, metadata=None, *, turn_timeout=None) -> AgentResponse` | Wrapper síncrono. Desde a `0.4.1`, `turn_timeout` somente por palavra-chave é encaminhado a `run_async()` e não é validado de novo (`0.4.0` não o aceitava). `None` não impõe limite. Fechar o event loop privado pode retornar depois do limite enquanto uma tool síncrona já iniciada termina. Lança `RuntimeError` dentro de um event loop em execução. |
 | `spawn_turn` | `spawn_turn(session_id, user_message, metadata=None) -> asyncio.Task[AgentResponse]` | Inicia um turno como uma task independente, por exemplo um turno de acompanhamento enfileirado por uma ferramenta para sua própria sessão. Ele roda depois que o turno atual termina; não o aguarde (`await`) dentro desse turno (isso causaria um deadlock). |
 | `reset_session_async` | `reset_session_async(session_id) -> bool` | Limpa o histórico sob o lock de turno da sessão, aguarda trabalho síncrono pendente, rejeita chamadas reentrantes com `ReentrantTurnError` e delega escritas SQLite em arquivo ao `ThreadPoolExecutor` dedicado de 4 workers (`_run_blocking`). Retorna `True` se uma sessão existente foi limpa, ou `False` se nenhuma sessão existia para `session_id`. |
 | `reset_session` | `reset_session(session_id) -> bool` | Wrapper síncrono de `reset_session_async()`; retorna `True` se limpou uma sessão existente ou `False` se nenhuma existia, e lança `RuntimeError` dentro de um event loop ativo. |
@@ -217,7 +217,7 @@ O motor de execução do `Runner` recebeu melhorias essenciais de concorrência 
 * Bloqueio de sessão via `session.lock` serializando mensagens por sessão.
 * Reversão baseada em checkpoint para exceções durante o turno.
 
-### Melhorias da Versão Estável (`v0.4.0`)
+### Melhorias desde a `v0.4.0`
 * <VersionBadge version="0.4.0" status="stable" /> **Pool de Conexões (`async with runner:`):** Dentro do escopo, as requisições Gemini que o runner faz naquele event loop compartilham um único cliente `httpx` em pool, fechado quando o escopo termina. `OpenAIEngine` e `AnthropicEngine` continuam abrindo um cliente por tentativa de requisição. `Runner.run()`, `TelegramChannel.run()` e o app do `WhatsAppChannel` abrem esse escopo automaticamente:
 ```python
 # [min-version: 0.4.0]

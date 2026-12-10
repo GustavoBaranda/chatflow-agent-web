@@ -20,7 +20,7 @@ function findMdx(dir: string): string[] {
   return results;
 }
 
-function requireSdkPython(version: '0.3.4' | '0.4.0'): string {
+function requireSdkPython(version: '0.3.4' | '0.4.0' | '0.4.1'): string {
   const winPy = path.join(ROOT, '.cache', 'sdk-venvs', version, 'Scripts', 'python.exe');
   const posixPy = path.join(ROOT, '.cache', 'sdk-venvs', version, 'bin', 'python');
   if (fs.existsSync(winPy)) return winPy;
@@ -32,43 +32,59 @@ function requireSdkPython(version: '0.3.4' | '0.4.0'): string {
 }
 
 describe('PR #48 Audit Remediation — Full SDK Parity, i18n Fixtures, STABLE-ONLY & Offline Fallback', () => {
-  it('H-01: Runner.run() does not accept turn_timeout in SDK 0.4.0 or any public doc (code or prose)', () => {
-    const py = requireSdkPython('0.4.0');
-    const out = execFileSync(
-      py,
-      [
-        '-c',
+  it('H-01: Runner.run() omits turn_timeout on SDK 0.4.0 and accepts keyword-only turn_timeout on SDK 0.4.1', () => {
+    const inspectRun = (py: string) => {
+      const out = execFileSync(
+        py,
         [
-          'import inspect, json',
-          'from chatflow_agent.core.runner import Runner',
-          'run_params = list(inspect.signature(Runner.run).parameters.keys())',
-          'run_async_sig = inspect.signature(Runner.run_async)',
-          'run_async_params = {k: str(v.kind) for k, v in run_async_sig.parameters.items()}',
-          'print(json.dumps({"run": run_params, "run_async": run_async_params}))',
-        ].join('; '),
-      ],
-      { encoding: 'utf8' },
-    );
-    const parsed = JSON.parse(out.trim()) as {
-      run: string[];
-      run_async: Record<string, string>;
-    };
-    expect(parsed.run).toEqual(['self', 'session_id', 'user_message', 'metadata']);
-    expect(parsed.run).not.toContain('turn_timeout');
-    expect(parsed.run_async.turn_timeout).toBe('KEYWORD_ONLY');
-
-    for (const file of findMdx(DOCS_DIR)) {
-      const rel = path.relative(ROOT, file);
-      const text = fs.readFileSync(file, 'utf8');
-      expect(text, `${rel} must not pass turn_timeout to run()`).not.toMatch(/\brun\([^)\n]*turn_timeout/);
-      expect(text, `${rel} must not claim run_async and run both support turn_timeout`).not.toMatch(
-        /`?run_async`?\s+(?:and|y|e)\s+`?run`?[^\n]*turn_timeout/i,
+          '-c',
+          [
+            'import inspect, json',
+            'from chatflow_agent.core.runner import Runner',
+            'run_sig = inspect.signature(Runner.run)',
+            'run_params = list(run_sig.parameters)',
+            'run_kinds = {k: str(v.kind) for k, v in run_sig.parameters.items()}',
+            'run_async_sig = inspect.signature(Runner.run_async)',
+            'run_async_params = {k: str(v.kind) for k, v in run_async_sig.parameters.items()}',
+            'print(json.dumps({"run": run_params, "run_kinds": run_kinds, "run_async": run_async_params}))',
+          ].join('; '),
+        ],
+        { encoding: 'utf8' },
       );
-      expect(text, `${rel} must not claim runner.run() and runner.run_async() both accept turn_timeout`).not.toMatch(
-        /turn_timeout[^\n]*runner\.run\(\)\s+(?:and|y|e)\s+(?:`?await\s+)?runner\.run_async\(\)/i,
+      return JSON.parse(out.trim()) as {
+        run: string[];
+        run_kinds: Record<string, string>;
+        run_async: Record<string, string>;
+      };
+    };
+
+    const v040 = inspectRun(requireSdkPython('0.4.0'));
+    expect(v040.run).toEqual(['self', 'session_id', 'user_message', 'metadata']);
+    expect(v040.run).not.toContain('turn_timeout');
+    expect(v040.run_async.turn_timeout).toBe('KEYWORD_ONLY');
+
+    const v041 = inspectRun(requireSdkPython('0.4.1'));
+    expect(v041.run).toEqual(['self', 'session_id', 'user_message', 'metadata', 'turn_timeout']);
+    expect(v041.run_kinds.turn_timeout).toBe('KEYWORD_ONLY');
+    expect(v041.run_async.turn_timeout).toBe('KEYWORD_ONLY');
+
+    for (const locale of LOCALES) {
+      const current = fs.readFileSync(
+        path.join(DOCS_DIR, locale, 'v0.4', 'guides', 'runner-lifecycle.mdx'),
+        'utf8',
+      );
+      expect(current, `${locale} v0.4 runner docs`).toContain(
+        'run(session_id, user_message, metadata=None, *, turn_timeout=None)',
+      );
+      const legacy = fs.readFileSync(
+        path.join(DOCS_DIR, locale, 'v0.3', 'guides', 'runner-lifecycle.mdx'),
+        'utf8',
+      );
+      expect(legacy, `${locale} v0.3 runner docs`).not.toContain(
+        'run(session_id, user_message, metadata=None, *, turn_timeout=None)',
       );
     }
-  });
+  }, 30000);
 
   it('H-02 & N-08: Distinct-parent duplicate Agent names, WhatsAppChannel signatures, and 4 breaking changes match SDK 0.3.4 vs 0.4.0', () => {
     const py034 = requireSdkPython('0.3.4');

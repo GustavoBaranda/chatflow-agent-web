@@ -1,6 +1,6 @@
 ---
-title: "Novidades na 0.4.0"
-description: Visão geral completa dos novos recursos, validação de argumentos de ferramentas, motor REST direto do Gemini, reversões transacionais e proteções de concorrência no chatflow-agent v0.4.0.
+title: "Novidades na 0.4.1"
+description: Patch estável atual 0.4.1 e a base 0.4.0 — validação de argumentos, REST direto do Gemini, reversão transacional e as APIs compatíveis da 0.4.1.
 sourceRevision: "fe6b247"
 sourceHash: "06800278ea0c31b662d36884c9a6c679edadbd53feda18bce072b6188dd06251"
 ---
@@ -10,11 +10,25 @@ import { Card, Cards } from 'fumadocs-ui/components/card';
 import { VersionBadge } from '@/components/docs/VersionBadge';
 
 <div className="mb-4 flex flex-wrap items-center gap-2">
-  <VersionBadge version="0.4.0" status="stable" />
-  <span className="text-xs text-slate-500 dark:text-slate-400">Comparação de versões: v0.3.4 Estável → v0.4.0 Estável</span>
+  <VersionBadge version="0.4.1" status="stable" />
+  <span className="text-xs text-slate-500 dark:text-slate-400">Patch atual 0.4.1 · comparação de base v0.3.4 → v0.4.0</span>
 </div>
 
-**`chatflow-agent` `0.4.0`** é a versão estável de produção mais recente do framework. Ela consolida todas as melhorias arquiteturais, validação em tempo de execução, endurecimento de segurança e correções do ciclo `0.4.0` em uma base estável unificada.
+**`chatflow-agent` `0.4.1`** é a versão estável atual. **`0.4.0`** continua sendo a primeira versão estável desta linha e a base comparada com `0.3.4` abaixo.
+
+## Mudanças na `0.4.1` (2026-12-07)
+
+Instale o patch atual com `pip install chatflow-agent==0.4.1`. Estas adições preservam as chamadas posicionais existentes:
+
+* **`Runner.run(session_id, user_message, metadata=None, *, turn_timeout=None)`** encaminha o mesmo limite somente por palavra-chave que `run_async()`. O `run()` da `0.4.0` não aceitava `turn_timeout`.
+* **`TelegramChannel(..., *, turn_timeout=None)`** encaminha esse limite a `Runner.run_async()`. `None` deixa o turno sem limite. Ao vencer, a sessão é revertida, o bot envia `fallback_message` e o polling continua.
+* **`OpenAIEngine` e `AnthropicEngine`** aceitam `max_retries=3`, `base_delay=1.0`, `max_delay=10.0` e `attempt_timeout_seconds=None`, somente por palavra-chave. Valores inválidos lançam `ConfigurationError`.
+* **`GeminiEngine`** valida `timeout_seconds` (finito e maior que 0), `max_retries` (inteiro maior ou igual a 0) e `base_delay` / `max_delay` (finitos e maiores ou iguais a 0). A assinatura e os padrões não mudam.
+* **`dedup_ttl_hours`** em `SessionStore` e `SQLiteSessionStore` tem de ser um número finito de horas em `(0, 1000000]` e não um bool. `0`, negativos e strings numéricas lançam `ConfigurationError`. O padrão continua `192`.
+* **`/reset` do `CLIChannel`** limpa o histórico por `Runner.reset_session()`. Na `0.4.0` chamava `session.clear_history()` diretamente.
+* Um turno de SQLite em arquivo é gravado uma única vez, em `commit_turn()`, no fim do turno. Gravações diretas fora de um turno continuam confirmadas na hora.
+
+As seções abaixo registram o que a `0.4.0` mudou em relação à `0.3.4`. Onde a `0.4.1` alterou esse comportamento de novo, a lista da `0.4.1` é o contrato atual.
 
 <Callout type="info" title="Atualizando um projeto existente da v0.3.4?">
 Esta página resume todas as novas capacidades e melhorias de comportamento entre `0.3.4` e `0.4.0`. Para instruções passo a passo e diffs antes/depois das 4 mudanças incompatíveis oficiais, consulte o [Guia de Migração (0.3.4 → 0.4.0)](/pt-BR/docs/v0.4/getting-started/migration).
@@ -22,7 +36,7 @@ Esta página resume todas as novas capacidades e melhorias de comportamento entr
 
 ## Destaques da Versão (`0.3.4` → `0.4.0`)
 
-| Área | `v0.3.4` (Estável Anterior) | `v0.4.0` (Última Estável) |
+| Área | `v0.3.4` (Estável Anterior) | Base `v0.4.0` |
 | :--- | :--- | :--- |
 | **Validação de argumentos de ferramentas** | Apenas schema; argumentos brutos passados diretamente à função | **Validação Pydantic em tempo de execução ativada por padrão (`validate_args=True`)**, lançando `ToolArgumentValidationError` |
 | **Geração de schema de ferramentas** | Mapeamento básico; fallbacks silenciosos em uniões | **Schemas ricos de coleções/uniões**, **`ToolSchemaError`** em uniões não mapeáveis e `Tool.to_openai_parameters()` (tipos não-união desconhecidos mantêm fallback `STRING`/`string`) |
@@ -78,7 +92,7 @@ except ToolArgumentValidationError as exc:
 ## 3. Ciclo de Vida do `Runner`, Reversão Completa e Proteções de Concorrência
 
 * **`async with runner:`:** Encerra de forma limpa o `httpx.AsyncClient` compartilhado do Gemini ao sair do contexto.
-* **`turn_timeout: float | None = None` em `run_async()`:** Parâmetro *keyword-only* disponível exclusivamente em **`await runner.run_async(session_id, user_message, metadata=None, *, turn_timeout=None)`** (o wrapper síncrono `runner.run(session_id, user_message, metadata=None)` **não** aceita `turn_timeout`). Se o turno exceder o tempo limite (contado após adquirir o lock da sessão), ele é cancelado, reverte as alterações e lança `TimeoutError`. Valores booleanos (`True`/`False`) e não positivos ou não finitos lançam `ValueError`.
+* **`turn_timeout: float | None = None` em `run_async()`:** Parâmetro *keyword-only* em **`await runner.run_async(session_id, user_message, metadata=None, *, turn_timeout=None)`**. Na `0.4.0` o wrapper síncrono não aceitava `turn_timeout`; desde a `0.4.1`, `Runner.run(..., *, turn_timeout=None)` encaminha o mesmo limite. Se o turno exceder o tempo limite (contado após adquirir o lock da sessão), ele é cancelado, reverte as alterações e lança `TimeoutError`. Valores booleanos (`True`/`False`) e não positivos ou não finitos lançam `ValueError`.
 * **Rejeição de nomes de `Agent` duplicados e encaminhamento de `Role.SYSTEM`:** O `Runner` rejeita instâncias distintas de `Agent` com o mesmo `.name` na árvore lançando `ValueError`. Na `0.3.4`, mensagens `Role.SYSTEM` no histórico eram preservadas no recorte de janela mas não encaminhadas aos provedores; na `0.4.0`, os motores as encaminham junto às instruções do agente.
 * **Reversão transacional completa:** Restaura histórico, `active_agent` e `metadata` em `Exception`, `CancelledError` e `TimeoutError` (via journal de reversão em memória sobre o esquema SQLite `user_version = 1` existente; lança **`SessionDeletedError`** se a sessão foi removida durante o turno).
 * **Prevenção de turnos reentrantes (`ReentrantTurnError`) e `Runner.spawn_turn()`:** Evita deadlocks ao chamar `runner.run()`, `runner.run_async()` ou `runner.reset_session*()` para o mesmo `session_id` dentro de um turno ativo; use `runner.spawn_turn()` para enfileirar um turno independente.
@@ -114,7 +128,7 @@ except ToolArgumentValidationError as exc:
 
 ## 7. Melhorias nos Canais (`CLIChannel`, `TelegramChannel`, `WhatsAppChannel`)
 
-* **`CLIChannel`:** O comando interativo `/reset` limpa a sessão chamando diretamente `session.clear_history()` sem reiniciar o terminal (**não** utiliza `Runner.reset_session_async()` nem adquire o lock de sessão do `Runner`).
+* **`CLIChannel`:** Na `0.4.0`, `/reset` chamava `session.clear_history()` diretamente. Desde a `0.4.1` limpa o histórico por `Runner.reset_session()`, que espera um turno ativo e o trabalho síncrono residual enquanto mantém o lock da sessão. Metadados e o agente ativo são preservados.
 * **`TelegramChannel`:** `concurrent_updates`, retentativas limitadas para `telegram.error.RetryAfter` (`max_retry_after_seconds=60.0` — se `retry_after` exceder o limite, registra erro e aborta imediatamente sem aguardar nem duplicar blocos já enviados) e `/reset` via `Runner.reset_session_async()`.
 * **`WhatsAppChannel`:** Remoção de `dedup_ttl_hours` (mudança incompatível), parâmetros *keyword-only* (`max_body_size`, `enable_docs`, `queue_timeout_seconds=120.0`), `llm_timeout_seconds` alterado de `30.0` para `120.0` (`float | None`) com avisos estruturados de timeout, validação na construção com `ConfigurationError` para os parâmetros de saída existentes (incluindo `outbound_max_delay`, que mantém o padrão `30.0` da `v0.3.4`), mascaramento de `sender`, ID determinístico `gen_<sha256>` e validação estrita `2xx`.
 

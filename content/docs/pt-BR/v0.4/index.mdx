@@ -1,6 +1,6 @@
 ---
 title: Visão Geral da Documentação
-description: Documentação técnica oficial do chatflow-agent v0.4.0 (Última Estável) — o framework leve e assíncrono em Python para fluxos conversacionais multiagente.
+description: Documentação técnica oficial do chatflow-agent v0.4.1 (Última Estável) — o framework leve e assíncrono em Python para fluxos conversacionais multiagente.
 sourceRevision: "fe6b247"
 sourceHash: "58a231bbe3dadf8938357e42f0b28fbe0b45f94392a0c38d8376bc6839a87b13"
 ---
@@ -11,14 +11,14 @@ import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
 import { VersionBadge } from '@/components/docs/VersionBadge';
 
 <div className="mb-4 flex flex-wrap items-center gap-2">
-  <VersionBadge version="0.4.0" status="stable" />
+  <VersionBadge version="0.4.1" status="stable" />
   <span className="text-xs text-slate-500 dark:text-slate-400">Python &gt;= 3.10 • Licença MIT • Autor: Gustavo Baranda</span>
 </div>
 
 O **`chatflow-agent`** é um framework Python open-source, leve e assíncrono projetado para orquestrar agentes conversacionais de IA, chamadas de funções validadas em tempo de execução, transferências (*handoffs*) multiagente e pipelines multicanal sem o peso de frameworks monolíticos.
 
-<Callout type="info" title="chatflow-agent v0.4.0 — Última Versão Estável">
-Você está consultando a documentação oficial do **`chatflow-agent` `v0.4.0` (`Última Estável`)**. Entre os principais recursos da `v0.4.0` estão validação Pydantic em tempo de execução para argumentos de ferramentas ativada por padrão (`validate_args=True` e `ToolArgumentValidationError`), transporte REST direto do Gemini via `httpx` (removendo a dependência `google-genai`), reversão transacional completa de turnos (histórico, agente ativo e metadados em exceções, cancelamentos e timeouts), prevenção de deadlocks por reentrância (`ReentrantTurnError` e `Runner.spawn_turn()`), `Runner.reset_session_async() -> bool`, SQLite persistente em memória (`db_path=":memory:"`) e validação estrita `ConfigurationError`. Atualizando da `v0.3.4`? Leia [Novidades na 0.4.0](/pt-BR/docs/v0.4/getting-started/whats-new) e o [Guia de Migração (0.3.4 → 0.4.0)](/pt-BR/docs/v0.4/getting-started/migration).
+<Callout type="info" title="chatflow-agent v0.4.1 — Última Versão Estável">
+Você está consultando a documentação oficial do **`chatflow-agent` `v0.4.1` (`Última Estável`)**, o patch atual da linha `0.4`. A `0.4.1` adiciona ajustes de retentativa e `attempt_timeout_seconds` somente por palavra-chave em `OpenAIEngine` e `AnthropicEngine`, `turn_timeout` opcional em `Runner.run()` e `TelegramChannel`, validações mais estritas de `GeminiEngine` e `dedup_ttl_hours`, e um `/reset` do `CLIChannel` seguro para a sessão. A base `0.4.0` continua incluindo validação Pydantic de argumentos de ferramentas (`validate_args=True` e `ToolArgumentValidationError`), transporte REST do Gemini com `httpx` (sem `google-genai`), reversão transacional completa, `ReentrantTurnError` e `Runner.spawn_turn()`, `Runner.reset_session_async()`, SQLite em memória (`db_path=":memory:"`) e `ConfigurationError`. Atualizando da `v0.3.4`? Leia [Novidades na 0.4.1](/pt-BR/docs/v0.4/getting-started/whats-new) e o [Guia de Migração (0.3.4 → 0.4.0)](/pt-BR/docs/v0.4/getting-started/migration).
 </Callout>
 
 ## Arquitetura do Sistema em Resumo
@@ -68,18 +68,18 @@ O `chatflow-agent` desacopla claramente o **raciocínio conversacional** (`Agent
 <Tabs items={['pip (Estável)', 'uv', 'Com Extras de Canais']}>
   <Tab value="pip (Estável)">
 ```bash
-pip install chatflow-agent==0.4.0
+pip install chatflow-agent==0.4.1
 ```
   </Tab>
   <Tab value="uv">
 ```bash
-uv add chatflow-agent==0.4.0
+uv add chatflow-agent==0.4.1
 ```
   </Tab>
   <Tab value="Com Extras de Canais">
 ```bash
 # Instalar com todos os canais opcionais (Telegram, WhatsApp, Webhook/FastAPI)
-pip install "chatflow-agent[all]==0.4.0"
+pip install "chatflow-agent[all]==0.4.1"
 ```
   </Tab>
 </Tabs>
@@ -88,8 +88,8 @@ pip install "chatflow-agent[all]==0.4.0"
 
 <Cards>
   <Card
-    title="Novidades na 0.4.0"
-    description="Explore cada novo recurso, validação em tempo de execução, motor REST direto do Gemini e melhorias de confiabilidade na 0.4.0."
+    title="Novidades na 0.4.1"
+    description="Veja o patch 0.4.1 — retentativas, tempos por tentativa, turn_timeout em run() e no Telegram — e a base 0.4.0."
     href="/pt-BR/docs/v0.4/getting-started/whats-new"
   />
   <Card

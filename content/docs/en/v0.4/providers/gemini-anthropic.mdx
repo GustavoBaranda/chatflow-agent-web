@@ -60,7 +60,7 @@ assistant = Agent(
 The Gemini implementation underwent an architectural upgrade between `v0.3.4` and `v0.4.0`:
 
 * **In `v0.3.4` (Previous Stable):** The engine imported Google's `google-genai` SDK (`from google import genai`), requiring external client library installation.
-* **In `v0.4.0` (Latest Stable):** The engine uses native asynchronous `httpx` directly against `https://generativelanguage.googleapis.com/v1beta` (`google-genai` is no longer a dependency). When Gemini omits a tool call `id`, `GeminiEngine` assigns a collision-resistant synthetic ID (`cf_gemini_<24 hex>`) in local history and omits synthetic IDs when sending `functionResponse` parts back to Gemini (while preserving real provider IDs byte-for-byte). It also supports **connection pooling** across agent turns:
+* **Since `v0.4.0`:** The engine uses native asynchronous `httpx` directly against `https://generativelanguage.googleapis.com/v1beta` (`google-genai` is no longer a dependency). When Gemini omits a tool call `id`, `GeminiEngine` assigns a collision-resistant synthetic ID (`cf_gemini_<24 hex>`) in local history and omits synthetic IDs when sending `functionResponse` parts back to Gemini (while preserving real provider IDs byte-for-byte). It also supports **connection pooling** across agent turns:
 
 ```python
 # [min-version: 0.4.0]
@@ -140,7 +140,7 @@ In `v0.4.0`, `AnthropicEngine` accepts a keyword-only `max_tokens: int = 4096` p
 * **Base Delay:** 1.0 second.
 * **Max Delay:** 10.0 seconds.
 
-These retry values are fixed in `v0.4.0`. When a retried response includes a positive numeric `Retry-After` header, that value replaces the exponential delay (capped at 10 seconds); negative or malformed `Retry-After` headers fall back cleanly to exponential backoff.
+In `v0.4.0` those retry values were fixed. Since `v0.4.1`, `OpenAIEngine` and `AnthropicEngine` accept them as keyword-only arguments: `max_retries=3`, `base_delay=1.0`, and `max_delay=10.0`, plus optional `attempt_timeout_seconds=None` (a positive finite total bound for one HTTP attempt, excluding backoff; expiry raises `ProviderError` and is not retried). Invalid values, including booleans, negatives, and non-finite numbers, raise `ConfigurationError`. `0` is allowed for the three retry settings. `GeminiEngine` already accepted `max_retries`, `base_delay`, and `max_delay` positionally; `0.4.1` validates them and requires `timeout_seconds` to be a finite number greater than 0. When a retried response includes a positive numeric `Retry-After` header, that value replaces the exponential delay (capped by `max_delay`); negative or malformed `Retry-After` headers fall back to exponential backoff.
 
 ---
 

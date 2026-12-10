@@ -26,10 +26,10 @@ describe('Documentation Version Registry', () => {
     expect(Object.keys(DOC_VERSIONS)).toEqual(['v0.4', 'v0.3']);
   });
 
-  it('configures v0.4 as the default Latest / Stable track for published SDK 0.4.0', () => {
+  it('configures v0.4 as the default Latest / Stable track for published SDK 0.4.1', () => {
     const v04 = DOC_VERSIONS['v0.4'];
     expect(v04.track).toBe('v0.4');
-    expect(v04.sdkVersion).toBe('0.4.0');
+    expect(v04.sdkVersion).toBe('0.4.1');
     expect(v04.status).toBe('stable');
     expect(v04.badgeLabel).toBe('Latest / Stable');
     expect(v04.isDefault).toBe(true);
@@ -62,7 +62,7 @@ describe('Documentation Version Registry', () => {
   });
 
   it('resolves version configuration accurately', () => {
-    expect(getVersionConfig('v0.4').sdkVersion).toBe('0.4.0');
+    expect(getVersionConfig('v0.4').sdkVersion).toBe('0.4.1');
     expect(getVersionConfig('v0.3').sdkVersion).toBe('0.3.4');
     expect(getDefaultVersionConfig().track).toBe('v0.4');
   });

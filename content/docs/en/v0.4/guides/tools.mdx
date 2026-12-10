@@ -124,7 +124,7 @@ Tool schema generation and runtime execution include major safety upgrades in **
 * Single-level type mapping for primitive types and unparameterized `list`/`dict`.
 * Sync functions offloaded via `asyncio.to_thread` during `execute_async()`, without runtime argument validation.
 
-### Latest Stable Enhancements (`v0.4.0`)
+### Enhancements since `v0.4.0`
 * <VersionBadge version="0.4.0" status="stable" /> **Runtime Pydantic Argument Validation (`validate_args=True` by default):**
   Every tool validates and coerces model-supplied or caller-supplied arguments against its Python type hints before calling the function. Invalid arguments raise **`ToolArgumentValidationError`** (a subclass of `ToolExecutionError`):
   * Unquoted integers and finite floats coerce cleanly to `str` targets, while booleans, lists, dicts, and `None` are rejected for `str`.

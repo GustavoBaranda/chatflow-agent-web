@@ -1,6 +1,6 @@
 ---
 title: Documentation Overview (v0.4 Stable)
-description: Official technical documentation for chatflow-agent v0.4.0 (Latest / Stable) — the lightweight, asynchronous Python framework for multi-agent conversational workflows.
+description: Official technical documentation for chatflow-agent v0.4.1 (Latest / Stable) — the lightweight, asynchronous Python framework for multi-agent conversational workflows.
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -9,14 +9,14 @@ import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
 import { VersionBadge } from '@/components/docs/VersionBadge';
 
 <div className="mb-4 flex flex-wrap items-center gap-2">
-  <VersionBadge version="0.4.0" status="stable" />
+  <VersionBadge version="0.4.1" status="stable" />
   <span className="text-xs text-slate-500 dark:text-slate-400">Python &gt;= 3.10 • MIT License • Author: Gustavo Baranda</span>
 </div>
 
 **`chatflow-agent`** is an open-source, lightweight, asynchronous Python framework engineered for orchestrating conversational AI agents, runtime-validated function calling, multi-agent handoffs, and multi-channel messaging pipelines without monolithic framework bloat.
 
-<Callout type="info" title="chatflow-agent v0.4.0 — Latest Stable Release">
-You are viewing the authoritative documentation for **`chatflow-agent` `v0.4.0` (`Latest / Stable`)**. Key `v0.4.0` capabilities include default runtime Pydantic tool-argument validation (`validate_args=True` and `ToolArgumentValidationError`), direct `httpx` Gemini REST transport (removing the `google-genai` dependency), full transactional turn rollback (history, active agent, and session metadata across exceptions, cancellations, and timeouts), reentrant-turn deadlock prevention (`ReentrantTurnError` and `Runner.spawn_turn()`), session-safe `Runner.reset_session_async()`, persistent in-memory SQLite (`db_path=":memory:"`), and strict `ConfigurationError` validation. Upgrading from `v0.3.4`? Read [What's New in 0.4.0](/en/docs/v0.4/getting-started/whats-new) and the [Migration Guide (0.3.4 → 0.4.0)](/en/docs/v0.4/getting-started/migration).
+<Callout type="info" title="chatflow-agent v0.4.1 — Latest Stable Release">
+You are viewing the authoritative documentation for **`chatflow-agent` `v0.4.1` (`Latest / Stable`)**, the current patch of the `0.4` line. `0.4.1` adds keyword-only retry and `attempt_timeout_seconds` settings on `OpenAIEngine` and `AnthropicEngine`, optional `turn_timeout` on `Runner.run()` and `TelegramChannel`, stricter `GeminiEngine` and `dedup_ttl_hours` checks, and a session-safe `CLIChannel` `/reset`. The `0.4.0` baseline still includes default runtime Pydantic tool-argument validation (`validate_args=True` and `ToolArgumentValidationError`), direct `httpx` Gemini REST transport (removing the `google-genai` dependency), full transactional turn rollback, `ReentrantTurnError` and `Runner.spawn_turn()`, `Runner.reset_session_async()`, persistent in-memory SQLite (`db_path=":memory:"`), and strict `ConfigurationError` validation. Upgrading from `v0.3.4`? Read [What's New in 0.4.1](/en/docs/v0.4/getting-started/whats-new) and the [Migration Guide (0.3.4 → 0.4.0)](/en/docs/v0.4/getting-started/migration).
 </Callout>
 
 ## System Architecture at a Glance
@@ -66,18 +66,18 @@ You are viewing the authoritative documentation for **`chatflow-agent` `v0.4.0` 
 <Tabs items={['pip (Stable)', 'uv', 'With Channel Extras']}>
   <Tab value="pip (Stable)">
 ```bash
-pip install chatflow-agent==0.4.0
+pip install chatflow-agent==0.4.1
 ```
   </Tab>
   <Tab value="uv">
 ```bash
-uv add chatflow-agent==0.4.0
+uv add chatflow-agent==0.4.1
 ```
   </Tab>
   <Tab value="With Channel Extras">
 ```bash
 # Install with all optional channels (Telegram, WhatsApp, Webhook/FastAPI)
-pip install "chatflow-agent[all]==0.4.0"
+pip install "chatflow-agent[all]==0.4.1"
 ```
   </Tab>
 </Tabs>
@@ -86,8 +86,8 @@ pip install "chatflow-agent[all]==0.4.0"
 
 <Cards>
   <Card
-    title="What's New in 0.4.0"
-    description="Explore every new feature, runtime validation upgrade, direct Gemini REST engine, and reliability improvement in 0.4.0."
+    title="What's New in 0.4.1"
+    description="See the 0.4.1 patch — retries, attempt timeouts, turn_timeout on run() and Telegram — plus the 0.4.0 baseline."
     href="/en/docs/v0.4/getting-started/whats-new"
   />
   <Card

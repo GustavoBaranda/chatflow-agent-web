@@ -1,6 +1,6 @@
 ---
 title: "Instalación"
-description: "Instala chatflow-agent v0.4.0 desde PyPI, configura extras opcionales de canales y credenciales de proveedores LLM."
+description: "Instala chatflow-agent v0.4.1 desde PyPI, configura extras opcionales de canales y credenciales de proveedores LLM."
 sourceRevision: "f77ac95"
 sourceHash: "8687926be034ca3e99b09f415e68bea6a6b228195f789bb48a76e9fb8a8f6859"
 ---
@@ -11,10 +11,10 @@ import { Step, Steps } from 'fumadocs-ui/components/steps';
 import { VersionBadge } from '@/components/docs/VersionBadge';
 
 <div className="mb-4">
-  <VersionBadge version="0.4.0" status="stable" />
+  <VersionBadge version="0.4.1" status="stable" />
 </div>
 
-`chatflow-agent` se distribuye en [PyPI](https://pypi.org/project/chatflow-agent/) con un núcleo mínimo. En **`v0.4.0`**, el paquete principal depende únicamente de **`pydantic>=2.6.0`** y **`httpx>=0.27.0,<1.0`** (`google-genai` se eliminó en `v0.4.0` porque `GeminiEngine` ahora llama directamente a la API REST de Gemini sobre `httpx.AsyncClient`). Las integraciones de canales (`telegram`, `whatsapp`, `webhook`) se ofrecen como extras opcionales para mantener ligeros los contenedores de producción.
+`chatflow-agent` se distribuye en [PyPI](https://pypi.org/project/chatflow-agent/) con un núcleo mínimo. Desde **`v0.4.0`** (parche actual **`0.4.1`**), el paquete principal depende únicamente de **`pydantic>=2.6.0`** y **`httpx>=0.27.0,<1.0`** (`google-genai` se eliminó en `v0.4.0` porque `GeminiEngine` ahora llama directamente a la API REST de Gemini sobre `httpx.AsyncClient`). Las integraciones de canales (`telegram`, `whatsapp`, `webhook`) se ofrecen como extras opcionales para mantener ligeros los contenedores de producción.
 
 ## Requisitos del Sistema
 
@@ -54,41 +54,41 @@ source .venv/bin/activate
       </Tab>
       <Tab value="poetry">
 ```bash
-poetry add chatflow-agent@0.4.0
+poetry add chatflow-agent@0.4.1
 ```
       </Tab>
     </Tabs>
   </Step>
 
   <Step>
-    ### Instala `chatflow-agent` v0.4.0
+    ### Instala `chatflow-agent` v0.4.1
 
     Elige el comando de instalación según tu despliegue:
 
-    <Tabs items={['Core SDK (0.4.0)', 'Extra Telegram', 'Extra WhatsApp', 'Extra Webhook', 'Todos los Extras']}>
-      <Tab value="Core SDK (0.4.0)">
+    <Tabs items={['Core SDK (0.4.1)', 'Extra Telegram', 'Extra WhatsApp', 'Extra Webhook', 'Todos los Extras']}>
+      <Tab value="Core SDK (0.4.1)">
 ```bash
-pip install chatflow-agent==0.4.0
+pip install chatflow-agent==0.4.1
 ```
       </Tab>
       <Tab value="Extra Telegram">
 ```bash
-pip install "chatflow-agent[telegram]==0.4.0"
+pip install "chatflow-agent[telegram]==0.4.1"
 ```
       </Tab>
       <Tab value="Extra WhatsApp">
 ```bash
-pip install "chatflow-agent[whatsapp]==0.4.0"
+pip install "chatflow-agent[whatsapp]==0.4.1"
 ```
       </Tab>
       <Tab value="Extra Webhook">
 ```bash
-pip install "chatflow-agent[webhook]==0.4.0"
+pip install "chatflow-agent[webhook]==0.4.1"
 ```
       </Tab>
       <Tab value="Todos los Extras">
 ```bash
-pip install "chatflow-agent[all]==0.4.0"
+pip install "chatflow-agent[all]==0.4.1"
 ```
       </Tab>
     </Tabs>
@@ -111,16 +111,16 @@ print("Installed version:", chatflow_agent.__version__)
 
 ## Matriz de Dependencias Principales y Extras Opcionales
 
-La tabla siguiente refleja exactamente los metadatos (`Requires-Dist` y `Provides-Extra`) publicados en la wheel **`chatflow-agent==0.4.0`**:
+La tabla siguiente refleja exactamente los metadatos (`Requires-Dist` y `Provides-Extra`) publicados en la wheel **`chatflow-agent==0.4.1`**:
 
 | Línea / Extra | Comando de Instalación | Paquetes Añadidos | Requerido Por |
 | :--- | :--- | :--- | :--- |
-| *(Core — siempre instalado)* | `pip install chatflow-agent==0.4.0` | `pydantic>=2.6.0`, `httpx>=0.27.0,<1.0` | `Agent`, `Runner`, `OpenAIEngine`, `GeminiEngine`, `AnthropicEngine`, `SessionStore`, `SQLiteSessionStore`, `CLIChannel` |
-| `telegram` | `pip install "chatflow-agent[telegram]==0.4.0"` | `python-telegram-bot>=21.0` | `TelegramChannel` |
-| `whatsapp` | `pip install "chatflow-agent[whatsapp]==0.4.0"` | `fastapi>=0.110.0`, `uvicorn>=0.29.0` | `WhatsAppChannel` |
-| `webhook` | `pip install "chatflow-agent[webhook]==0.4.0"` | `fastapi>=0.110.0`, `uvicorn>=0.29.0` | Endpoints HTTP FastAPI personalizados (no existe un canal genérico integrado; consulta [Webhooks Personalizados](/es/docs/v0.4/integrations/webhook)) |
-| `all` | `pip install "chatflow-agent[all]==0.4.0"` | `python-telegram-bot>=21.0`, `fastapi>=0.110.0`, `uvicorn>=0.29.0` | Despliegues multicanal completos |
-| `dev` | `pip install "chatflow-agent[dev]==0.4.0"` | `pytest>=8.0.0`, `pytest-asyncio>=0.23.0`, `ruff>=0.4.0`, `mypy>=1.9.0` | Contribuir y ejecutar la suite de pruebas del SDK |
+| *(Core — siempre instalado)* | `pip install chatflow-agent==0.4.1` | `pydantic>=2.6.0`, `httpx>=0.27.0,<1.0` | `Agent`, `Runner`, `OpenAIEngine`, `GeminiEngine`, `AnthropicEngine`, `SessionStore`, `SQLiteSessionStore`, `CLIChannel` |
+| `telegram` | `pip install "chatflow-agent[telegram]==0.4.1"` | `python-telegram-bot>=21.0` | `TelegramChannel` |
+| `whatsapp` | `pip install "chatflow-agent[whatsapp]==0.4.1"` | `fastapi>=0.110.0`, `uvicorn>=0.29.0` | `WhatsAppChannel` |
+| `webhook` | `pip install "chatflow-agent[webhook]==0.4.1"` | `fastapi>=0.110.0`, `uvicorn>=0.29.0` | Endpoints HTTP FastAPI personalizados (no existe un canal genérico integrado; consulta [Webhooks Personalizados](/es/docs/v0.4/integrations/webhook)) |
+| `all` | `pip install "chatflow-agent[all]==0.4.1"` | `python-telegram-bot>=21.0`, `fastapi>=0.110.0`, `uvicorn>=0.29.0` | Despliegues multicanal completos |
+| `dev` | `pip install "chatflow-agent[dev]==0.4.1"` | `pytest>=8.0.0`, `pytest-asyncio>=0.23.0`, `ruff>=0.4.0`, `mypy>=1.9.0` | Contribuir y ejecutar la suite de pruebas del SDK |
 
 <Callout type="info" title="Importaciones Perezosas de Canales y DependencyError">
 Si intentas instanciar `TelegramChannel` o `WhatsAppChannel` sin instalar su extra correspondiente, `chatflow-agent` lanza un `DependencyError` descriptivo con el comando `pip install` exacto necesario.

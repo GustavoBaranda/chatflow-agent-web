@@ -62,7 +62,7 @@ assistant = Agent(
 La implementación de Gemini experimentó una transformación arquitectónica fundamental entre versiones:
 
 * **En `v0.3.4` (Estable):** El motor importaba el SDK oficial `google-genai` de Google (`from google import genai`), requiriendo la instalación de librerías cliente externas.
-* **En `v0.4.0` (Última Estable):** El motor se reescribió por completo utilizando `httpx` asíncrono nativo directamente contra `https://generativelanguage.googleapis.com/v1beta`. Esto elimina dependencias pesadas y habilita un **pool de conexiones persistentes (keepalive)** entre turnos del agente:
+* **Desde `v0.4.0`:** El motor se reescribió por completo utilizando `httpx` asíncrono nativo directamente contra `https://generativelanguage.googleapis.com/v1beta`. Esto elimina dependencias pesadas y habilita un **pool de conexiones persistentes (keepalive)** entre turnos del agente:
 
 ```python
 # [min-version: 0.4.0]
@@ -139,7 +139,7 @@ editor = Agent(
 * **Demora Base:** 1.0 segundo.
 * **Demora Máxima:** 10.0 segundos.
 
-Estos valores son fijos en v0.4.0; no son parámetros del constructor. Cuando una respuesta reintentada incluye un encabezado `Retry-After` numérico, ese valor sustituye a la demora exponencial, pero la espera sigue limitada a 10 segundos, por lo que una demora solicitada mayor no se respeta por completo.
+En `v0.4.0` esos valores de reintento eran fijos. Desde `v0.4.1`, `OpenAIEngine` y `AnthropicEngine` los aceptan solo por palabra clave: `max_retries=3`, `base_delay=1.0` y `max_delay=10.0`, más `attempt_timeout_seconds=None` (límite total positivo y finito de un intento HTTP, sin el backoff; al vencer lanza `ProviderError` y no reintenta). Los valores inválidos, incluidos booleanos, negativos y no finitos, lanzan `ConfigurationError`. `0` está permitido en los tres ajustes de reintento. `GeminiEngine` ya aceptaba `max_retries`, `base_delay` y `max_delay` en forma posicional; `0.4.1` los valida y exige que `timeout_seconds` sea un número finito mayor que 0. Cuando una respuesta reintentada incluye un `Retry-After` numérico positivo, ese valor reemplaza la demora exponencial (acotada por `max_delay`); un `Retry-After` negativo o malformado vuelve al backoff exponencial.
 
 ---
 

@@ -4,9 +4,9 @@ import { renderToString } from 'react-dom/server';
 import { VersionBadge } from '@/components/docs/VersionBadge';
 
 describe('VersionBadge Component', () => {
-  it('renders default stable badge for 0.4.0', () => {
+  it('renders default stable badge for 0.4.1', () => {
     const html = renderToString(<VersionBadge />);
-    expect(html).toContain('Stable (0.4.0)');
+    expect(html).toContain('Stable (0.4.1)');
     expect(html).toContain('bg-emerald-50');
   });
 

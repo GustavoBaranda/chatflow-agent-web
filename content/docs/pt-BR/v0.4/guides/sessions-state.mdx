@@ -100,7 +100,7 @@ sqlite_store = SQLiteSessionStore(
 ```
 
 <Callout type="info" title="Parâmetros Exatos do SQLiteSessionStore">
-<code>SQLiteSessionStore</code> aceita <code>db_path</code> (padrão <code>"chatflow.db"</code>; <code>":memory:"</code> mantém os dados durante o tempo de vida do store), <code>default_max_turns</code> (padrão <code>40</code>) e <code>dedup_ttl_hours</code> (padrão <code>192</code>). Libere seus recursos com <code>store.close()</code> ou <code>with SQLiteSessionStore(...) as store:</code>. Ele não aceita parâmetros como <code>busy_timeout</code>; a concorrência de conexões com o banco de dados e o modo WAL de journaling são gerenciados internamente pelo framework.
+<code>SQLiteSessionStore</code> aceita <code>db_path</code> (padrão <code>"chatflow.db"</code>; <code>":memory:"</code> mantém os dados durante o tempo de vida do store), <code>default_max_turns</code> (padrão <code>40</code>) e <code>dedup_ttl_hours</code> (padrão <code>192</code>). Desde a <code>0.4.1</code>, <code>dedup_ttl_hours</code> tem de ser um número finito de horas em <code>(0, 1000000]</code> e não um bool; <code>0</code>, negativos e strings numéricas lançam <code>ConfigurationError</code>. A mesma regra vale para <code>SessionStore</code>. Libere seus recursos com <code>store.close()</code> ou <code>with SQLiteSessionStore(...) as store:</code>. Ele não aceita parâmetros como <code>busy_timeout</code>; a concorrência de conexões com o banco de dados e o modo WAL de journaling são gerenciados internamente pelo framework.
 </Callout>
 
 ### Esquema do Banco de Dados Relacional
@@ -177,7 +177,7 @@ O gerenciamento de sessões introduz otimizações de alta concorrência nas ver
 * Armazenamento `SessionStore` em memória e `SQLiteSessionStore` persistente.
 * TTL de deduplicação de mensagens de 8 dias (`DEFAULT_DEDUP_TTL_HOURS = 192`).
 
-### Melhorias da Versão Estável (`v0.4.0`)
+### Melhorias desde a `v0.4.0`
 * <VersionBadge version="0.4.0" status="stable" /> **Pool Dedicado de Threads para E/S Bloqueante:** No `SQLiteSessionStore` em arquivo, operações de leitura e gravação em disco são descarregadas para um pool privado de 4 threads trabalhadoras (`_BLOCKING_IO_WORKERS = 4`) via `_run_blocking`. Isso impede que a latência de disco trave o loop de eventos assíncrono.
 * <VersionBadge version="0.4.0" status="stable" /> **`SessionDeletedError`:** Se um turno em execução armazenar uma mensagem depois que sua sessão SQLite foi excluída via `store.delete(session_id)`, o turno falha com `SessionDeletedError` em vez de gravar linhas órfãs. Leituras não o lançam, e um turno que ainda aguardava o bloqueio da sessão inicia uma sessão nova e vazia.
 * <VersionBadge version="0.4.0" status="stable" /> **Serialização por Sessão para SQLite:** Os turnos de uma mesma sessão SQLite compartilham um bloqueio por event loop e rodam um de cada vez; com um store em arquivo, eles começam na ordem de chegada. Depois de adquirir o bloqueio, o `Runner` chama `session.refresh()`, que recarrega o histórico, o agente ativo e os metadados confirmados por turnos anteriores (sem efeito para sessões em memória).

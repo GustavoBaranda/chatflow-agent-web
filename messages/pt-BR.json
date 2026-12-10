@@ -101,7 +101,7 @@
     "closingCommunityAction": "Participar da Comunidade"
   },
   "home": {
-    "badge": "chatflow-agent v0.4.0 • Python >= 3.10",
+    "badge": "chatflow-agent v0.4.1 • Python >= 3.10",
     "heroTitle": "Crie Chatflows e Sistemas Multiagentes Contextuais em Python",
     "heroSubtitle": "Conecte modelos de linguagem às suas ferramentas, delegue tarefas entre agentes especializados e mantenha o contexto das conversas em canais reais.",
     "chatflowConcepts": "Como funciona um chatflow em Python",
@@ -128,7 +128,7 @@
     "docCard3Title": "Webhooks Personalizados e API",
     "docCard3Desc": "Crie endpoints próprios com FastAPI, verifique assinaturas HMAC no WhatsApp e conecte canais em tempo real.",
     "docCard3Action": "Ver Integração com Webhook",
-    "verifiedBadge": "Verificado no chatflow-agent v0.4.0",
+    "verifiedBadge": "Verificado no chatflow-agent v0.4.1",
     "featuresTitle": "Projetado para Fluxos Conversacionais do Mundo Real",
     "featuresSubtitle": "Componentes modulares para projetar, testar e integrar fluxos multiagente mantendo o controle total sobre sua arquitetura em Python.",
     "featHandoffsTitle": "Handoffs Nativos entre Agentes",

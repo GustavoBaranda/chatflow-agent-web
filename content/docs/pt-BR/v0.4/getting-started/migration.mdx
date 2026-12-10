@@ -11,11 +11,15 @@ import { Step, Steps } from 'fumadocs-ui/components/steps';
 import { VersionBadge } from '@/components/docs/VersionBadge';
 
 <div className="mb-4 flex flex-wrap items-center gap-2">
-  <VersionBadge version="0.4.0" status="stable" />
-  <span className="text-xs text-slate-500 dark:text-slate-400">Caminho de atualização: v0.3.4 → v0.4.0</span>
+  <VersionBadge version="0.4.1" status="stable" />
+  <span className="text-xs text-slate-500 dark:text-slate-400">Caminho de atualização: v0.3.4 → v0.4.0, alvo de instalação v0.4.1</span>
 </div>
 
-Este guia cobre tudo o que é necessário para atualizar uma aplicação existente em **`chatflow-agent` `0.3.4`** para **`0.4.0`**. A maioria das aplicações que utilizam `Agent`, `Runner`, `@tool` e `SQLiteSessionStore` exige pouca ou nenhuma alteração, obtendo automaticamente validação de argumentos em tempo de execução, reversão transacional completa e transporte REST direto do Gemini via `httpx`.
+Este guia cobre as mudanças incompatíveis para atualizar uma aplicação existente em **`chatflow-agent` `0.3.4`** para a linha **`0.4`**. Instale o patch estável atual, **`0.4.1`**. A maioria das aplicações que utilizam `Agent`, `Runner`, `@tool` e `SQLiteSessionStore` exige pouca ou nenhuma alteração, obtendo automaticamente validação de argumentos em tempo de execução, reversão transacional completa e transporte REST direto do Gemini via `httpx`.
+
+<Callout type="info" title="0.4.1 é a versão a instalar">
+As quatro mudanças incompatíveis desta página chegaram na `0.4.0` e continuam valendo. A `0.4.1` preserva essa API. Ela também rejeita `dedup_ttl_hours` fora de `(0, 1000000]` (`ConfigurationError`), inclusive `0` e strings numéricas, e adiciona `turn_timeout` somente por palavra-chave em `Runner.run()` e `TelegramChannel`, além de ajustes de retentativa em `OpenAIEngine` e `AnthropicEngine`. Veja [Novidades na 0.4.1](/pt-BR/docs/v0.4/getting-started/whats-new).
+</Callout>
 
 Bancos **`SQLiteSessionStore` criados pela `v0.3.4` são 100% compatíveis com a `v0.4.0`**: ambas as versões compartilham **exatamente o mesmo esquema SQLite** (`PRAGMA user_version = 1` e tabelas idênticas `chatflow_sessions`, `chatflow_messages` e `chatflow_processed_messages`), portanto não é necessária nenhuma migração de esquema.
 
@@ -27,17 +31,17 @@ Bancos **`SQLiteSessionStore` criados pela `v0.3.4` são 100% compatíveis com a
 <Tabs items={['pip', 'uv', 'Com Extras']}>
   <Tab value="pip">
 ```bash
-pip install --upgrade "chatflow-agent==0.4.0"
+pip install --upgrade "chatflow-agent==0.4.1"
 ```
   </Tab>
   <Tab value="uv">
 ```bash
-uv add "chatflow-agent==0.4.0"
+uv add "chatflow-agent==0.4.1"
 ```
   </Tab>
   <Tab value="Com Extras">
 ```bash
-pip install --upgrade "chatflow-agent[all]==0.4.0"
+pip install --upgrade "chatflow-agent[all]==0.4.1"
 ```
   </Tab>
 </Tabs>

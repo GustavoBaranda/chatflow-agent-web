@@ -24,7 +24,7 @@ export const GITHUB_REPO_URL = 'https://github.com/GustavoBaranda/chatflow-agent
 export const CREATOR_GITHUB_URL = 'https://github.com/GustavoBaranda';
 export const PYPI_PACKAGE_URL = 'https://pypi.org/project/chatflow-agent/';
 export const LICENSE_URL = 'https://opensource.org/licenses/MIT';
-export const STABLE_SDK_VERSION = '0.4.0';
+export const STABLE_SDK_VERSION = '0.4.1';
 
 export const SECTION_NAMES: Record<string, Record<string, string>> = {
   'getting-started': {

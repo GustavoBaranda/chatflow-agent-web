@@ -63,7 +63,7 @@ assistant = Agent(
 La implementación de Gemini experimentó una evolución arquitectónica entre versiones:
 
 * **En `v0.3.4` (Estable):** El motor usa el SDK oficial `google-genai` de Google (`from google import genai`), que se instala automáticamente como dependencia principal. No hay pool de conexiones.
-* **En `v0.4.0` (Última Estable):** El motor fue reescrito utilizando `httpx` asíncrono nativo contra `https://generativelanguage.googleapis.com/v1beta`. Esto elimina la dependencia de `google-genai` y, dentro de un ámbito `async with runner:`, permite que las peticiones a Gemini compartan un único cliente HTTP con pool de conexiones.
+* **Desde `v0.4.0` (parche actual `0.4.1`):** El motor fue reescrito utilizando `httpx` asíncrono nativo contra `https://generativelanguage.googleapis.com/v1beta`. Esto elimina la dependencia de `google-genai` y, dentro de un ámbito `async with runner:`, permite que las peticiones a Gemini compartan un único cliente HTTP con pool de conexiones.
 
 En v0.3.4, ejecuta los turnos directamente sobre un runner compartido:
 

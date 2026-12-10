@@ -50,8 +50,8 @@ test.describe('Navigation, Home, and About Suite', () => {
       'Build Chatflows and Contextual Multi-Agent Systems in Python',
     );
 
-    // Release badge with v0.4.0
-    const badge = page.locator('text=chatflow-agent v0.4.0').first();
+    // Release badge with v0.4.1
+    const badge = page.locator('text=chatflow-agent v0.4.1').first();
     await expect(badge).toBeVisible();
 
     // Primary CTA buttons (no broken internal links)
@@ -82,7 +82,7 @@ test.describe('Navigation, Home, and About Suite', () => {
     await expect(codeShowcase).toContainText(
       'from chatflow_agent import Agent, Runner, SQLiteSessionStore',
     );
-    await expect(codeShowcase).toContainText('chatflow-agent v0.4.0');
+    await expect(codeShowcase).toContainText('chatflow-agent v0.4.1');
 
     // Quickstart deep-link
     const quickstartLink = codeShowcase.locator(

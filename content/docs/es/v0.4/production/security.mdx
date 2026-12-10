@@ -131,7 +131,7 @@ def update_email(user_id: int, new_email: str) -> str:
 A partir de `v0.4.0`, `Runner` protege las sesiones frente a turnos reentrantes y carreras con reinicios:
 - Si código iniciado por un turno en curso (una herramienta, o una tarea o hilo que esta inicie: `create_task`, `gather`, `wait_for`, `TaskGroup`, `asyncio.to_thread`) invoca `runner.run_async`, `runner.run`, `runner.reset_session_async` o `runner.reset_session` para la misma sesión, `Runner` lanza `ReentrantTurnError` de inmediato en lugar de provocar un interbloqueo. Utiliza `Runner.spawn_turn()` para encolar un turno posterior.
 - Las peticiones independientes para la misma sesión —incluido `Runner.reset_session_async(session_id)` (utilizado por el `/reset` de `TelegramChannel`)— se serializan mediante el bloqueo de sesión (por instancia de almacén, ID de sesión y bucle de eventos).
-- Ten en cuenta que el comando interactivo `/reset` de `CLIChannel` invoca directamente `session.clear_history()` y **no** llama a `Runner.reset_session_async()` ni adquiere el bloqueo de sesión del `Runner`.
+- Desde `v0.4.1`, el comando interactivo `/reset` de `CLIChannel` llama a `Runner.reset_session()`, que espera un turno activo y el trabajo síncrono residual mientras mantiene el bloqueo de sesión. Se conservan los metadatos y el agente activo. En `v0.4.0`, `/reset` llamaba directamente a `session.clear_history()`.
 
 Límites arquitectónicos en `v0.4.0`:
 - La serialización aplica a una sola instancia de almacén y bucle de eventos; despliegues multiproceso o distribuidos requieren coordinación externa.

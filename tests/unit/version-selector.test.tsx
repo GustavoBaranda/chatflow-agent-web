@@ -14,7 +14,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 describe('VersionSelector Component Unit Tests', () => {
-  it('renders active Latest / Stable track (v0.4) button with badge and SDK version 0.4.0', () => {
+  it('renders active Latest / Stable track (v0.4) button with badge and SDK version 0.4.1', () => {
     const html = renderToString(
       <NextIntlClientProvider locale="en" messages={enMessages}>
         <VersionSelector />
@@ -23,7 +23,7 @@ describe('VersionSelector Component Unit Tests', () => {
 
     expect(html).toContain('v0.4');
     expect(html).toContain('Latest / Stable');
-    expect(html).toContain('0.4.0');
+    expect(html).toContain('0.4.1');
     expect(html).not.toContain('0.4.0rc1');
     expect(html).not.toContain('RC1');
     expect(html).toContain('aria-haspopup="listbox"');

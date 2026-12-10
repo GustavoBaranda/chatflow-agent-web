@@ -157,9 +157,9 @@ async def execute_turn_with_recovery(
 
 ## Timeouts de Turno e Fronteiras de Recursos
 
-<VersionBadge version="0.4.0" status="stable" />
+<VersionBadge version="0.4.1" status="stable" />
 
-A partir da `v0.4.0`, `run_async` suporta o parâmetro explícito `turn_timeout` (em segundos). Diferente de timeouts de requisição genéricos, `turn_timeout` inicia a contagem somente **após** a chamada adquirir a trava da sessão, garantindo que turnos enfileirados não expirem prematuramente enquanto aguardam turnos anteriores:
+Desde a `v0.4.0`, `run_async` aceita `turn_timeout` somente por palavra-chave (em segundos). Desde a `0.4.1`, `Runner.run(session_id, user_message, metadata=None, *, turn_timeout=None)` encaminha o mesmo limite (`run()` da `0.4.0` não o aceitava). Diferente de timeouts de requisição genéricos, `turn_timeout` inicia a contagem somente **após** a chamada adquirir a trava da sessão, então turnos enfileirados não expiram enquanto aguardam turnos anteriores:
 
 ```python
 # [min-version: 0.4.0]

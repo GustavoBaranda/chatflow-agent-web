@@ -28,7 +28,7 @@ python --version
 
 ## Instalando o Pacote Principal
 
-O `chatflow-agent` mantém suas dependências principais enxutas: na `v0.3.4` elas são `google-genai` (usada pelo `GeminiEngine`), `pydantic` e `httpx`. Para fixar a versão estável anterior `v0.3.4` (ou instalar a versão estável mais recente `v0.4.0`):
+O `chatflow-agent` mantém suas dependências principais enxutas: na `v0.3.4` elas são `google-genai` (usada pelo `GeminiEngine`), `pydantic` e `httpx`. Para fixar a versão estável anterior `v0.3.4` (ou instalar a versão estável mais recente `v0.4.1`):
 
 <Tabs items={['pip', 'uv', 'poetry']}>
   <Tab value="pip">
@@ -36,7 +36,7 @@ O `chatflow-agent` mantém suas dependências principais enxutas: na `v0.3.4` el
 # Instalar a versão v0.3.4
 pip install "chatflow-agent==0.3.4"
 
-# Ou instalar a versão estável mais recente (v0.4.0 - recomendada para novos projetos)
+# Ou instalar a versão estável mais recente (v0.4.1 - recomendada para novos projetos)
 pip install chatflow-agent
 ```
   </Tab>
@@ -45,7 +45,7 @@ pip install chatflow-agent
 # Instalar a versão v0.3.4 com uv
 uv add "chatflow-agent==0.3.4"
 
-# Ou instalar a versão estável mais recente (v0.4.0)
+# Ou instalar a versão estável mais recente (v0.4.1)
 uv add chatflow-agent
 ```
   </Tab>
@@ -54,14 +54,14 @@ uv add chatflow-agent
 # Instalar a versão v0.3.4 com poetry
 poetry add "chatflow-agent==0.3.4"
 
-# Ou instalar a versão estável mais recente (v0.4.0)
+# Ou instalar a versão estável mais recente (v0.4.1)
 poetry add chatflow-agent
 ```
   </Tab>
 </Tabs>
 
 <Callout type="info" title="Dependências Principais">
-Na versão **v0.3.4**, as dependências principais são `google-genai>=0.1.1`, `pydantic>=2.6.0` e `httpx>=0.27.0`; `google-genai` é instalada automaticamente. A partir da **v0.4.0** (Última Estável), `google-genai` deixa de ser uma dependência: os motores Gemini, Anthropic e compatíveis com OpenAI comunicam-se todos via REST com `httpx`. A persistência com SQLite utiliza a biblioteca padrão `sqlite3` do Python, sem necessidade de drivers adicionais de terceiros.
+Na versão **v0.3.4**, as dependências principais são `google-genai>=0.1.1`, `pydantic>=2.6.0` e `httpx>=0.27.0`; `google-genai` é instalada automaticamente. A partir da **v0.4.0** (patch estável atual **v0.4.1**), `google-genai` deixa de ser uma dependência: os motores Gemini, Anthropic e compatíveis com OpenAI comunicam-se todos via REST com `httpx`. A persistência com SQLite utiliza a biblioteca padrão `sqlite3` do Python, sem necessidade de drivers adicionais de terceiros.
 </Callout>
 
 ---

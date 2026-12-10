@@ -31,7 +31,7 @@ CACHE_DIR = os.path.join(ROOT_DIR, ".cache")
 VENVS_DIR = os.path.join(CACHE_DIR, "sdk-venvs")
 WHEELS_DIR = os.path.join(CACHE_DIR, "sdk-wheels")
 
-SEMVER_ORDER = ["0.3.0", "0.3.1", "0.3.2", "0.3.3", "0.3.4", "0.4.0rc1", "0.4.0"]
+SEMVER_ORDER = ["0.3.0", "0.3.1", "0.3.2", "0.3.3", "0.3.4", "0.4.0rc1", "0.4.0", "0.4.1"]
 
 
 def semver_gte(v1: str, v2: str) -> bool:
@@ -527,12 +527,12 @@ def run_validation(target_version: str, track: str | None = None) -> dict[str, A
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Validate SDK documentation parity")
-    parser.add_argument("--version", choices=["0.3.4", "0.4.0"], help="Target SDK version")
+    parser.add_argument("--version", choices=["0.3.4", "0.4.0", "0.4.1"], help="Target SDK version")
     parser.add_argument("--track", choices=["v0.3", "v0.4", "all", "auto"], default="auto", help="Documentation track (default: auto)")
     parser.add_argument("--all", action="store_true", help="Validate all versions")
     args = parser.parse_args()
 
-    versions = ["0.3.4", "0.4.0"] if args.all or not args.version else [args.version]
+    versions = ["0.3.4", "0.4.1"] if args.all or not args.version else [args.version]
 
     exit_code = 0
     print("=" * 75)

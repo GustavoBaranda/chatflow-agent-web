@@ -151,7 +151,7 @@ local_engine = OpenAIEngine(
 
 Understanding architectural differences between releases helps choose the right configuration:
 
-| Architectural Area | Previous Stable `v0.3.4` | Latest Stable `v0.4.0` |
+| Architectural Area | Previous Stable `v0.3.4` | `v0.4` stable line (current patch `0.4.1`) |
 | :--- | :--- | :--- |
 | **Gemini Engine Runtime** | Powered by the Google `google-genai` SDK (`from google import genai`). | **Zero-SDK Lock-in**: Re-engineered with native asynchronous `httpx` directly against `https://generativelanguage.googleapis.com/v1beta`. |
 | **Connection Pooling** | Separate connection handles per request. | **Runner Lifespan Client Pool** for `GeminiEngine`: inside `async with runner:`, Gemini requests share one pooled `httpx` client. |

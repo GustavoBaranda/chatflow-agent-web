@@ -101,7 +101,7 @@
     "closingCommunityAction": "Join Community Discussions"
   },
   "home": {
-    "badge": "chatflow-agent v0.4.0 • Python >= 3.10",
+    "badge": "chatflow-agent v0.4.1 • Python >= 3.10",
     "heroTitle": "Build Chatflows and Contextual Multi-Agent Systems in Python",
     "heroSubtitle": "Connect language models with your tools, delegate specialized tasks across agents, and keep conversation state consistent across real messaging channels.",
     "chatflowConcepts": "How a chatflow works in Python",
@@ -128,7 +128,7 @@
     "docCard3Title": "Custom Webhooks & API",
     "docCard3Desc": "Build custom FastAPI endpoints, verify incoming WhatsApp HMAC signatures, and connect real-time channels.",
     "docCard3Action": "View Webhook Integration",
-    "verifiedBadge": "Verified on chatflow-agent v0.4.0",
+    "verifiedBadge": "Verified on chatflow-agent v0.4.1",
     "featuresTitle": "Built for Real-World Conversational Workflows",
     "featuresSubtitle": "Modular building blocks to design, test, and integrate multi-agent workflows while keeping full control of your Python architecture.",
     "featHandoffsTitle": "Native Multi-Agent Handoffs",

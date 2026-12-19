@@ -12,7 +12,7 @@ import { VersionBadge } from '@/components/docs/VersionBadge';
   <span className="text-xs text-slate-500 dark:text-slate-400">Release Comparison: v0.3.4 Stable → v0.4.0 Stable</span>
 </div>
 
-**`chatflow-agent` `0.4.0`** is the latest stable production release of the framework. It consolidates every architectural enhancement, runtime validation capability, security hardening improvement, and bug fix developed across the `0.4.0` release cycle into a unified stable baseline.
+**`chatflow-agent` `0.4.0`** is the first stable release of the `0.4` line. It consolidates every architectural enhancement, runtime validation capability, security hardening improvement, and bug fix developed across the `0.4.0` release cycle into a unified stable baseline. The current release, `0.4.1`, adds the changes listed in the [changelog](/en/changelog), which are also marked with a `0.4.1` badge throughout this documentation.
 
 <Callout type="info" title="Upgrading an Existing v0.3.4 Project?">
 This page summarizes all new capabilities and behavioral improvements from `0.3.4` to `0.4.0`. For step-by-step upgrade instructions and before/after code diffs for the 4 official breaking changes, read the [Migration Guide (0.3.4 → 0.4.0)](/en/docs/v0.4/getting-started/migration).
@@ -20,7 +20,7 @@ This page summarizes all new capabilities and behavioral improvements from `0.3.
 
 ## Release Highlights (`0.3.4` → `0.4.0`)
 
-| Area | `v0.3.4` (Previous Stable) | `v0.4.0` (Latest Stable) |
+| Area | `v0.3.4` (Previous Stable) | `v0.4.0` |
 | :--- | :--- | :--- |
 | **Tool Argument Validation** | Schema-only; raw LLM arguments passed directly to functions | **Runtime Pydantic validation enabled by default (`validate_args=True`)**, raising `ToolArgumentValidationError` |
 | **Tool Schema Generation** | Basic primitive/collection mapping; silent union fallbacks | **Rich collection/union schemas**, fail-fast **`ToolSchemaError`** for unmappable union members, and `Tool.to_openai_parameters()` (non-union unknown types keep `STRING`/`string` fallback) |

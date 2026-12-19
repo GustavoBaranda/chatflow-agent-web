@@ -22,9 +22,9 @@ test.describe('Changelog page', () => {
       await expect(page.locator('#v0\\.4\\.1')).toBeVisible();
 
       // Only the versions documented by a track link to that track.
-      await expect(page.locator(`section[data-release="0.4.0"] a[href="/${locale}/docs/v0.4"]`)).toHaveCount(1);
+      await expect(page.locator(`section[data-release="0.4.1"] a[href="/${locale}/docs/v0.4"]`)).toHaveCount(1);
       await expect(page.locator(`section[data-release="0.3.4"] a[href="/${locale}/docs/v0.3"]`)).toHaveCount(1);
-      await expect(page.locator(`section[data-release="0.4.1"] a[href^="/${locale}/docs"]`)).toHaveCount(0);
+      await expect(page.locator(`section[data-release="0.4.0"] a[href="/${locale}/docs/v0.4"]`)).toHaveCount(0);
 
       await expect(
         page.locator('section[data-release="0.4.1"] a[href="https://github.com/GustavoBaranda/chatflow-agent/releases/tag/v0.4.1"]'),

@@ -1,8 +1,8 @@
 ---
 title: "Handoffs Multi-Agente"
 description: "Orquestación de enjambres autónomos, delegación punto a punto, herramientas sintéticas de transferencia y prevención de ciclos en chatflow-agent."
-sourceRevision: "ea21c65"
-sourceHash: "e864bfe54fbdf09d478655f773801d75dd28da983600addf4c4f1502c8bc4ea9"
+sourceRevision: "b4b2133"
+sourceHash: "d76f81579d004abda123c738fb2caff8fd56991ccfe32468df8ec04406226312"
 ---
 
 import { VersionBadge } from '@/components/docs/VersionBadge';
@@ -167,7 +167,7 @@ La generación y sanitización de transferencias incorporan mejoras fundamentale
 * <VersionBadge version="0.3.4" status="stable" /> Sanitización básica por regex: `clean = re.sub(r"[^a-zA-Z0-9_]", "_", name.strip().lower())`.
 * El historial de sesión compartido preserva el contexto conversacional íntegro a través de las transferencias.
 
-### Mejoras de la Última Versión Estable (`v0.4.0`)
+### Mejoras en `v0.4.0`
 * <VersionBadge version="0.4.0" status="stable" /> **Transliteración Unicode NFKD:** Normaliza automáticamente caracteres con tildes a ASCII limpio (ej. `AtenciónAlCliente` se convierte en `transfer_to_atencionalcliente`).
 * <VersionBadge version="0.4.0" status="stable" /> **Fallbacks Deterministas por Hash:** Nombres de agentes en escrituras no latinas (ej. japonés, árabe, cirílico) o con emojis generan un prefijo hash SHA-256 determinista (`transfer_to_u<hash>`) para garantizar una sintaxis válida de identificador.
 * <VersionBadge version="0.4.0" status="stable" /> **Desambiguación ante Colisiones:** Si dos agentes producen nombres sanitizados en conflicto, se añaden sufijos numéricos (`_2`, `_3`) automáticamente para evitar sobreescrituras en el esquema.

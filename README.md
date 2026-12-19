@@ -6,10 +6,10 @@ Official multilingual documentation platform and web portal for [**`chatflow-age
 
 ## Overview
 
-`chatflow-agent-web` provides developer documentation, architecture deep dives, runnable code examples, and versioned API references for the `chatflow-agent` Python ecosystem.
+`chatflow-agent-web` provides developer documentation, architecture deep dives, runnable code examples, and a release changelog for the `chatflow-agent` Python ecosystem.
 
 The platform is engineered with modern full-stack standards:
-- **Strict Version Isolation:** Distinct documentation tracks for the stable baseline (`v0.3.4`) and upcoming prerelease functionality (`v0.4.0rc1`).
+- **Versioned Documentation Tracks:** One track per minor release line, each documenting its latest stable patch: `v0.4` (latest, default) and `v0.3` (previous). Only stable releases published on PyPI are documented.
 - **Native Multilingual Parity:** 100% topic and code block parity across three launch languages: English (`en`, authoritative source), Spanish (`es`), and Brazilian Portuguese (`pt-BR`).
 - **Automated SDK Parity & AST Validation:** Every code snippet is validated against official published Python wheels from PyPI to prevent documentation rot and signature drift.
 - **Search & Navigation Architecture:** Version-scoped full-text search powered by Fumadocs and isolated sidebar navigation trees.
@@ -20,10 +20,12 @@ The platform is engineered with modern full-stack standards:
 
 ## Supported SDK Versions & Documentation Tracks
 
-| Documentation Track | SDK Release Baseline | Status | Indexability (SEO) | Architecture Focus |
+| Documentation Track | Documented SDK Release | Status | Indexability (SEO) | Architecture Focus |
 | :--- | :--- | :---: | :---: | :--- |
-| **`v0.3`** | `chatflow-agent==0.3.4` | **Stable** | `index, follow` | Synchronous runner loops, file-based SQLite stores, basic handoffs |
-| **`v0.4`** | `chatflow-agent==0.4.0rc1` | **Prerelease** | `noindex, follow` | `async with runner:` context managers, `turn_timeout`, `ReentrantTurnError`, session locks |
+| **`v0.4`** | `chatflow-agent==0.4.1` | **Latest / Stable (default)** | `index, follow` | Turn timeouts and rollback, runtime tool argument validation, native `httpx` Gemini engine, session locks |
+| **`v0.3`** | `chatflow-agent==0.3.4` | **Previous Stable** | `index, follow` | `google-genai` Gemini engine, SQLite sessions, handoffs |
+
+The documented release of each track is defined in [`src/config/docs-versions.ts`](src/config/docs-versions.ts), and `pnpm run check:version-sync` keeps this README, the security policy and the agent guidelines in step with it. Patch releases update their track in place and get an entry in the `/[locale]/changelog` page; a new minor release adds a new track.
 
 ---
 
@@ -32,22 +34,24 @@ The platform is engineered with modern full-stack standards:
 The platform adheres to a strict flagless, native naming convention to ensure international accessibility and prevent country-to-language conflation:
 
 1. **English (`en`)** — The authoritative technical source of truth for all content, signatures, and UI strings.
-2. **Español (`es`)** — Complete, idiomatic Spanish translation across all 42 versioned topics.
-3. **Português do Brasil (`pt-BR`)** — Complete, idiomatic Brazilian Portuguese translation across all 42 versioned topics.
+2. **Español (`es`)** — Complete, idiomatic Spanish translation of all 44 versioned topics and the changelog.
+3. **Português do Brasil (`pt-BR`)** — Complete, idiomatic Brazilian Portuguese translation of all 44 versioned topics and the changelog.
 
 ---
 
 ## Technology Stack
 
-- **Framework:** [Next.js 16.4.3](https://nextjs.org/) (App Router, React Server Components first, `proxy.ts` routing)
-- **Runtime & Library:** [React 19.3.1](https://react.dev/)
-- **Documentation Engine:** [Fumadocs](https://fumadocs.vercel.app/) (`fumadocs-core 16.17.8`, `fumadocs-ui 16.17.8`, `fumadocs-mdx 15.4.10`)
-- **Internationalization (i18n):** [next-intl 4.14.9](https://next-intl.dev/) (Request-based locale detection, compile-time message catalogs)
-- **Styling & Design System:** [Tailwind CSS v4.3.3](https://tailwindcss.com/) (CSS-first architecture via `@tailwindcss/postcss`)
-- **Animations & Icons:** [Framer Motion 14.7.1](https://www.framer.com/motion/), [Lucide React 1.63.0](https://lucide.dev/)
-- **Unit & Integration Testing:** [Vitest 5.0.5](https://vitest.dev/) (462 automated unit and regression tests)
-- **End-to-End Testing:** [Playwright 1.50.0](https://playwright.dev/) (142 browser integration tests)
-- **Python AST Parity Validator:** Python 3.10+ isolated virtual environments validating syntax and execution against published PyPI wheels
+Exact versions are pinned in [`package.json`](package.json) and `pnpm-lock.yaml`.
+
+- **Framework:** [Next.js 16](https://nextjs.org/) (App Router, React Server Components first, `proxy.ts` routing)
+- **Runtime & Library:** [React 19](https://react.dev/)
+- **Documentation Engine:** [Fumadocs](https://fumadocs.vercel.app/) (`fumadocs-core`, `fumadocs-ui`, `fumadocs-mdx`)
+- **Internationalization (i18n):** [next-intl 4](https://next-intl.dev/) (locale-prefixed routes, message catalogs per locale)
+- **Styling & Design System:** [Tailwind CSS v4](https://tailwindcss.com/) (CSS-first architecture via `@tailwindcss/postcss`)
+- **Animations & Icons:** [Framer Motion](https://www.framer.com/motion/), [Lucide React](https://lucide.dev/)
+- **Unit & Integration Testing:** [Vitest](https://vitest.dev/)
+- **End-to-End Testing:** [Playwright](https://playwright.dev/) (Chromium in CI)
+- **Python Parity Validator:** Python 3.10+ isolated virtual environments that check documentation snippets against the published PyPI wheels
 
 ---
 
@@ -80,7 +84,7 @@ pnpm install
 
 ### 3. Provision Isolated SDK Releases for Parity Testing
 
-Download and verify the official PyPI wheels for SDK versions `0.3.4` and `0.4.0rc1`:
+Download and verify the official PyPI wheels for SDK versions `0.3.4`, `0.4.0`, and `0.4.1`:
 
 ```bash
 python scripts/ensure-sdk-releases.py --version all
@@ -103,17 +107,20 @@ Open [http://localhost:3000](http://localhost:3000) in your browser. The root pa
 | Command | Description |
 | :--- | :--- |
 | `pnpm dev` | Start development server with Turbopack / Webpack |
-| `pnpm build` | Generate Fumadocs content collections and compile production build (209 static routes) |
+| `pnpm build` | Generate Fumadocs content collections and compile the production build |
 | `pnpm start` | Serve production build locally on port 3001 |
 | `pnpm run lint` | Run ESLint across all source files |
 | `pnpm run typecheck` | Run TypeScript type checking (`tsc --noEmit`) |
-| `pnpm test` | Run 462 Vitest unit and regression tests |
-| `pnpm run test:e2e` | Run 142 Playwright E2E browser tests (Chromium) |
-| `pnpm run test:sdk:parity` | Validate documentation Python snippets against published SDK releases |
-| `pnpm run check:i18n` | Verify UI message key completeness across all supported locales |
+| `pnpm test` | Run the Vitest unit and regression suite |
+| `pnpm run test:e2e` | Run the Playwright E2E browser suite (CI runs `--project=chromium`) |
+| `pnpm run test:sdk:parity` | Validate documentation snippets against SDK 0.3.4 (v0.3), 0.4.0 and 0.4.1 (v0.4), and audit SDK names mentioned in prose |
+| `pnpm run test:sdk:stable` | Validate the v0.4 track against the SDK release it documents |
+| `pnpm run check:i18n` | Verify message key parity and translation freshness (`sourceHash`, Git-traceable `sourceRevision`) for docs and changelog |
 | `pnpm run check:links` | Audit internal documentation link and version consistency |
 | `pnpm run check:topics` | Verify topic synchronization across all languages and version tracks |
-| `pnpm run verify` | Full quality gate: runs lint, typecheck, i18n, links, topics, unit tests, and SDK parity |
+| `pnpm run check:stable` | Reject prerelease versions and wording in public content (stable-only policy) |
+| `pnpm run check:version-sync` | Check that README, SECURITY and AGENTS name the SDK releases from the version registry |
+| `pnpm run verify` | Full quality gate: lint, typecheck, i18n, links, topics, stable-only, version sync, unit tests, and SDK parity |
 
 ---
 
@@ -122,18 +129,16 @@ Open [http://localhost:3000](http://localhost:3000) in your browser. The root pa
 ```
 content/docs/
 ├── en/                      # Authoritative English documentation baseline
-│   ├── v0.3/                # Stable track (21 topics)
-│   └── v0.4/                # Prerelease track (21 topics)
-├── es/                      # Spanish translation
-│   ├── v0.3/                # Stable track (21 topics)
-│   └── v0.4/                # Prerelease track (21 topics)
-└── pt-BR/                   # Brazilian Portuguese translation
-    ├── v0.3/                # Stable track (21 topics)
-    └── v0.4/                # Prerelease track (21 topics)
+│   ├── v0.3/                # Previous stable track (21 topics)
+│   └── v0.4/                # Latest stable track (23 topics)
+├── es/                      # Spanish translation (same structure)
+└── pt-BR/                   # Brazilian Portuguese translation (same structure)
+content/changelog/
+└── <locale>/index.mdx       # Release history rendered at /[locale]/changelog
 ```
 
-### Section Taxonomy (21 Topics per Track)
-1. **Getting Started:** Overview (`index.mdx`), Installation, Quickstart, Core Concepts
+### Section Taxonomy
+1. **Getting Started:** Overview (`index.mdx`), Installation, Quickstart, Core Concepts, and on `v0.4` What's New and the 0.3.4 → 0.4 Migration Guide
 2. **Core Architecture:** Agents, Runner Lifecycle, Tools, Sessions & State, Multi-Agent Handoffs
 3. **Model Providers:** Providers Overview, OpenAI, Anthropic & Gemini, Ollama (Local)
 4. **Integrations & Channels:** Webhook, Telegram, WhatsApp
@@ -146,9 +151,10 @@ content/docs/
 1. **Authoritative Source:** English documentation in `content/docs/en/` is the sole technical source of truth.
 2. **Deterministic Fallback:** If a localized topic in `es` or `pt-BR` is missing, the router renders the authoritative English version, displays a `TranslationNotice` banner, and sets `<meta name="robots" content="noindex, follow" />` to safeguard SEO against duplicate English content on localized URLs.
 3. **Canonical Versioning:** 
-   - Stable documentation routes use explicit version prefixes (e.g., `/[locale]/docs/v0.3/guides/agents`).
-   - Legacy unversioned paths (e.g., `/[locale]/docs/guides/agents`) automatically alias to the stable track and declare canonical URLs pointing to `/v0.3/`.
-   - Prerelease `v0.4` routes are isolated and declare `robots: noindex, follow`.
+   - Documentation routes use explicit track prefixes (e.g., `/[locale]/docs/v0.4/guides/agents`).
+   - Unversioned paths (e.g., `/[locale]/docs/guides/agents`) redirect to the default `v0.4` track.
+   - Release aliases such as `/[locale]/docs/v0.4.1` or `/[locale]/docs/0.3.4` redirect to their track.
+4. **Stable Releases Only:** Prerelease builds are never documented or listed; `pnpm run check:stable` enforces this in docs, changelog and UI messages.
 
 ---
 

@@ -1,8 +1,8 @@
 ---
 title: "Visão Geral dos Provedores de LLM"
 description: "Arquitetura de motores, resolução dinâmica de provedores, políticas de segurança e execução de múltiplos modelos no chatflow-agent."
-sourceRevision: "ea21c65"
-sourceHash: "d4d395faa5d3e051031a33c1a1e189a0f3e787d2b2c3dd9fc050ea388552b71e"
+sourceRevision: "b4b2133"
+sourceHash: "0d88061952ec750a34b686cacd4b2182326b9bb2746e90fceeb585ac67dc5d8c"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -153,7 +153,7 @@ local_engine = OpenAIEngine(
 
 Compreender as diferenças arquiteturais entre as versões ajuda a escolher a configuração ideal:
 
-| Área Arquitetural | Linha Base `v0.3.4` (Estável) | Última Estável `v0.4.0` |
+| Área Arquitetural | Linha Base `v0.3.4` (Estável) | `v0.4.0` e Posteriores |
 | :--- | :--- | :--- |
 | **Runtime do Gemini Engine** | Baseado no SDK `google-genai` do Google (`from google import genai`). | **Zero Bloqueio de SDK**: Reformulado com `httpx` assíncrono nativo diretamente contra `https://generativelanguage.googleapis.com/v1beta`. |
 | **Pools de Conexões** | Handles de conexão separados por requisição. | **Pool de Clientes no Ciclo de Vida do Runner** para o `GeminiEngine`: dentro de `async with runner:`, as requisições Gemini compartilham um único cliente `httpx` em pool. Os motores compatíveis com OpenAI e Anthropic continuam usando um cliente por tentativa de requisição. |
@@ -182,6 +182,49 @@ async def main():
 asyncio.run(main())
 ```
 </Callout>
+
+## Mudanças na `v0.4.1`
+
+<VersionBadge version="0.4.1" status="stable" />
+
+* **Configurações de nova tentativa no `OpenAIEngine` e no `AnthropicEngine`:** Os dois construtores aceitam, somente nomeados, `max_retries` (padrão `3`), `base_delay` (padrão `1.0`) e `max_delay` (padrão `10.0`). As chamadas posicionais existentes mantêm os padrões e a fórmula de espera anteriores, e `0` é permitido nos três. Na `v0.4.0` esses valores eram fixos. O `GeminiEngine` já os aceitava.
+* **Tempo total por tentativa HTTP:** `OpenAIEngine` e `AnthropicEngine` aceitam `attempt_timeout_seconds`, somente nomeado. Com o padrão, `None`, `timeout` continua limitando separadamente cada operação de conexão, leitura, escrita e pool, então uma resposta que chega aos poucos pode ultrapassá-lo. Um valor positivo limita o tempo total de cada tentativa (sem contar a espera entre novas tentativas); ao expirar, a tentativa é cancelada e `ProviderError` é lançado sem nova tentativa. Clientes criados pelo motor são fechados; um `http_client` injetado continua aberto. `GeminiEngine(timeout_seconds=...)` já limitava o tempo total de cada tentativa.
+* **Validação do construtor do `GeminiEngine`:** `timeout_seconds` deve ser um número finito maior que `0`; `max_retries`, um inteiro maior ou igual a `0`; `base_delay` e `max_delay`, números finitos maiores ou iguais a `0`. A assinatura e os padrões não mudam.
+* **Valores inválidos falham antes:** Booleanos, números negativos, `nan`, `inf` e valores não numéricos nesses argumentos lançam `ConfigurationError` ao criar o motor (`attempt_timeout_seconds=0` também é rejeitado).
+* **Nomes de ferramenta vazios:** Os três motores lançam `ProviderError` quando o modelo retorna uma chamada de ferramenta cujo nome está ausente, vazio ou só com espaços, e o turno é revertido para que o próximo não a repita.
+
+```python
+# [min-version: 0.4.1]
+# [executable]
+from chatflow_agent import AnthropicEngine, ConfigurationError, GeminiEngine, OpenAIEngine
+
+# Configurações de nova tentativa somente nomeadas e um limite total por tentativa HTTP
+openai_engine = OpenAIEngine(
+    api_key="sk-test",
+    max_retries=5,
+    base_delay=0.5,
+    max_delay=8.0,
+    attempt_timeout_seconds=45.0,
+)
+anthropic_engine = AnthropicEngine(api_key="sk-ant-test", max_retries=0, attempt_timeout_seconds=30.0)
+
+# Valores inválidos falham ao criar o motor
+for kwargs in ({"max_retries": True}, {"base_delay": -1}, {"attempt_timeout_seconds": 0}):
+    try:
+        OpenAIEngine(api_key="sk-test", **kwargs)
+        raise AssertionError(f"Expected ConfigurationError for {kwargs}")
+    except ConfigurationError:
+        pass
+
+# GeminiEngine mantém a assinatura, mas agora valida os argumentos
+try:
+    GeminiEngine(api_key="test-key", timeout_seconds=float("nan"))
+    raise AssertionError("Expected ConfigurationError")
+except ConfigurationError:
+    pass
+```
+
+Um turno completo, com todas as tentativas e novas tentativas, continua limitado por `Runner.run_async(..., turn_timeout=...)`.
 
 ## Próximos Passos
 

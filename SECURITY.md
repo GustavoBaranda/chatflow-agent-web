@@ -6,9 +6,11 @@
 
 | Version Track | Associated SDK Release | Supported | Notes |
 | :--- | :--- | :---: | :--- |
-| **`v0.3` (Stable)** | `0.3.4` | :white_check_mark: Yes | Current production documentation baseline |
-| **`v0.4` (Prerelease)** | `0.4.0rc1` | :white_check_mark: Yes | Active development and release candidate track |
-| `< 0.3.0` | Legacy releases | :x: No | Unsupported; upgrade to `0.3.4` or later |
+| **`v0.4` (Latest / Stable)** | `0.4.1` | :white_check_mark: Yes | Default documentation track |
+| **`v0.3` (Previous Stable)** | `0.3.4` | :white_check_mark: Yes | Historical track for existing `0.3.x` deployments |
+| `< 0.3.0` | Legacy releases | :x: No | Unsupported; upgrade to `0.4.1` |
+
+Only stable releases published on PyPI are documented. Prerelease builds are not supported.
 
 ---
 

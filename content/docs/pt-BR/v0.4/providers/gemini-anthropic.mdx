@@ -1,8 +1,8 @@
 ---
 title: "Google Gemini e Anthropic Claude"
 description: "Integração de modelos de fronteira de alto desempenho com Google Gemini REST v1beta e Anthropic Claude Messages API."
-sourceRevision: "ea21c65"
-sourceHash: "114e401860712898ffab50f923f5b4a157f1ad8c2943edb7e80fb38f8d094a7a"
+sourceRevision: "b4b2133"
+sourceHash: "f2f73810c1713c7f3420a65e653f919ffbd4d5d5ee93e5b096ed10fc4388571b"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -62,7 +62,7 @@ assistant = Agent(
 A implementação do Gemini passou por uma reformulação arquitetural significativa entre as versões:
 
 * **Na `v0.3.4` (Estável):** O motor importava o SDK oficial `google-genai` do Google (`from google import genai`), exigindo a instalação da biblioteca de cliente externa.
-* **Na `v0.4.0` (Última Estável):** O motor foi totalmente reescrito usando `httpx` assíncrono nativo contra `https://generativelanguage.googleapis.com/v1beta`. Isso elimina dependências pesadas e viabiliza o **pool de conexões** entre os turnos dos agentes:
+* **Desde a `v0.4.0`:** O motor foi totalmente reescrito usando `httpx` assíncrono nativo contra `https://generativelanguage.googleapis.com/v1beta`. Isso elimina dependências pesadas e viabiliza o **pool de conexões** entre os turnos dos agentes:
 
 ```python
 # [min-version: 0.4.0]
@@ -139,7 +139,7 @@ O `AnthropicEngine` repete automaticamente requisições em caso de restrições
 * **Intervalo Base:** 1.0 segundo.
 * **Intervalo Máximo:** 10.0 segundos.
 
-Esses valores são fixos na v0.4.0; não são parâmetros do construtor. Quando uma resposta repetida inclui um cabeçalho `Retry-After` numérico, esse valor substitui o intervalo exponencial, mas a espera continua limitada a 10 segundos, de modo que um intervalo solicitado mais longo não é totalmente respeitado.
+Esses valores são fixos na `v0.4.0`. <VersionBadge version="0.4.1" status="stable" /> Desde a `v0.4.1` eles podem ser alterados com os argumentos `max_retries`, `base_delay` e `max_delay`, somente nomeados, e `attempt_timeout_seconds` pode limitar o tempo total de cada tentativa; veja [Mudanças na v0.4.1](/pt-BR/docs/v0.4/providers#mudanças-na-v041). Quando uma resposta repetida inclui um cabeçalho `Retry-After` numérico positivo, esse valor substitui o intervalo exponencial (limitado a `max_delay`, 10 segundos por padrão); cabeçalhos `Retry-After` negativos ou malformados voltam à espera exponencial.
 
 ---
 

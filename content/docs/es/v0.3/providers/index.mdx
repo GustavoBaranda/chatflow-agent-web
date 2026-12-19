@@ -1,8 +1,8 @@
 ---
 title: "Visión General de Proveedores de LLM"
 description: "Arquitectura de motores, resolución dinámica de proveedores, políticas de seguridad y ejecución multimodelo en chatflow-agent."
-sourceRevision: "332a286"
-sourceHash: "81fe42bfd660f703b843ab618759f739c98ab08004492dc31dcff70574d47e1b"
+sourceRevision: "b4b2133"
+sourceHash: "da1e8da7c6fe00f286472fc3de0e172ba692a1ed8600ab5504621cd00829574c"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -155,7 +155,7 @@ local_engine = OpenAIEngine(
 
 Comprender las diferencias arquitectónicas entre versiones facilita la configuración adecuada:
 
-| Área Arquitectónica | Línea Base `v0.3.4` (Estable) | Última Estable `v0.4.0` |
+| Área Arquitectónica | Línea Base `v0.3.4` (Estable) | `v0.4.0` y Posteriores |
 | :--- | :--- | :--- |
 | **Entorno del Motor Gemini** | Impulsado por el SDK oficial de Google `google-genai` (`from google import genai`). | **Cero Dependencia Cautiva**: Rediseñado con `httpx` asíncrono nativo directamente contra `https://generativelanguage.googleapis.com/v1beta`. |
 | **Pool de Conexiones** | Conexiones independientes por cada petición. | **Pool de Clientes en el Ciclo de Vida del Runner**: `_ClientPool` gestiona conexiones persistentes (keepalive) compartidas entre turnos con `async with runner:`. |

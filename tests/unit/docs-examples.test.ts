@@ -7,7 +7,7 @@ const DEFAULT_TRACK = process.env.CHATFLOW_DOCS_TRACK || 'v0.4';
 const DOCS_DIR = path.resolve(process.cwd(), 'content/docs/en', DEFAULT_TRACK);
 
 // Resolve isolated published release path or fallback
-const DEFAULT_VERSION = process.env.CHATFLOW_SDK_VERSION || '0.4.0';
+const DEFAULT_VERSION = process.env.CHATFLOW_SDK_VERSION || '0.4.1';
 const CACHED_VENV_PATH = path.resolve(process.cwd(), `.cache/sdk-venvs/${DEFAULT_VERSION}`);
 const CACHED_RELEASE_PATH = path.resolve(process.cwd(), `.cache/sdk-releases/${DEFAULT_VERSION}`);
 const SDK_DIR =
@@ -85,11 +85,28 @@ function getMdxFiles(dir: string): string[] {
   return results;
 }
 
+function compareVersions(a: string, b: string): number {
+  const pa = a.split('.').map((part) => Number.parseInt(part, 10) || 0);
+  const pb = b.split('.').map((part) => Number.parseInt(part, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const diff = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (diff !== 0) return diff;
+  }
+  return 0;
+}
+
+/**
+ * Python blocks to verify against DEFAULT_VERSION. Blocks tagged with a newer
+ * `# [min-version: X]` document a later release and are verified against that
+ * release by the SDK parity suite instead.
+ */
 function extractPythonBlocks(content: string): string[] {
   const regex = /```(?:python|py)\s*([\s\S]*?)```/g;
   const blocks: string[] = [];
   let match: RegExpExecArray | null;
   while ((match = regex.exec(content)) !== null) {
+    const minVersion = /#\s*\[min-version:\s*v?([0-9][0-9.]*)\]/i.exec(match[1])?.[1];
+    if (minVersion && compareVersions(minVersion, DEFAULT_VERSION) > 0) continue;
     blocks.push(match[1]);
   }
   return blocks;

@@ -120,13 +120,44 @@ Network dropouts, rate limits, and tool exceptions can leave conversational stat
 * **Automatic Rollback:** If an exception escapes the turn (for example a `ProviderError` or an unexpected tool error), the turn is cancelled (`asyncio.CancelledError`), or `turn_timeout` expires, `Runner` restores all three through `session.restore_history(...)` and then re-raises. With SQLite, a write that is already running is allowed to finish first, so the rollback never overlaps it.
 * **Integrity Guarantee:** History, active agent, and metadata return to their state before the turn, so orphaned tool calls never reach subsequent provider requests. A rollback that fails is reported as an error, never as a success.
 * **Limits:** A rollback cannot undo a tool's external side effects (payments, emails, API calls). A synchronous tool that is still running in a worker thread after a timeout keeps running; later turns of the same session wait for it.
+* **First Turn of a New Session:** `get_or_create()` creates the session and stores the `metadata` of that first call before the checkpoint is taken. If the first turn fails, is cancelled, or exceeds `turn_timeout`, the session remains with that metadata, the starting agent, and an empty history (also in a file-backed `SQLiteSessionStore` after it is closed and reopened). Metadata merged after the checkpoint, such as a later turn's metadata or handoff `context_updates`, is rolled back. Use `store.delete(session_id)` to remove such a session.
+
+```python
+# [min-version: 0.4.0]
+# [executable]
+from chatflow_agent import Agent, ProviderError, Runner, SessionStore
+from chatflow_agent.core.engines.base import BaseEngine
+
+
+class FailingEngine(BaseEngine):
+    async def generate_turn_async(self, agent, history):
+        raise ProviderError("Upstream unavailable")
+
+
+store = SessionStore()
+agent = Agent(name="Support", instructions="Be concise.", engine=FailingEngine())
+runner = Runner(starting_agent=agent, session_store=store)
+
+try:
+    runner.run("chat-77", "Hello", metadata={"channel": "telegram"})
+    raise AssertionError("Expected ProviderError")
+except ProviderError:
+    pass
+
+session = store.get("chat-77")
+# The first turn failed: its message was rolled back, but the session and the
+# metadata stored when it was created remain.
+assert session.history == []
+assert session.metadata == {"channel": "telegram"}
+assert session.active_agent.name == "Support"
+```
 
 ### `run_async()`, `spawn_turn()`, and `reset_session_async()` Parameters
 
 | Method | Signature | Notes |
 | :--- | :--- | :--- |
 | `run_async` | `run_async(session_id, user_message, metadata=None, *, turn_timeout=None) -> AgentResponse` | `turn_timeout` is keyword-only and must be a positive finite number (booleans are rejected with `ValueError`). It starts once the turn holds the session lock. On expiry the turn is rolled back and `TimeoutError` (`asyncio.TimeoutError`) is raised. |
-| `run` | `run(session_id, user_message, metadata=None) -> AgentResponse` | Synchronous convenience wrapper (does **not** accept `turn_timeout`); raises `RuntimeError` if called from a running event loop. |
+| `run` | `run(session_id, user_message, metadata=None, *, turn_timeout=None) -> AgentResponse` | Synchronous convenience wrapper; raises `RuntimeError` if called from a running event loop. <VersionBadge version="0.4.1" status="stable" /> `turn_timeout` is keyword-only and passed unchanged to `run_async()`; `v0.4.0` does not accept it. |
 | `spawn_turn` | `spawn_turn(session_id, user_message, metadata=None) -> asyncio.Task[AgentResponse]` | Starts a turn as an independent task, for example a follow-up queued by a tool for its own session. It runs after the current turn ends; do not await it inside that turn (it would deadlock). |
 | `reset_session_async` | `reset_session_async(session_id) -> bool` | Clears session history under the session turn lock, waits for any escaping synchronous thread work, rejects reentrant calls with `ReentrantTurnError`, and offloads file-backed SQLite writes via the store's dedicated 4-worker `ThreadPoolExecutor` (`_run_blocking`). Returns `True` if an existing session was cleared, or `False` if no session existed for `session_id`. |
 | `reset_session` | `reset_session(session_id) -> bool` | Synchronous wrapper around `reset_session_async()`; returns `True` if an existing session was cleared or `False` if none existed, and raises `RuntimeError` inside an active event loop. |
@@ -215,7 +246,7 @@ The `Runner` execution engine includes major concurrency, session-safety, and pe
 * Session locking via `session.lock` serializing messages per session.
 * Checkpoint-based rollback on turn exceptions.
 
-### Latest Stable Enhancements (`v0.4.0`)
+### Enhancements in `v0.4.0`
 * <VersionBadge version="0.4.0" status="stable" /> **Connection Pooling (`async with runner:`):** Inside the scope, the Gemini requests the runner makes on that event loop share one pooled `httpx` client, closed automatically when the scope exits. `Runner.run()`, `TelegramChannel.run()`, and the `WhatsAppChannel` app open this scope automatically:
 ```python
 # [min-version: 0.4.0]
@@ -235,6 +266,7 @@ async def handle_requests():
 * <VersionBadge version="0.4.0" status="stable" /> **Session-Safe Reset (`reset_session_async` / `reset_session`):** Coordinates history clearing with the session turn lock, sync-work barrier, reentrancy check, and background thread offloading for SQLite stores.
 * <VersionBadge version="0.4.0" status="stable" /> **Worker Thread Cancellation Tracking:** When an async turn is cancelled while a synchronous tool is executing in a thread, `chatflow-agent` tracks the worker thread to ensure the rollback and subsequent turns never race with pending writes.
 * <VersionBadge version="0.4.0" status="stable" /> **Event Loop Guard on `run()` & `reset_session()`:** Calling synchronous `run()` or `reset_session()` inside an active event loop raises an explicit `RuntimeError` rather than hanging indefinitely.
+* <VersionBadge version="0.4.1" status="stable" /> **One Event Loop per `SessionStore` Session:** If a session of the in-memory `SessionStore` is already in use on one event loop, a turn or reset for it from another loop raises `CrossLoopTurnError` immediately instead of waiting on a lock that cannot be shared across loops. Tasks on the same loop still queue in order. `SQLiteSessionStore` does not raise this error.
 
 ---
 

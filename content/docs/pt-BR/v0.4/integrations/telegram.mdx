@@ -1,8 +1,8 @@
 ---
 title: "Integração com Bots do Telegram"
 description: "Implante assistentes de IA multiagente no Telegram com python-telegram-bot, memória de sessão, divisão de mensagens e controles de administração em grupos."
-sourceRevision: "7cb066a"
-sourceHash: "407f8991385bee035a3daf7bdb33d7d8ba170842e59fa52e2863d6e124314d27"
+sourceRevision: "e2ef12c"
+sourceHash: "61795816190cbd001645d898b47fcadc605b5208181cfb27d903e50647bc1bc4"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -81,6 +81,33 @@ O construtor do `TelegramChannel` aceita as seguintes opções:
 | `allowed_updates` | `list[str] \| None` | `None` | Restringe tipos de atualizações (ex.: `["message"]`). O padrão é todas. |
 | `concurrent_updates` | `bool \| int \| BaseUpdateProcessor` | `False` | Keyword-only (`v0.4.0`). Habilita processamento concorrente entre chats diferentes (validado com `ConfigurationError`). |
 | `max_retry_after_seconds` | `float` | `60.0` | Keyword-only (`v0.4.0`). Tempo máximo de espera (em segundos) em `RetryAfter` por bloco enviado (validado com `ConfigurationError`). |
+| `turn_timeout` | `float \| None` | `None` | Keyword-only <VersionBadge version="0.4.1" status="stable" />. Duração máxima de cada turno, em segundos, repassada a `Runner.run_async()`. `None` deixa os turnos sem limite. Veja [Tempo limite do turno](#tempo-limite-do-turno). |
+
+## Tempo Limite do Turno
+
+<VersionBadge version="0.4.1" status="stable" />
+
+Desde a `v0.4.1`, `TelegramChannel(..., turn_timeout=...)` limita quanto tempo cada turno pode durar. O canal repassa o valor a `Runner.run_async()` por meio de `BaseChannel.dispatch_async(..., *, turn_timeout=None)`, então o limite começa a contar quando o turno detém o lock da sessão. O padrão, `None`, mantém o comportamento anterior, sem limite.
+
+```python
+# [min-version: 0.4.1]
+# [no-exec: requer um token de bot do Telegram e o extra telegram]
+import os
+
+from chatflow_agent import TelegramChannel
+
+telegram = TelegramChannel(
+    os.environ["TELEGRAM_BOT_TOKEN"],
+    concurrent_updates=True,
+    turn_timeout=60.0,
+)
+```
+
+* **Validação:** O valor deve ser um número de segundos positivo e finito e é armazenado como `float`. Booleanos, `0`, números negativos, `nan`, `inf` e valores não numéricos lançam `ConfigurationError` ao criar o canal.
+* **Ao expirar:** O runner reverte a sessão, o bot envia `fallback_message` (se nenhuma parte da resposta foi enviada ainda) e o handler retorna, então a próxima atualização é processada mesmo quando `concurrent_updates` é `False`. A linha de log indica `turn_timeout` e o `chat_id`, sem o texto do usuário nem o token do bot.
+* **Limites:** Uma ferramenta síncrona que já começou não é interrompida; aquele chat fica bloqueado até ela terminar, enquanto os outros chats continuam recebendo respostas.
+
+Recomenda-se um limite positivo em produção, principalmente com `concurrent_updates=False` ou ferramentas síncronas, em que um turno travado seguraria todas as atualizações seguintes.
 
 ## Comandos Embutidos e Segurança em Chats de Grupo
 

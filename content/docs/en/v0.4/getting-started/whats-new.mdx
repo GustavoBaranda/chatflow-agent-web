@@ -12,7 +12,7 @@ import { VersionBadge } from '@/components/docs/VersionBadge';
   <span className="text-xs text-slate-500 dark:text-slate-400">Release Comparison: v0.3.4 Stable → v0.4.0 Stable</span>
 </div>
 
-**`chatflow-agent` `0.4.0`** is the latest stable production release of the framework. It consolidates every architectural enhancement, runtime validation capability, security hardening improvement, and bug fix developed across the `0.4.0` release cycle into a unified stable baseline.
+**`chatflow-agent` `0.4.0`** is the first stable release of the `0.4` line. It consolidates every architectural enhancement, runtime validation capability, security hardening improvement, and bug fix developed across the `0.4.0` release cycle into a unified stable baseline. The current release, `0.4.1`, adds the changes listed in the [changelog](/en/changelog), which are also marked with a `0.4.1` badge throughout this documentation.
 
 <Callout type="info" title="Upgrading an Existing v0.3.4 Project?">
 This page summarizes all new capabilities and behavioral improvements from `0.3.4` to `0.4.0`. For step-by-step upgrade instructions and before/after code diffs for the 4 official breaking changes, read the [Migration Guide (0.3.4 → 0.4.0)](/en/docs/v0.4/getting-started/migration).
@@ -20,7 +20,7 @@ This page summarizes all new capabilities and behavioral improvements from `0.3.
 
 ## Release Highlights (`0.3.4` → `0.4.0`)
 
-| Area | `v0.3.4` (Previous Stable) | `v0.4.0` (Latest Stable) |
+| Area | `v0.3.4` (Previous Stable) | `v0.4.0` |
 | :--- | :--- | :--- |
 | **Tool Argument Validation** | Schema-only; raw LLM arguments passed directly to functions | **Runtime Pydantic validation enabled by default (`validate_args=True`)**, raising `ToolArgumentValidationError` |
 | **Tool Schema Generation** | Basic primitive/collection mapping; silent union fallbacks | **Rich collection/union schemas**, fail-fast **`ToolSchemaError`** for unmappable union members, and `Tool.to_openai_parameters()` (non-union unknown types keep `STRING`/`string` fallback) |
@@ -31,7 +31,7 @@ This page summarizes all new capabilities and behavioral improvements from `0.3.
 | **SQLite `:memory:` & Persistence** | Opened a new empty in-memory DB per connection; `user_version = 1` | **Persistent shared `:memory:` connection**, single-transaction reads, dedicated 4-worker `ThreadPoolExecutor` (`_run_blocking`), and **identical `user_version = 1` schema** |
 | **Handoffs & Engine Resolution** | ASCII-oriented tool names; static `handoffs` list | **Unicode transliteration, hash fallback, collision disambiguation, dynamic `add_handoff()`**, and `resolve_engine(..., prefer_default_engine=True)` |
 | **Configuration & Codec Validation** | Generic `ValueError` or `TypeError` | Dedicated **`ConfigurationError`** and **`JsonCodecError`** (strict JSON serialization for session `metadata`) |
-| **Channels (`CLI`, `Telegram`, `WhatsApp`)** | `WhatsAppChannel` `llm_timeout_seconds=30.0`, unused `dedup_ttl_hours` | **`CLIChannel` `/reset`** (direct `clear_history()`), Telegram `concurrent_updates` + `RetryAfter` (`max_retry_after_seconds=60.0`), WhatsApp `dedup_ttl_hours` removed + `llm_timeout_seconds=120.0 \| None` + `queue_timeout_seconds=120.0` |
+| **Channels (`CLI`, `Telegram`, `WhatsApp`)** | `WhatsAppChannel` `llm_timeout_seconds=30.0`, unused `dedup_ttl_hours` | **`CLIChannel` `/reset`** (direct `clear_history()` in `v0.4.0`; through `Runner.reset_session()` since `v0.4.1`), Telegram `concurrent_updates` + `RetryAfter` (`max_retry_after_seconds=60.0`), WhatsApp `dedup_ttl_hours` removed + `llm_timeout_seconds=120.0 \| None` + `queue_timeout_seconds=120.0` |
 
 ---
 
@@ -81,7 +81,7 @@ except ToolArgumentValidationError as exc:
 
 ### Asynchronous Context Manager, `turn_timeout`, and `Role.SYSTEM` Forwarding
 * **`async with runner:`:** `Runner` implements the asynchronous context manager protocol (`__aenter__` / `__aexit__`), closing its pooled Gemini `httpx.AsyncClient` cleanly on exit.
-* **`turn_timeout: float | None = None` on `run_async()`:** Keyword-only parameter on **`await runner.run_async(session_id, user_message, metadata=None, *, turn_timeout=None)`** (the synchronous wrapper `runner.run(session_id, user_message, metadata=None)` does **not** accept `turn_timeout`). When a turn exceeds `turn_timeout` seconds (counted after acquiring the session lock), `Runner` aborts the turn, rolls back all session changes from that turn, and raises `TimeoutError`. Passing a boolean `True`/`False` or a non-positive/non-finite number raises `ValueError`.
+* **`turn_timeout: float | None = None` on `run_async()`:** Keyword-only parameter on **`await runner.run_async(session_id, user_message, metadata=None, *, turn_timeout=None)`** (in `v0.4.0` the synchronous wrapper `runner.run()` does not accept this argument; `v0.4.1` adds the same keyword-only `turn_timeout` to it). When a turn exceeds `turn_timeout` seconds (counted after acquiring the session lock), `Runner` aborts the turn, rolls back all session changes from that turn, and raises `TimeoutError`. Passing a boolean `True`/`False` or a non-positive/non-finite number raises `ValueError`.
 * **Duplicate `Agent` Name Rejection:** `Runner` rejects distinct `Agent` instances sharing the same `.name` across the tree with `ValueError` at initialization (reusing the same `Agent` instance in cyclic/diamond graphs remains valid).
 * **`Role.SYSTEM` History Forwarding:** In `0.3.4`, `Role.SYSTEM` messages in `session.history` were preserved during sliding-window trimming but not forwarded to model providers. In `0.4.0`, engines forward `Role.SYSTEM` messages from session history alongside the active agent's instructions.
 
@@ -132,7 +132,7 @@ except ToolArgumentValidationError as exc:
 ## 7. Channel Upgrades (`CLIChannel`, `TelegramChannel`, `WhatsAppChannel`)
 
 ### `CLIChannel`
-* **Interactive `/reset` Command:** Clears the active CLI session's history by calling `session.clear_history()` directly without restarting the terminal process (it does **not** invoke `Runner.reset_session_async()` or acquire the runner's per-session lock).
+* **Interactive `/reset` Command:** Clears the active CLI session's history without restarting the terminal process. In `v0.4.0` it calls `session.clear_history()` directly, without the runner's per-session lock. Since `v0.4.1` it goes through `Runner.reset_session()`, so it waits for an active turn of that session and holds the session lock while clearing; metadata and the active agent are kept, and `/reset` for a session that does not exist creates nothing.
 
 ### `TelegramChannel`
 * **`concurrent_updates: bool | int | BaseUpdateProcessor = False`:** Keyword-only parameter enabling concurrent update processing across different chats while `Runner`'s per-session lock keeps turns within each chat serialized.

@@ -3,7 +3,7 @@
 **Project:** `chatflow-agent-web`  
 **Purpose:** Implementation Roadmap, Milestone Quality Gates, and Open-Source Governance  
 **Authoritative SDK Repository:** [https://github.com/GustavoBaranda/chatflow-agent](https://github.com/GustavoBaranda/chatflow-agent)  
-**Status:** Approved for Planning (Phase 0 - Revised)  
+**Status:** Initial build phases delivered; the site is public. Ongoing work follows per-release alignment pull requests.  
 **Authoritative Language:** English  
 
 ---
@@ -28,7 +28,7 @@ flowchart LR
 
 ---
 
-### Phase 0: Architecture, Planning & Policy (Current Phase)
+### Phase 0: Architecture, Planning & Policy
 * **Goal:** Finalize architectural contracts, technical choices, and contributor rules before creating code.
 * **Deliverables:**
   - `ARCHITECTURE.md` (Updated with stable modern versions, Fumadocs + next-intl integration, SEO fallback rules, outdated translation hashing, measurable criteria).
@@ -227,10 +227,10 @@ Search intent research defines three distinct keyword clusters:
 
 ### 2.4 Technical Documentation SEO
 * Every MDX documentation page includes unique frontmatter (`title`, `description`, `sourceRevision`, `sourceHash`).
-* Grounded exclusively in verified, published SDK APIs: taking stable release `0.3.4` as the baseline and distinguishing `0.4.0rc1` as prerelease.
+* Grounded exclusively in verified, published SDK APIs: the `v0.4` track documents stable release `0.4.1` and the `v0.3` track documents `0.3.4`; prerelease builds are not documented.
 
 ### 2.5 Phase-by-Phase SEO Integration
-* **Stage 3 — Resilience (Current Phase):** Semantic HTTP status codes (`200 OK`, `404 Not Found`, `503 Service Unavailable` with `Retry-After`), zero indexation of maintenance states, zero redirect/rewrite loops, and safe error boundary recovery.
+* **Stage 3 — Resilience:** Semantic HTTP status codes (`200 OK`, `404 Not Found`, `503 Service Unavailable` with `Retry-After`), zero indexation of maintenance states, zero redirect/rewrite loops, and safe error boundary recovery.
 * **Stage 4 — Technical Documentation & Content SEO:** Complete MDX documentation trees with localized metadata, internal linking graphs, and homepage CTA connectivity.
 * **Stage 5 — Community, Authority & Creator Branding:** Multilingual Community hub, contributor recognition, enhanced About page, and verified PyPI/GitHub/Portfolio ecosystem linking.
 * **Stage 6 — Advanced SEO, Competitive Differentiation & Governance:** Search intent analysis, competitive differentiation vs "Chatflow", Schema.org validation, sitemap/robots auditing, Core Web Vitals profiling, and Search Console readiness.
@@ -269,17 +269,17 @@ To enable frictionless contributions from worldwide developers and technical wri
    ```bash
    pnpm run verify
    ```
-   Runs `pnpm lint`, `pnpm typecheck`, `pnpm check:i18n`, `pnpm check:translations`, and `pnpm test`.
+   Runs `pnpm lint`, `pnpm typecheck`, `pnpm check:i18n`, `pnpm check:links`, `pnpm check:topics`, `pnpm check:stable`, `pnpm check:version-sync`, `pnpm test`, and `pnpm test:sdk:parity`.
 
 ### 2.2 Translation Contribution Workflow (`TRANSLATING.md`)
-1. **Find Work:** Contributors run `pnpm run check:translations` to identify missing or outdated documents.
+1. **Find Work:** Contributors run `pnpm run check:i18n` to identify missing, outdated, or untraceable translations of the docs and the changelog.
 2. **Translate Content:**
-   - Copy `content/docs/en/[path].mdx` to `content/docs/[locale]/[path].mdx`.
-   - Record the current English file Git commit hash in `sourceRevision` and SHA-256 hash in `sourceHash`.
+   - Copy `content/docs/en/[path].mdx` to `content/docs/[locale]/[path].mdx` (or `content/changelog/en/index.mdx` to `content/changelog/[locale]/index.mdx`).
+   - Record in `sourceRevision` the short SHA of the latest commit that changed the English file, and in `sourceHash` the hex SHA-256 of that file; the file at that commit must reproduce the hash.
    - Translate title, description, and Markdown prose. Leave code syntax, function names, and Python imports in English.
 3. **Validate Locally:**
    ```bash
-   pnpm run check:translations
+   pnpm run check:i18n
    pnpm run typecheck
    ```
 4. **Submit PR:** Use conventional title: `i18n(es): translate concepts/sessions`.

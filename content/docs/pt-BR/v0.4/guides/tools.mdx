@@ -1,8 +1,8 @@
 ---
 title: "Ferramentas e Chamada de Funções"
 description: "Guia arquitetural completo sobre function calling, esquemas de tipos de parâmetros, despacho síncrono/assíncrono e isolamento de erros no chatflow-agent."
-sourceRevision: "ae84ee8"
-sourceHash: "ba86a0a907e727a5a279ba871c76e6cd80b6eebc1b9bb1e3629938b6a39693b4"
+sourceRevision: "b4b2133"
+sourceHash: "21617bfa8d8296e1d3f09d1f4e754e3f42788fd9a06ddbab96f4f4dea3fbf675"
 ---
 
 import { VersionBadge } from '@/components/docs/VersionBadge';
@@ -126,7 +126,7 @@ A geração de esquemas e execução de ferramentas evoluiu significativamente e
 * Mapeamento de tipos de nível único para tipos primitivos e `list`/`dict` não parametrizados.
 * Funções síncronas descarregadas via `asyncio.to_thread` durante `execute_async()`.
 
-### Melhorias da Versão Estável (`v0.4.0`)
+### Melhorias na `v0.4.0`
 * <VersionBadge version="0.4.0" status="stable" /> **Tipagem Profunda de Coleções:** Inspeciona esquemas de itens para `list[T]`, `Sequence[T]`, `set[T]` e tuplas homogêneas `tuple[T, ...]`:
 
 ```python

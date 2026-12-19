@@ -69,6 +69,11 @@ function auditLinks() {
   // Changelog pages link into any documentation track, so they are checked
   // for broken targets only (no cross-version rule applies to them).
   const changelogFiles = fs.existsSync(changelogDir) ? getAllMdxFiles(changelogDir) : [];
+  // The changelog page exists for every locale that has a changelog translation.
+  for (const file of changelogFiles) {
+    const locale = path.relative(changelogDir, file).split(path.sep)[0];
+    pageIndex.add(`/${locale}/changelog`);
+  }
   const files = [...docFiles, ...changelogFiles];
   const markdownLinkRegex = /\[([^\]]+)\]\(([^)]+)\)/g;
 

@@ -3,7 +3,7 @@
 **Project:** `chatflow-agent-web`  
 **Purpose:** Implementation Roadmap, Milestone Quality Gates, and Open-Source Governance  
 **Authoritative SDK Repository:** [https://github.com/GustavoBaranda/chatflow-agent](https://github.com/GustavoBaranda/chatflow-agent)  
-**Status:** Approved for Planning (Phase 0 - Revised)  
+**Status:** Initial build phases delivered; the site is public. Ongoing work follows per-release alignment pull requests.  
 **Authoritative Language:** English  
 
 ---
@@ -28,7 +28,7 @@ flowchart LR
 
 ---
 
-### Phase 0: Architecture, Planning & Policy (Current Phase)
+### Phase 0: Architecture, Planning & Policy
 * **Goal:** Finalize architectural contracts, technical choices, and contributor rules before creating code.
 * **Deliverables:**
   - `ARCHITECTURE.md` (Updated with stable modern versions, Fumadocs + next-intl integration, SEO fallback rules, outdated translation hashing, measurable criteria).
@@ -227,10 +227,10 @@ Search intent research defines three distinct keyword clusters:
 
 ### 2.4 Technical Documentation SEO
 * Every MDX documentation page includes unique frontmatter (`title`, `description`, `sourceRevision`, `sourceHash`).
-* Grounded exclusively in verified, published SDK APIs: taking stable release `0.3.4` as the baseline and distinguishing `0.4.0rc1` as prerelease.
+* Grounded exclusively in verified, published SDK APIs: the `v0.4` track documents stable release `0.4.1` and the `v0.3` track documents `0.3.4`; prerelease builds are not documented.
 
 ### 2.5 Phase-by-Phase SEO Integration
-* **Stage 3 — Resilience (Current Phase):** Semantic HTTP status codes (`200 OK`, `404 Not Found`, `503 Service Unavailable` with `Retry-After`), zero indexation of maintenance states, zero redirect/rewrite loops, and safe error boundary recovery.
+* **Stage 3 — Resilience:** Semantic HTTP status codes (`200 OK`, `404 Not Found`, `503 Service Unavailable` with `Retry-After`), zero indexation of maintenance states, zero redirect/rewrite loops, and safe error boundary recovery.
 * **Stage 4 — Technical Documentation & Content SEO:** Complete MDX documentation trees with localized metadata, internal linking graphs, and homepage CTA connectivity.
 * **Stage 5 — Community, Authority & Creator Branding:** Multilingual Community hub, contributor recognition, enhanced About page, and verified PyPI/GitHub/Portfolio ecosystem linking.
 * **Stage 6 — Advanced SEO, Competitive Differentiation & Governance:** Search intent analysis, competitive differentiation vs "Chatflow", Schema.org validation, sitemap/robots auditing, Core Web Vitals profiling, and Search Console readiness.

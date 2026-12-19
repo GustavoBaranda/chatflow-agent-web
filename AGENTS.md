@@ -139,7 +139,7 @@
 1. **Authoritative Source:** Every code example, guide, and API reference must be validated against published, verifiable releases of [https://github.com/GustavoBaranda/chatflow-agent](https://github.com/GustavoBaranda/chatflow-agent).
 2. **Ambiguity Resolution:** If the exact signature or behavior of a `chatflow-agent` Python feature is unknown, pause and ask the user for clarification or consult the verified reference manifest rather than guessing.
 3. **Runnable Snippets:** All Python code blocks in documentation must represent syntactically valid Python code compatible with Python `>=3.10`.
-4. **Version Baselines:** Take stable release `0.3.4` as the initial baseline, distinguishing `0.4.0rc1` as prerelease functionality.
+4. **Version Baselines:** The default `v0.4` track documents the published SDK `0.4.1`, and the previous `v0.3` track documents `0.3.4`. `src/config/docs-versions.ts` is the source of truth. Document only stable releases published on PyPI, verify against the release tag and its wheel (never the SDK's unreleased `main` branch), and mark behavior added in a patch release with its `VersionBadge`.
 
 ---
 

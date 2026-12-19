@@ -1,8 +1,8 @@
 ---
 title: Migración de 0.3.4 a 0.4.0
 description: Guía paso a paso para actualizar chatflow-agent de v0.3.4 a v0.4.0, alineada con los 4 cambios incompatibles oficiales, comportamiento verificado del SDK y verificaciones.
-sourceRevision: "7b62fd1"
-sourceHash: "a61ccef9fbd1273252432cc96677d8a9cd0c003e046120ac18dc07a50f667c10"
+sourceRevision: "b4b2133"
+sourceHash: "d02290d2bbe92864e27d956128dfc59b217d8840d657e2074cd56d2f2765d2ba"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -27,17 +27,17 @@ Las bases de datos **`SQLiteSessionStore` creadas por `v0.3.4` son 100% compatib
 <Tabs items={['pip', 'uv', 'Con Extras']}>
   <Tab value="pip">
 ```bash
-pip install --upgrade "chatflow-agent==0.4.0"
+pip install --upgrade "chatflow-agent==0.4.1"
 ```
   </Tab>
   <Tab value="uv">
 ```bash
-uv add "chatflow-agent==0.4.0"
+uv add "chatflow-agent==0.4.1"
 ```
   </Tab>
   <Tab value="Con Extras">
 ```bash
-pip install --upgrade "chatflow-agent[all]==0.4.0"
+pip install --upgrade "chatflow-agent[all]==0.4.1"
 ```
   </Tab>
 </Tabs>

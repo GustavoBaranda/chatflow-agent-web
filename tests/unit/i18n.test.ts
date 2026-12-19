@@ -73,9 +73,12 @@ describe('i18n Configuration & Routing', () => {
   });
 
   it('should include verified SDK capabilities and installation keys in home namespace across all catalogs', () => {
-    expect(enMessages.home.badge).toContain('v0.4.0');
-    expect(esMessages.home.badge).toContain('v0.4.0');
-    expect(ptBRMessages.home.badge).toContain('v0.4.0');
+    // The version is interpolated from the documentation version registry, never hardcoded.
+    for (const messages of [enMessages, esMessages, ptBRMessages]) {
+      expect(messages.home.badge).toContain('v{version}');
+      expect(messages.home.verifiedBadge).toContain('v{version}');
+      expect(messages.home.badge).not.toMatch(/v\d+\.\d+\.\d+/);
+    }
 
     expect(enMessages.home.featHandoffsTitle).toBeTruthy();
     expect(esMessages.home.featHandoffsTitle).toBeTruthy();

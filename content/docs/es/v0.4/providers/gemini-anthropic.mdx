@@ -1,8 +1,8 @@
 ---
 title: "Google Gemini y Anthropic Claude"
 description: "Integración de modelos fundacionales de alto rendimiento con Google Gemini REST v1beta y Anthropic Claude Messages API."
-sourceRevision: "7ca5e22"
-sourceHash: "0749811dc6548494e270fdb63508ab7d37f5096fc9a2cc1e40739c7ce644d4f5"
+sourceRevision: "b4b2133"
+sourceHash: "f2f73810c1713c7f3420a65e653f919ffbd4d5d5ee93e5b096ed10fc4388571b"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -62,7 +62,7 @@ assistant = Agent(
 La implementación de Gemini experimentó una transformación arquitectónica fundamental entre versiones:
 
 * **En `v0.3.4` (Estable):** El motor importaba el SDK oficial `google-genai` de Google (`from google import genai`), requiriendo la instalación de librerías cliente externas.
-* **En `v0.4.0` (Última Estable):** El motor se reescribió por completo utilizando `httpx` asíncrono nativo directamente contra `https://generativelanguage.googleapis.com/v1beta`. Esto elimina dependencias pesadas y habilita un **pool de conexiones persistentes (keepalive)** entre turnos del agente:
+* **Desde `v0.4.0`:** El motor se reescribió por completo utilizando `httpx` asíncrono nativo directamente contra `https://generativelanguage.googleapis.com/v1beta`. Esto elimina dependencias pesadas y habilita un **pool de conexiones persistentes (keepalive)** entre turnos del agente:
 
 ```python
 # [min-version: 0.4.0]

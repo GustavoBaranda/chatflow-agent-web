@@ -60,7 +60,7 @@ assistant = Agent(
 The Gemini implementation underwent an architectural upgrade between `v0.3.4` and `v0.4.0`:
 
 * **In `v0.3.4` (Previous Stable):** The engine imported Google's `google-genai` SDK (`from google import genai`), requiring external client library installation.
-* **In `v0.4.0` (Latest Stable):** The engine uses native asynchronous `httpx` directly against `https://generativelanguage.googleapis.com/v1beta` (`google-genai` is no longer a dependency). When Gemini omits a tool call `id`, `GeminiEngine` assigns a collision-resistant synthetic ID (`cf_gemini_<24 hex>`) in local history and omits synthetic IDs when sending `functionResponse` parts back to Gemini (while preserving real provider IDs byte-for-byte). It also supports **connection pooling** across agent turns:
+* **Since `v0.4.0`:** The engine uses native asynchronous `httpx` directly against `https://generativelanguage.googleapis.com/v1beta` (`google-genai` is no longer a dependency). When Gemini omits a tool call `id`, `GeminiEngine` assigns a collision-resistant synthetic ID (`cf_gemini_<24 hex>`) in local history and omits synthetic IDs when sending `functionResponse` parts back to Gemini (while preserving real provider IDs byte-for-byte). It also supports **connection pooling** across agent turns:
 
 ```python
 # [min-version: 0.4.0]

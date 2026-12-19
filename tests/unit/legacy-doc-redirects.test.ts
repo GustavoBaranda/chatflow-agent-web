@@ -37,6 +37,13 @@ describe('Legacy documentation redirects', () => {
     ).toBe(`/${locale}/docs/v0.3/guides/agents`);
   });
 
+  it.each(locales)('redirects the current patch release URL (v0.4.1, 0.4.1) to the v0.4 track', (locale) => {
+    expect(
+      getLegacyDocumentationRedirect(`/${locale}/docs/v0.4.1/guides/tools`, locales),
+    ).toBe(`/${locale}/docs/v0.4/guides/tools`);
+    expect(getLegacyDocumentationRedirect(`/${locale}/docs/0.4.1`, locales)).toBe(`/${locale}/docs/v0.4`);
+  });
+
   it('does not redirect unknown or canonical versioned paths', () => {
     expect(
       getLegacyDocumentationRedirect('/en/docs/unknown-topic', locales),

@@ -39,15 +39,15 @@ export const DEFAULT_PRERELEASE_TRACK: DocVersionTrack = 'v0.4';
 export const DOC_VERSIONS: Record<DocVersionTrack, DocVersionConfig> = {
   'v0.4': {
     track: 'v0.4',
-    sdkVersion: '0.4.0',
+    sdkVersion: '0.4.1',
     status: 'stable',
-    label: 'v0.4.0 — Latest / Stable',
+    label: 'v0.4.1 — Latest / Stable',
     badgeLabel: 'Latest / Stable',
     isDefault: true,
     routePrefix: 'v0.4',
-    installCommand: 'pip install chatflow-agent==0.4.0',
+    installCommand: 'pip install chatflow-agent==0.4.1',
     supportedLocales: ['en', 'es', 'pt-BR'] as const,
-    description: 'Latest stable production release targeting published SDK v0.4.0.',
+    description: 'Latest stable production release targeting published SDK v0.4.1.',
   },
   'v0.3': {
     track: 'v0.3',

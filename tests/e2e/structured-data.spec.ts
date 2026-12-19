@@ -36,7 +36,7 @@ test.describe('Schema.org Structured Data (JSON-LD) E2E Suite', () => {
     const code = graph.find((e) => e['@type'] === 'SoftwareSourceCode')!;
     expect(code['name']).toBe('chatflow-agent');
     expect(code['codeRepository']).toBe('https://github.com/GustavoBaranda/chatflow-agent');
-    expect(code['version']).toBe('0.4.0');
+    expect(code['version']).toBe('0.4.1');
     expect(code['license']).toBe('https://opensource.org/licenses/MIT');
     expect(code['runtimePlatform']).toBe('Python >=3.10');
 

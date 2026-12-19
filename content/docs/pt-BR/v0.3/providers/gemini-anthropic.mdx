@@ -1,8 +1,8 @@
 ---
 title: "Google Gemini e Anthropic Claude"
 description: "Google Gemini por meio do google-genai e Anthropic Claude por meio da Messages API no chatflow-agent v0.3.4."
-sourceRevision: "85c705c"
-sourceHash: "309aa135e34450033786eee149a8e15e8438844d67270ef5090981707bbf4c74"
+sourceRevision: "b4b2133"
+sourceHash: "8b21931cd693cdcfcccf6a47f58bcedb6b8f2c1fedaa4177e68942839308a060"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -180,4 +180,4 @@ runner = Runner(starting_agent=researcher)
 Neste enxame:
 1. O **Researcher** roda no Gemini 2.5 Flash para ingestão rápida e pesquisa de dados.
 2. Com os dados coletados, a sessão transfere o controle para o **Synthesizer** no Claude 3.5 Sonnet.
-3. <VersionBadge version="0.4.0" status="stable" /> Na prévia, mensagens históricas e IDs de chamadas de ferramentas são normalizados. A versão estável v0.3.4 não oferece essa garantia.
+3. <VersionBadge version="0.4.0" status="stable" /> Na v0.4.0, mensagens históricas e IDs de chamadas de ferramentas são normalizados. A versão estável v0.3.4 não oferece essa garantia.

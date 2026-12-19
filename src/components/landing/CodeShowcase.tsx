@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
+import { DEFAULT_STABLE_TRACK, DOC_VERSIONS } from '@/config/docs-versions';
 import { Check, Copy, Terminal, ShieldCheck, Zap, Database, ArrowRight } from 'lucide-react';
 
 const PYTHON_CODE = `import asyncio
@@ -138,7 +139,7 @@ export function CodeShowcase() {
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <span className="hidden sm:inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-400">
               <ShieldCheck className="h-3 w-3" />
-              <span>{t('verifiedBadge')}</span>
+              <span>{t('verifiedBadge', { version: DOC_VERSIONS[DEFAULT_STABLE_TRACK].sdkVersion })}</span>
             </span>
             <button
               type="button"

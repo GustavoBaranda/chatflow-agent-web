@@ -56,6 +56,8 @@ export function getRouteRedirectMap(locale: string = 'en', targetTrack: string =
 }
 
 const LEGACY_V04_ALIASES = new Set([
+  'v0.4.1',
+  '0.4.1',
   'v0.4.0',
   'v0.4.0rc1',
   'v0.4.0rc2',

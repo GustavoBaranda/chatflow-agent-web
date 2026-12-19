@@ -1,5 +1,6 @@
 import React from 'react';
 import { CheckCircle2, Sparkles, AlertOctagon } from 'lucide-react';
+import { DEFAULT_STABLE_TRACK, DOC_VERSIONS } from '@/config/docs-versions';
 
 export interface VersionBadgeProps {
   version?: string;
@@ -9,7 +10,7 @@ export interface VersionBadgeProps {
 }
 
 export function VersionBadge({
-  version = '0.4.0',
+  version = DOC_VERSIONS[DEFAULT_STABLE_TRACK].sdkVersion,
   status = 'stable',
   children,
   className = '',

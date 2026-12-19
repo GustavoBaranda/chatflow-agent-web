@@ -85,11 +85,28 @@ function getMdxFiles(dir: string): string[] {
   return results;
 }
 
+function compareVersions(a: string, b: string): number {
+  const pa = a.split('.').map((part) => Number.parseInt(part, 10) || 0);
+  const pb = b.split('.').map((part) => Number.parseInt(part, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const diff = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (diff !== 0) return diff;
+  }
+  return 0;
+}
+
+/**
+ * Python blocks to verify against DEFAULT_VERSION. Blocks tagged with a newer
+ * `# [min-version: X]` document a later release and are verified against that
+ * release by the SDK parity suite instead.
+ */
 function extractPythonBlocks(content: string): string[] {
   const regex = /```(?:python|py)\s*([\s\S]*?)```/g;
   const blocks: string[] = [];
   let match: RegExpExecArray | null;
   while ((match = regex.exec(content)) !== null) {
+    const minVersion = /#\s*\[min-version:\s*v?([0-9][0-9.]*)\]/i.exec(match[1])?.[1];
+    if (minVersion && compareVersions(minVersion, DEFAULT_VERSION) > 0) continue;
     blocks.push(match[1]);
   }
   return blocks;

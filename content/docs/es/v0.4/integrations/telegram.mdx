@@ -1,8 +1,8 @@
 ---
 title: "Integración con Bots de Telegram"
 description: "Despliega asistentes de IA multi-agente en Telegram con python-telegram-bot, memoria de sesión, división de mensajes y controles de administración para grupos."
-sourceRevision: "7cb066a"
-sourceHash: "407f8991385bee035a3daf7bdb33d7d8ba170842e59fa52e2863d6e124314d27"
+sourceRevision: "e2ef12c"
+sourceHash: "61795816190cbd001645d898b47fcadc605b5208181cfb27d903e50647bc1bc4"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -81,6 +81,33 @@ El constructor de `TelegramChannel` acepta las siguientes opciones:
 | `allowed_updates` | `list[str] \| None` | `None` | Restringe tipos de actualizaciones (ej. `["message"]`). Por defecto todas. |
 | `concurrent_updates` | `bool \| int \| BaseUpdateProcessor` | `False` | Keyword-only (`v0.4.0`). Habilita el procesamiento concurrente entre distintos chats (validado con `ConfigurationError`). |
 | `max_retry_after_seconds` | `float` | `60.0` | Keyword-only (`v0.4.0`). Tiempo máximo de espera (en segundos) ante `RetryAfter` por bloque saliente (validado con `ConfigurationError`). |
+| `turn_timeout` | `float \| None` | `None` | Keyword-only <VersionBadge version="0.4.1" status="stable" />. Duración máxima de cada turno, en segundos, que se pasa a `Runner.run_async()`. `None` deja los turnos sin límite. Ver [Tiempo límite del turno](#tiempo-límite-del-turno). |
+
+## Tiempo Límite del Turno
+
+<VersionBadge version="0.4.1" status="stable" />
+
+Desde `v0.4.1`, `TelegramChannel(..., turn_timeout=...)` limita cuánto puede durar cada turno. El canal pasa el valor a `Runner.run_async()` mediante `BaseChannel.dispatch_async(..., *, turn_timeout=None)`, así que el límite empieza a contar cuando el turno tiene el bloqueo de la sesión. El valor predeterminado, `None`, mantiene el comportamiento anterior, sin límite.
+
+```python
+# [min-version: 0.4.1]
+# [no-exec: requiere un token de bot de Telegram y el extra telegram]
+import os
+
+from chatflow_agent import TelegramChannel
+
+telegram = TelegramChannel(
+    os.environ["TELEGRAM_BOT_TOKEN"],
+    concurrent_updates=True,
+    turn_timeout=60.0,
+)
+```
+
+* **Validación:** El valor debe ser un número de segundos positivo y finito, y se guarda como `float`. Los booleanos, `0`, los números negativos, `nan`, `inf` y los valores no numéricos lanzan `ConfigurationError` al crear el canal.
+* **Al vencer:** El runner revierte la sesión, el bot envía `fallback_message` (si todavía no se envió ninguna parte de la respuesta) y el handler retorna, así que la siguiente actualización se procesa aunque `concurrent_updates` sea `False`. La línea de log indica `turn_timeout` y el `chat_id`, sin el texto del usuario ni el token del bot.
+* **Límites:** Una herramienta síncrona que ya empezó no se detiene; ese chat queda bloqueado hasta que termine, mientras los demás chats siguen recibiendo respuestas.
+
+Se recomienda un límite positivo en producción, sobre todo con `concurrent_updates=False` o con herramientas síncronas, donde un turno trabado retendría todas las actualizaciones siguientes.
 
 ## Comandos Integrados y Seguridad en Grupos
 

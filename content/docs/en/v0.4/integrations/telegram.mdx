@@ -79,6 +79,33 @@ The `TelegramChannel` constructor accepts the following options:
 | `allowed_updates` | `list[str] \| None` | `None` | Restrict update types (e.g. `["message"]`). Defaults to all. |
 | `concurrent_updates` | `bool \| int \| BaseUpdateProcessor` | `False` | Keyword-only (`v0.4.0`). Enables concurrent update processing across different chats (validated with `ConfigurationError`). |
 | `max_retry_after_seconds` | `float` | `60.0` | Keyword-only (`v0.4.0`). Maximum flood-control `RetryAfter` wait time (in seconds) per outbound chunk retry (validated with `ConfigurationError`). |
+| `turn_timeout` | `float \| None` | `None` | Keyword-only <VersionBadge version="0.4.1" status="stable" />. Maximum duration of each turn, in seconds, forwarded to `Runner.run_async()`. `None` leaves turns unbounded. See [Turn Timeout](#turn-timeout). |
+
+## Turn Timeout
+
+<VersionBadge version="0.4.1" status="stable" />
+
+Since `v0.4.1`, `TelegramChannel(..., turn_timeout=...)` limits how long each turn may run. The channel passes the value to `Runner.run_async()` through `BaseChannel.dispatch_async(..., *, turn_timeout=None)`, so the limit starts once the turn holds the session lock. The default, `None`, keeps the previous unbounded behavior.
+
+```python
+# [min-version: 0.4.1]
+# [no-exec: requires a Telegram bot token and the telegram extra]
+import os
+
+from chatflow_agent import TelegramChannel
+
+telegram = TelegramChannel(
+    os.environ["TELEGRAM_BOT_TOKEN"],
+    concurrent_updates=True,
+    turn_timeout=60.0,
+)
+```
+
+* **Validation:** The value must be a positive, finite number of seconds and is stored as `float`. Booleans, `0`, negative numbers, `nan`, `inf`, and non-numeric values raise `ConfigurationError` when the channel is created.
+* **On expiry:** The runner rolls the session back, the bot sends `fallback_message` (if no part of the reply was sent yet), and the handler returns, so the next update is processed even when `concurrent_updates` is `False`. The log line names `turn_timeout` and the `chat_id`, without the user's text or the bot token.
+* **Limits:** A synchronous tool that already started is not stopped; that chat stays blocked until it returns, while other chats keep receiving replies.
+
+A positive limit is recommended in production, especially with `concurrent_updates=False` or synchronous tools, where one stalled turn would otherwise hold every later update.
 
 ## Built-In Commands & Group Chat Security
 

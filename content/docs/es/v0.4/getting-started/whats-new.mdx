@@ -1,8 +1,8 @@
 ---
 title: "Novedades en 0.4.0"
 description: Resumen completo de nuevas funciones, validación de argumentos de herramientas, motor REST directo de Gemini, reversiones transaccionales y guardas de concurrencia en chatflow-agent v0.4.0.
-sourceRevision: "dac5fff"
-sourceHash: "bdbad64d10b86a9de392a1763515827b81f2b72d3d6d1189eef3f94cdd288f92"
+sourceRevision: "e2ef12c"
+sourceHash: "4f3087a728a65a1f209263966c5e79f4375051a1c29249ef48ad428c1a556d3b"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -33,7 +33,7 @@ Esta página resume todas las capacidades nuevas y mejoras de comportamiento ent
 | **SQLite `:memory:` y persistencia** | Abría una base vacía nueva en cada conexión; `user_version = 1` | **Conexión compartida persistente `:memory:`**, lecturas en una transacción, `ThreadPoolExecutor` dedicado de 4 workers (`_run_blocking`) y **esquema `user_version = 1` idéntico** |
 | **Handoffs y resolución de motores** | Nombres ASCII básicos; `handoffs` estático | **Transliteración Unicode, fallback hash, desambiguación de colisiones, `add_handoff()` dinámico** y `resolve_engine(..., prefer_default_engine=True)` |
 | **Configuración y códec JSON** | `ValueError` o `TypeError` genéricos | **`ConfigurationError`** y **`JsonCodecError`** dedicadas (serialización JSON estricta para `metadata` de sesión) |
-| **Canales (`CLI`, `Telegram`, `WhatsApp`)** | `WhatsAppChannel` `llm_timeout_seconds=30.0`, `dedup_ttl_hours` sin efecto | **`CLIChannel` `/reset`** (`clear_history()` directo), `TelegramChannel` con `concurrent_updates` + `RetryAfter` (`max_retry_after_seconds=60.0`), `WhatsAppChannel` sin `dedup_ttl_hours` + `llm_timeout_seconds=120.0 \| None` + `queue_timeout_seconds=120.0` |
+| **Canales (`CLI`, `Telegram`, `WhatsApp`)** | `WhatsAppChannel` `llm_timeout_seconds=30.0`, `dedup_ttl_hours` sin efecto | **`CLIChannel` `/reset`** (`clear_history()` directo en `v0.4.0`; mediante `Runner.reset_session()` desde `v0.4.1`), `TelegramChannel` con `concurrent_updates` + `RetryAfter` (`max_retry_after_seconds=60.0`), `WhatsAppChannel` sin `dedup_ttl_hours` + `llm_timeout_seconds=120.0 \| None` + `queue_timeout_seconds=120.0` |
 
 ---
 
@@ -114,7 +114,7 @@ except ToolArgumentValidationError as exc:
 
 ## 7. Mejoras en Canales (`CLIChannel`, `TelegramChannel`, `WhatsAppChannel`)
 
-* **`CLIChannel`:** El comando interactivo `/reset` limpia la sesión llamando directamente a `session.clear_history()` sin reiniciar la terminal (**no** utiliza `Runner.reset_session_async()` ni adquiere el bloqueo de sesión del `Runner`).
+* **`CLIChannel`:** El comando interactivo `/reset` limpia el historial de la sesión sin reiniciar la terminal. En `v0.4.0` llama directamente a `session.clear_history()`, sin el bloqueo de sesión del `Runner`. Desde `v0.4.1` pasa por `Runner.reset_session()`, así que espera a que termine un turno activo de esa sesión y mantiene el bloqueo mientras limpia; se conservan los metadatos y el agente activo, y `/reset` sobre una sesión que no existe no crea nada.
 * **`TelegramChannel`:** `concurrent_updates`, reintentos acotados para `telegram.error.RetryAfter` (`max_retry_after_seconds=60.0` — si `retry_after` supera el límite, registra un error y aborta inmediatamente sin esperar ni duplicar bloques ya enviados) y `/reset` mediante `Runner.reset_session_async()`.
 * **`WhatsAppChannel`:** Eliminación de `dedup_ttl_hours` (cambio incompatible), parámetros *keyword-only* (`max_body_size`, `enable_docs`, `queue_timeout_seconds=120.0`), `llm_timeout_seconds` cambiado de `30.0` a `120.0` (`float | None`) con advertencias estructuradas de timeout, validación en construcción con `ConfigurationError` sobre los parámetros salientes existentes (incluido `outbound_max_delay`, que mantiene su valor predeterminado `30.0` de `v0.3.4`), enmascaramiento de `sender`, ID determinista `gen_<sha256>` y validación estricta `2xx`.
 

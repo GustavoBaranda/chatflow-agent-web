@@ -31,7 +31,7 @@ This page summarizes all new capabilities and behavioral improvements from `0.3.
 | **SQLite `:memory:` & Persistence** | Opened a new empty in-memory DB per connection; `user_version = 1` | **Persistent shared `:memory:` connection**, single-transaction reads, dedicated 4-worker `ThreadPoolExecutor` (`_run_blocking`), and **identical `user_version = 1` schema** |
 | **Handoffs & Engine Resolution** | ASCII-oriented tool names; static `handoffs` list | **Unicode transliteration, hash fallback, collision disambiguation, dynamic `add_handoff()`**, and `resolve_engine(..., prefer_default_engine=True)` |
 | **Configuration & Codec Validation** | Generic `ValueError` or `TypeError` | Dedicated **`ConfigurationError`** and **`JsonCodecError`** (strict JSON serialization for session `metadata`) |
-| **Channels (`CLI`, `Telegram`, `WhatsApp`)** | `WhatsAppChannel` `llm_timeout_seconds=30.0`, unused `dedup_ttl_hours` | **`CLIChannel` `/reset`** (direct `clear_history()`), Telegram `concurrent_updates` + `RetryAfter` (`max_retry_after_seconds=60.0`), WhatsApp `dedup_ttl_hours` removed + `llm_timeout_seconds=120.0 \| None` + `queue_timeout_seconds=120.0` |
+| **Channels (`CLI`, `Telegram`, `WhatsApp`)** | `WhatsAppChannel` `llm_timeout_seconds=30.0`, unused `dedup_ttl_hours` | **`CLIChannel` `/reset`** (direct `clear_history()` in `v0.4.0`; through `Runner.reset_session()` since `v0.4.1`), Telegram `concurrent_updates` + `RetryAfter` (`max_retry_after_seconds=60.0`), WhatsApp `dedup_ttl_hours` removed + `llm_timeout_seconds=120.0 \| None` + `queue_timeout_seconds=120.0` |
 
 ---
 
@@ -132,7 +132,7 @@ except ToolArgumentValidationError as exc:
 ## 7. Channel Upgrades (`CLIChannel`, `TelegramChannel`, `WhatsAppChannel`)
 
 ### `CLIChannel`
-* **Interactive `/reset` Command:** Clears the active CLI session's history by calling `session.clear_history()` directly without restarting the terminal process (it does **not** invoke `Runner.reset_session_async()` or acquire the runner's per-session lock).
+* **Interactive `/reset` Command:** Clears the active CLI session's history without restarting the terminal process. In `v0.4.0` it calls `session.clear_history()` directly, without the runner's per-session lock. Since `v0.4.1` it goes through `Runner.reset_session()`, so it waits for an active turn of that session and holds the session lock while clearing; metadata and the active agent are kept, and `/reset` for a session that does not exist creates nothing.
 
 ### `TelegramChannel`
 * **`concurrent_updates: bool | int | BaseUpdateProcessor = False`:** Keyword-only parameter enabling concurrent update processing across different chats while `Runner`'s per-session lock keeps turns within each chat serialized.

@@ -47,17 +47,18 @@ The user interface renders native language names (`English`, `Español`, `Portug
    ```
    This will verify that all JSON keys exist and report any missing or empty entries.
 
-4. **Translate Documentation (when doc engine is active):**
-   - Create documentation pages in `content/docs/<locale>/` mirroring the structure in `content/docs/en/`.
-   - Include `sourceRevision` (Git commit SHA of the English document) and `sourceHash` (SHA-256 of the authoritative English MDX file) in the frontmatter:
+4. **Translate Documentation and the Changelog:**
+   - Create documentation pages in `content/docs/<locale>/` mirroring the structure in `content/docs/en/`, and the changelog in `content/changelog/<locale>/index.mdx`.
+   - Include `sourceRevision` (short SHA of the latest commit that changed the English file) and `sourceHash` (hex SHA-256 of that English file) in the frontmatter. `pnpm run check:i18n` verifies that the English file at `sourceRevision` reproduces `sourceHash`:
      ```yaml
      ---
      title: "Guide de démarrage"
      description: "Construisez votre premier agent conversationnel en 5 minutes."
      sourceRevision: "abc1234"
-     sourceHash: "sha256:..."
+     sourceHash: "<64 hex characters from: sha256sum content/docs/en/v0.4/getting-started/quickstart.mdx>"
      ---
      ```
+   - Get both values with `git log -1 --format=%h -- <english file>` and `sha256sum <english file>`.
 
 ---
 
@@ -75,7 +76,8 @@ pnpm install
 # Start local development server
 pnpm dev
 
-# Run quality checks (lint, typecheck, unit tests, links, parity)
+# Run every quality check (lint, typecheck, i18n, links, topics, stable-only,
+# version sync, unit tests, SDK parity)
 pnpm run verify
 
 # Audit translation completeness
@@ -87,7 +89,13 @@ pnpm run check:links
 # Verify topic synchronization across languages
 pnpm run check:topics
 
-# Validate Python snippets against published SDK releases
+# Reject prerelease versions and wording in public content
+pnpm run check:stable
+
+# Check that README, SECURITY and AGENTS name the documented SDK releases
+pnpm run check:version-sync
+
+# Validate Python snippets against the published SDK releases (0.3.4, 0.4.0, 0.4.1)
 pnpm run test:sdk:parity
 
 # Run Playwright end-to-end tests

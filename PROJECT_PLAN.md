@@ -269,17 +269,17 @@ To enable frictionless contributions from worldwide developers and technical wri
    ```bash
    pnpm run verify
    ```
-   Runs `pnpm lint`, `pnpm typecheck`, `pnpm check:i18n`, `pnpm check:translations`, and `pnpm test`.
+   Runs `pnpm lint`, `pnpm typecheck`, `pnpm check:i18n`, `pnpm check:links`, `pnpm check:topics`, `pnpm check:stable`, `pnpm check:version-sync`, `pnpm test`, and `pnpm test:sdk:parity`.
 
 ### 2.2 Translation Contribution Workflow (`TRANSLATING.md`)
-1. **Find Work:** Contributors run `pnpm run check:translations` to identify missing or outdated documents.
+1. **Find Work:** Contributors run `pnpm run check:i18n` to identify missing, outdated, or untraceable translations of the docs and the changelog.
 2. **Translate Content:**
-   - Copy `content/docs/en/[path].mdx` to `content/docs/[locale]/[path].mdx`.
-   - Record the current English file Git commit hash in `sourceRevision` and SHA-256 hash in `sourceHash`.
+   - Copy `content/docs/en/[path].mdx` to `content/docs/[locale]/[path].mdx` (or `content/changelog/en/index.mdx` to `content/changelog/[locale]/index.mdx`).
+   - Record in `sourceRevision` the short SHA of the latest commit that changed the English file, and in `sourceHash` the hex SHA-256 of that file; the file at that commit must reproduce the hash.
    - Translate title, description, and Markdown prose. Leave code syntax, function names, and Python imports in English.
 3. **Validate Locally:**
    ```bash
-   pnpm run check:translations
+   pnpm run check:i18n
    pnpm run typecheck
    ```
 4. **Submit PR:** Use conventional title: `i18n(es): translate concepts/sessions`.

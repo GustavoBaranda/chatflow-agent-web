@@ -31,15 +31,15 @@ The technology stack is aligned with current modern stable releases, avoiding ou
 | Layer | Selected Technology | Target Version | Technical Justification & Compatibility Notes |
 | :--- | :--- | :--- | :--- |
 | **Runtime & Engines** | Node.js + pnpm | Node `>=20.19.0` (LTS)<br/>pnpm `>=9.15.0` | Enforced via `"engines"` in `package.json` and Corepack. Guarantees 100% reproducible local environments across contributors. |
-| **Framework** | Next.js (App Router) | `^16.4.3` | React Server Components (RSC) by default, Turbopack support, asynchronous dynamic `params`, and optimized Static Site Generation (SSG). |
+| **Framework** | Next.js (App Router) | `^16.4.6` | React Server Components (RSC) by default, Turbopack support, asynchronous dynamic `params`, and optimized Static Site Generation (SSG). |
 | **UI Library** | React | `^19.3.1` | Native React 19 compatibility with Next.js 16 and modern component rendering. |
 | **Doc Engine** | Fumadocs | `fumadocs-ui ^16.17.8`<br/>`fumadocs-core ^16.17.8`<br/>`fumadocs-mdx ^15.4.10` | Modern headless documentation engine built specifically for Next.js App Router, MDX, and Tailwind CSS. Fully compatible with Next.js 16 async `params` and React 19. |
-| **UI Internationalization** | `next-intl` | `^4.14.9` | App Router-native i18n with ICU message syntax, type-safe catalogs, and full support for Next.js 16 async `params` and `setRequestLocale(locale)`. |
-| **Styling & Design System** | Tailwind CSS | `^4.3.3` (`@tailwindcss/postcss`) | CSS-first configuration model (`@import "tailwindcss";`, `@theme`, `@source`), lightning-fast Oxide compiler engine, zero runtime CSS footprint, and native Fumadocs UI preset compatibility. |
+| **UI Internationalization** | `next-intl` | `^4.17.3` | App Router-native i18n with ICU message syntax, type-safe catalogs, and full support for Next.js 16 async `params` and `setRequestLocale(locale)`. |
+| **Styling & Design System** | Tailwind CSS | `^4.3.5` (`@tailwindcss/postcss`) | CSS-first configuration model (`@import "tailwindcss";`, `@theme`, `@source`), lightning-fast Oxide compiler engine, zero runtime CSS footprint, and native Fumadocs UI preset compatibility. |
 | **Search Engine** | Fumadocs / Orama Search | Embedded / Client-side | Offline-capable, zero-SaaS, build-time MDX AST indexing with multilingual tokenization and local verification. |
-| **Unit & Integration Testing** | Vitest | `^5.0.5` | ESM-native test runner, instant feedback, compatible with React Testing Library. |
-| **End-to-End Testing** | Playwright | `^1.50.0` | Cross-browser automated testing (Chromium, Firefox, WebKit) and accessibility auditing via `@axe-core/playwright`. |
-| **Code Quality** | ESLint + Prettier | ESLint `^9.20.0` (Flat Config)<br/>Prettier `^3.5.0`<br/>TypeScript `^5.9.3` | Enforces TypeScript strictness, import sorting, Tailwind class ordering, and accessibility linting (`eslint-plugin-jsx-a11y`). |
+| **Unit & Integration Testing** | Vitest | `^5.1.1` | ESM-native test runner, instant feedback, compatible with React Testing Library. |
+| **End-to-End Testing** | Playwright | `^1.65.1` | Browser automated testing (Chromium in CI; Firefox and WebKit projects available locally) and accessibility auditing via `@axe-core/playwright`. |
+| **Code Quality** | ESLint + Prettier | ESLint `^9.20.0` (Flat Config)<br/>Prettier `^3.10.3`<br/>TypeScript `^6.0.3` | Enforces TypeScript strictness, import sorting, Tailwind class ordering, and accessibility linting (`eslint-plugin-jsx-a11y`). |
 
 ---
 
@@ -142,13 +142,13 @@ Every translated MDX file records the exact revision and content hash of the Eng
 ---
 title: "Inicio Rápido"
 description: "Construí tu primer agente conversacional con chatflow-agent en 5 minutos."
-sourceRevision: "9f3e1b2" # Git commit SHA of the English file at time of translation
-sourceHash: "sha256:d41d8cd98f00b204e9800998ecf8427e" # SHA-256 of content/docs/en/[path].mdx
+sourceRevision: "9f3e1b2" # Short SHA of the latest commit that changed the English file
+sourceHash: "<hex SHA-256 of content/docs/en/[path].mdx>" # 64 hexadecimal characters, no prefix
 ---
 ```
 
-#### Automated Synchronization Pipeline (`scripts/check-translations.ts`)
-The synchronization engine classifies every localized document into one of four states:
+#### Automated Synchronization Pipeline (`scripts/check-i18n.mjs`)
+`pnpm run check:i18n` audits both localized MDX trees (`content/docs/` and `content/changelog/`) and fails on any of these states: `MISSING` (no localized file), `INCOMPLETE` (missing `title`, `description`, body, `sourceHash`, or `sourceRevision`), `INVALID_REVISION` (not a 7–40 character Git SHA), `OUTDATED` (`sourceHash` differs from the current English file), and `REVISION_MISMATCH` (the English file at `sourceRevision` does not reproduce `sourceHash`; checked when full Git history is available, as in CI). The diagram below shows the conceptual model used by the `OutdatedNotice` banner:
 
 ```mermaid
 flowchart TD

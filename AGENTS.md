@@ -190,8 +190,9 @@ Before requesting phase review or approval to advance:
 * `pnpm run typecheck` (TypeScript compiles with 0 errors).
 * `pnpm run test` (Vitest unit tests pass).
 * `pnpm run test:e2e` (Playwright E2E tests pass).
-* `pnpm run check:i18n` (No missing translation keys between language files, when applicable).
-* `pnpm run check:translations` (Audit translation states, when applicable).
+* `pnpm run check:i18n` (Message key parity, and docs and changelog translations present, up to date and traceable to a Git `sourceRevision`).
+* `pnpm run check:links`, `pnpm run check:topics`, `pnpm run check:stable`, and `pnpm run check:version-sync` pass.
+* `pnpm run test:sdk:parity` (Snippets valid against the published SDK releases, and no unpublished SDK names in prose).
 * **SEO & Metadata Validation (for newly created or modified public pages):**
   * Unique page title and meta description defined.
   * Correct canonical URL and bidirectional `hreflang` alternates in place.

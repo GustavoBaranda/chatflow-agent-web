@@ -27,6 +27,7 @@ ChatFlowError (Base)
 ├── ToolSchemaError (Union annotation with an unmappable member) [v0.4.0]
 ├── AgentHandoffError (Unknown or unauthorized handoff target)
 ├── ProviderError (Sanitized LLM API status error, network failure, or timeout)
+├── CrossLoopTurnError (SessionStore session already in use on another event loop) [v0.4.1]
 ├── ReentrantTurnError (Nested same-session turn or reset from an active turn) [v0.4.0]
 └── SessionDeletedError (Running turn commits or rolls back after session deletion) [v0.4.0]
 ```
@@ -44,6 +45,7 @@ ChatFlowError (Base)
 | `ToolSchemaError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError` | A tool is created with a union annotation containing a member with no concrete schema mapping (e.g., `CustomClass \| None` or `int \| datetime`). Non-union unknown types retain the `"STRING"` / `"string"` fallback. | Replace unmappable union members with supported primitives or collections at development time. |
 | `AgentHandoffError` | `ChatFlowError` | The handoff target does not exist or is not declared in the current agent's `handoffs`. Exceeding `max_handoffs_per_turn` does not raise: it adds an error tool result instead. | Verify handoff targets. |
 | `ProviderError` | `ChatFlowError` | Upstream model provider returns an HTTP error code (e.g. 429, 500, 503). Secrets are redacted and raw `httpx`/`JSONDecodeError` `__cause__` chains are suppressed. | Implement exponential backoff or failover to a fallback engine. |
+| `CrossLoopTurnError` <VersionBadge version="0.4.1" status="stable" /> | `ChatFlowError`, `RuntimeError` | A turn or reset on a `SessionStore` session starts on one event loop while that session is already in use on another loop. `SQLiteSessionStore` does not raise it. `turn_timeout` does not cover this check. | Run all turns of a session on one event loop, or wait until the other loop's turn finishes. |
 | `ReentrantTurnError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError`, `RuntimeError` | Code started by a running turn starts another turn or reset for the same session. | Use `Runner.spawn_turn()` to queue a follow-up turn. |
 | `SessionDeletedError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError` | A running turn stores or rolls back state after its session was deleted. | Notify the user to restart the workflow; a later turn starts a new, empty session. |
 
@@ -157,7 +159,7 @@ async def execute_turn_with_recovery(
 
 <VersionBadge version="0.4.0" status="stable" />
 
-In `v0.4.0`, `Runner.run_async()` supports an explicit keyword-only `turn_timeout: float | None = None` parameter (in seconds). The synchronous wrapper `Runner.run(session_id, user_message, metadata=None)` does **not** accept `turn_timeout`. Unlike generic request timeouts, `turn_timeout` begins counting only **after** the call acquires the session lock, ensuring queued turns do not expire prematurely while waiting behind earlier turns:
+In `v0.4.0`, `Runner.run_async()` supports an explicit keyword-only `turn_timeout: float | None = None` parameter (in seconds). Unlike generic request timeouts, `turn_timeout` begins counting only **after** the call acquires the session lock, ensuring queued turns do not expire prematurely while waiting behind earlier turns:
 
 ```python
 # [min-version: 0.4.0]
@@ -175,6 +177,43 @@ If `turn_timeout` expires:
 2. A synchronous tool cannot be interrupted: its worker thread keeps running in the background, and later turns of the same session wait for it before acquiring the session lock.
 3. The conversation history, active agent, and metadata roll back to the pre-turn checkpoint.
 4. `asyncio.TimeoutError` is raised to the caller.
+
+### `turn_timeout` on the Synchronous `Runner.run()`
+
+<VersionBadge version="0.4.1" status="stable" />
+
+Since `v0.4.1`, `Runner.run(session_id, user_message, metadata=None, *, turn_timeout=None)` accepts the same keyword-only `turn_timeout` and passes it unchanged to `run_async()`: validation, when the limit starts, rollback, and `TimeoutError` behave exactly as above. In `v0.4.0`, `run()` does not accept this argument.
+
+```python
+# [min-version: 0.4.1]
+# [executable]
+import asyncio
+
+from chatflow_agent import Agent, Runner, SessionStore
+from chatflow_agent.core.engines.base import BaseEngine, EngineTurnResult
+
+
+class SlowEngine(BaseEngine):
+    async def generate_turn_async(self, agent, history):
+        await asyncio.sleep(5)
+        return EngineTurnResult(text="Done", tool_calls=[])
+
+
+store = SessionStore()
+agent = Agent(name="Support", instructions="Be concise.", engine=SlowEngine())
+runner = Runner(starting_agent=agent, session_store=store)
+
+try:
+    runner.run("customer-1029", "Summarize my last orders.", turn_timeout=0.5)
+    raise AssertionError("Expected TimeoutError")
+except TimeoutError:
+    pass
+
+# The timed-out turn was rolled back: the user message was not kept.
+assert store.get("customer-1029").history == []
+```
+
+`run()` creates and closes its own event loop for every call. If a synchronous tool is still running when the limit expires, the turn is rolled back on time, but `run()` raises `TimeoutError` only after that tool finishes, so it can return well after `turn_timeout`. On Python 3.12 and later, asyncio stops waiting after 300 seconds and emits a `RuntimeWarning`; the session stays blocked until the tool returns.
 
 ## Best Practices Checklist
 

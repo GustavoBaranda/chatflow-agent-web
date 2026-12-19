@@ -126,7 +126,7 @@ Network dropouts, rate limits, and tool exceptions can leave conversational stat
 | Method | Signature | Notes |
 | :--- | :--- | :--- |
 | `run_async` | `run_async(session_id, user_message, metadata=None, *, turn_timeout=None) -> AgentResponse` | `turn_timeout` is keyword-only and must be a positive finite number (booleans are rejected with `ValueError`). It starts once the turn holds the session lock. On expiry the turn is rolled back and `TimeoutError` (`asyncio.TimeoutError`) is raised. |
-| `run` | `run(session_id, user_message, metadata=None) -> AgentResponse` | Synchronous convenience wrapper (does **not** accept `turn_timeout`); raises `RuntimeError` if called from a running event loop. |
+| `run` | `run(session_id, user_message, metadata=None, *, turn_timeout=None) -> AgentResponse` | Synchronous convenience wrapper; raises `RuntimeError` if called from a running event loop. <VersionBadge version="0.4.1" status="stable" /> `turn_timeout` is keyword-only and passed unchanged to `run_async()`; `v0.4.0` does not accept it. |
 | `spawn_turn` | `spawn_turn(session_id, user_message, metadata=None) -> asyncio.Task[AgentResponse]` | Starts a turn as an independent task, for example a follow-up queued by a tool for its own session. It runs after the current turn ends; do not await it inside that turn (it would deadlock). |
 | `reset_session_async` | `reset_session_async(session_id) -> bool` | Clears session history under the session turn lock, waits for any escaping synchronous thread work, rejects reentrant calls with `ReentrantTurnError`, and offloads file-backed SQLite writes via the store's dedicated 4-worker `ThreadPoolExecutor` (`_run_blocking`). Returns `True` if an existing session was cleared, or `False` if no session existed for `session_id`. |
 | `reset_session` | `reset_session(session_id) -> bool` | Synchronous wrapper around `reset_session_async()`; returns `True` if an existing session was cleared or `False` if none existed, and raises `RuntimeError` inside an active event loop. |
@@ -235,6 +235,7 @@ async def handle_requests():
 * <VersionBadge version="0.4.0" status="stable" /> **Session-Safe Reset (`reset_session_async` / `reset_session`):** Coordinates history clearing with the session turn lock, sync-work barrier, reentrancy check, and background thread offloading for SQLite stores.
 * <VersionBadge version="0.4.0" status="stable" /> **Worker Thread Cancellation Tracking:** When an async turn is cancelled while a synchronous tool is executing in a thread, `chatflow-agent` tracks the worker thread to ensure the rollback and subsequent turns never race with pending writes.
 * <VersionBadge version="0.4.0" status="stable" /> **Event Loop Guard on `run()` & `reset_session()`:** Calling synchronous `run()` or `reset_session()` inside an active event loop raises an explicit `RuntimeError` rather than hanging indefinitely.
+* <VersionBadge version="0.4.1" status="stable" /> **One Event Loop per `SessionStore` Session:** If a session of the in-memory `SessionStore` is already in use on one event loop, a turn or reset for it from another loop raises `CrossLoopTurnError` immediately instead of waiting on a lock that cannot be shared across loops. Tasks on the same loop still queue in order. `SQLiteSessionStore` does not raise this error.
 
 ---
 

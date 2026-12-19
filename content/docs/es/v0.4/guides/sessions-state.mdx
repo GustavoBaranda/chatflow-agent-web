@@ -1,8 +1,8 @@
 ---
 title: "Sesiones y Estado de Conversación"
 description: "Guía completa de memoria de sesión, poda de turnos por ventana deslizante, persistencia en memoria y SQLite, y deduplicación de mensajes en chatflow-agent."
-sourceRevision: "ea21c65"
-sourceHash: "e61d90d503429912c3a79b8ebe94101e4c9d58b0aaa22b4dc8539eb7a81c7236"
+sourceRevision: "5b7469f"
+sourceHash: "2babb7575203c854b06060463b4985afe05988dec215979c6bca4ef9c14945e1"
 ---
 
 import { VersionBadge } from '@/components/docs/VersionBadge';
@@ -100,7 +100,7 @@ sqlite_store = SQLiteSessionStore(
 ```
 
 <Callout type="info" title="Parámetros Exactos de SQLiteSessionStore">
-<code>SQLiteSessionStore</code> acepta <code>db_path</code> (predeterminado <code>"chatflow.db"</code>; <code>":memory:"</code> conserva los datos durante la vida del almacén), <code>default_max_turns</code> (predeterminado <code>40</code>) y <code>dedup_ttl_hours</code> (predeterminado <code>192</code>). Libera sus recursos con <code>store.close()</code> o <code>with SQLiteSessionStore(...) as store:</code>. No admite parámetros como <code>busy_timeout</code>; la concurrencia de conexiones y el modo de diario WAL son administrados internamente por el framework.
+<code>SQLiteSessionStore</code> acepta <code>db_path</code> (predeterminado <code>"chatflow.db"</code>; <code>":memory:"</code> conserva los datos durante la vida del almacén), <code>default_max_turns</code> (predeterminado <code>40</code>) y <code>dedup_ttl_hours</code> (predeterminado <code>192</code>; desde v0.4.1 debe ser un número finito de horas mayor que <code>0</code> y como máximo <code>1000000</code>). Libera sus recursos con <code>store.close()</code> o <code>with SQLiteSessionStore(...) as store:</code>. No admite parámetros como <code>busy_timeout</code>; la concurrencia de conexiones y el modo de diario WAL son administrados internamente por el framework.
 </Callout>
 
 ### Esquema Relacional de la Base de Datos
@@ -185,6 +185,33 @@ La gestión de sesiones introduce optimizaciones avanzadas de concurrencia en ve
 * <VersionBadge version="0.4.0" status="stable" /> **Metadatos en Cada Turno:** los `metadata` pasados a `run_async()` se fusionan con la sesión en cada turno (en v0.3.4 solo inicializaban las sesiones nuevas).
 * <VersionBadge version="0.4.0" status="stable" /> **Validación Estricta de Parámetros:** Pasar `max_turns <= 0` o `default_max_turns <= 0` genera inmediatamente un `ValueError`.
 * <VersionBadge version="0.4.0" status="stable" /> **SQLite en Memoria:** `SQLiteSessionStore(db_path=":memory:")` conserva sus datos durante la vida del almacén mediante una única conexión compartida y protegida por bloqueo, y sus llamadas permanecen en el bucle de eventos. Solo la cadena exacta `":memory:"` recibe este tratamiento; cualquier otra ruta, incluida una URI `file:...?mode=memory`, utiliza los hilos de trabajo.
+
+### Cambios en `v0.4.1`
+* <VersionBadge version="0.4.1" status="stable" /> **Validación de `dedup_ttl_hours`:** `SessionStore` y `SQLiteSessionStore` aceptan solo un número finito de horas mayor que `0` y como máximo `1000000`; también rechazan booleanos y strings. Los valores inválidos lanzan `ConfigurationError`. El valor predeterminado sigue siendo `192`, y se guarda el valor que pasaste. En `v0.4.0`, `0` o un valor negativo desactivaban la deduplicación en `SessionStore` y creaban filas que nunca expiraban en `SQLiteSessionStore`, y un string numérico como `"48"` funcionaba con `SQLiteSessionStore`. Las filas de deduplicación existentes no cambian.
+
+```python
+# [min-version: 0.4.1]
+# [executable]
+import os
+
+from chatflow_agent import ConfigurationError, SessionStore, SQLiteSessionStore
+
+# Rechazados desde 0.4.1: cero, negativos, booleanos, strings, no finitos y > 1.000.000 horas
+for invalid in (0, -1, True, "48", float("inf"), 1_000_001):
+    try:
+        SessionStore(dedup_ttl_hours=invalid)
+        raise AssertionError(f"Expected ConfigurationError for {invalid!r}")
+    except ConfigurationError:
+        pass
+
+# Convierte los valores leídos del entorno antes de pasarlos
+ttl_hours = float(os.environ.get("DEDUP_TTL_HOURS", "48"))
+with SQLiteSessionStore(db_path=":memory:", dedup_ttl_hours=ttl_hours) as store:
+    assert store.dedup_ttl_hours == 48.0
+```
+
+* <VersionBadge version="0.4.1" status="stable" /> **Una Escritura por Turno en SQLite con Archivo:** Durante un turno del `Runner`, un `SQLiteSessionStore` respaldado por archivo mantiene en memoria los mensajes nuevos, el agente activo, los metadatos, `clear_history()` y el recorte por `max_turns`, y `commit_turn()` los escribe en una sola transacción `BEGIN IMMEDIATE` al terminar el turno. Si el proceso se cae a mitad de un turno, la base conserva el último turno completo, así que la siguiente petición nunca recibe una transcripción que termine en un mensaje de usuario suelto o en una llamada a herramienta sin su resultado. Los mensajes que ya existían conservan su `id` y su `created_at`. Las llamadas a `add_message()`, `update_metadata()`, `set_active_agent()` o `clear_history()` hechas fuera de un turno siguen escribiendo de inmediato. El esquema no cambia.
+* <VersionBadge version="0.4.1" status="stable" /> **`SessionDeletedError` en Escrituras Directas:** En `SQLiteSessionStore`, `update_metadata()` y `set_active_agent()` llamados fuera de un turno del `Runner` lanzan `SessionDeletedError` cuando la sesión fue eliminada, antes de que cambien la memoria o la base de datos. `update_metadata({})` sigue retornando sin tocar la base de datos.
 
 ---
 

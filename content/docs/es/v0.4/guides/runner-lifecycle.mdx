@@ -1,8 +1,8 @@
 ---
 title: "Runner y Ciclo de Vida de Ejecución"
 description: "Guía detallada del bucle conversacional multi-turno, resolución de motores, flujo de ejecución de herramientas, tiempos límite y reversión transaccional en chatflow-agent."
-sourceRevision: "dac5fff"
-sourceHash: "5a4d982c9c23d168ece6434d0bb7ac21ee8b3b5761d544df3798981427f4fa3e"
+sourceRevision: "5b7469f"
+sourceHash: "377b482fb901ff41a4c34870d1b3c8b7ac4893f2d467dfea27d5ca12ad33a413"
 ---
 
 import { VersionBadge } from '@/components/docs/VersionBadge';
@@ -122,6 +122,37 @@ Las interrupciones de red, los límites de cuota y las excepciones en herramient
 * **Reversión Automática:** Si una excepción escapa del turno (por ejemplo, un `ProviderError` o un error inesperado de una herramienta), el turno se cancela (`asyncio.CancelledError`) o expira `turn_timeout`, el `Runner` restaura los tres mediante `session.restore_history(...)` y luego vuelve a lanzar la excepción. Con SQLite, se permite que una escritura ya en curso termine primero, de modo que la reversión nunca se solapa con ella.
 * **Garantía de Integridad:** El historial, el agente activo y los metadatos vuelven a su estado previo al turno, por lo que las llamadas huérfanas a herramientas nunca llegan a solicitudes posteriores al proveedor. Una reversión que falla se notifica como error, nunca como éxito.
 * **Límites:** Una reversión no puede deshacer los efectos secundarios externos de una herramienta (pagos, correos electrónicos, llamadas a APIs). Una herramienta síncrona que sigue ejecutándose en un hilo de trabajo tras un tiempo límite continúa ejecutándose; los turnos posteriores de la misma sesión esperan a que termine.
+* **Primer Turno de una Sesión Nueva:** `get_or_create()` crea la sesión y guarda los `metadata` de esa primera llamada antes de tomar el punto de control. Si el primer turno falla, se cancela o supera `turn_timeout`, la sesión queda con esos metadatos, el agente inicial y un historial vacío (también en un `SQLiteSessionStore` respaldado por archivo después de cerrarlo y volver a abrirlo). Los metadatos que se fusionan después del punto de control, como los de un turno posterior o los `context_updates` de un handoff, se revierten. Usa `store.delete(session_id)` para eliminar una sesión así.
+
+```python
+# [min-version: 0.4.0]
+# [executable]
+from chatflow_agent import Agent, ProviderError, Runner, SessionStore
+from chatflow_agent.core.engines.base import BaseEngine
+
+
+class FailingEngine(BaseEngine):
+    async def generate_turn_async(self, agent, history):
+        raise ProviderError("Upstream unavailable")
+
+
+store = SessionStore()
+agent = Agent(name="Support", instructions="Be concise.", engine=FailingEngine())
+runner = Runner(starting_agent=agent, session_store=store)
+
+try:
+    runner.run("chat-77", "Hello", metadata={"channel": "telegram"})
+    raise AssertionError("Expected ProviderError")
+except ProviderError:
+    pass
+
+session = store.get("chat-77")
+# El primer turno falló: su mensaje se revirtió, pero la sesión y los
+# metadatos guardados al crearla se conservan.
+assert session.history == []
+assert session.metadata == {"channel": "telegram"}
+assert session.active_agent.name == "Support"
+```
 
 ### Parámetros de `run_async()`, `spawn_turn()` y `reset_session_async()`
 

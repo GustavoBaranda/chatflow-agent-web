@@ -1,8 +1,8 @@
 ---
 title: "Novidades na 0.4.0"
 description: Visão geral completa dos novos recursos, validação de argumentos de ferramentas, motor REST direto do Gemini, reversões transacionais e proteções de concorrência no chatflow-agent v0.4.0.
-sourceRevision: "bfce6f8"
-sourceHash: "06800278ea0c31b662d36884c9a6c679edadbd53feda18bce072b6188dd06251"
+sourceRevision: "dac5fff"
+sourceHash: "bdbad64d10b86a9de392a1763515827b81f2b72d3d6d1189eef3f94cdd288f92"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -78,7 +78,7 @@ except ToolArgumentValidationError as exc:
 ## 3. Ciclo de Vida do `Runner`, Reversão Completa e Proteções de Concorrência
 
 * **`async with runner:`:** Encerra de forma limpa o `httpx.AsyncClient` compartilhado do Gemini ao sair do contexto.
-* **`turn_timeout: float | None = None` em `run_async()`:** Parâmetro *keyword-only* disponível exclusivamente em **`await runner.run_async(session_id, user_message, metadata=None, *, turn_timeout=None)`** (o wrapper síncrono `runner.run(session_id, user_message, metadata=None)` **não** aceita `turn_timeout`). Se o turno exceder o tempo limite (contado após adquirir o lock da sessão), ele é cancelado, reverte as alterações e lança `TimeoutError`. Valores booleanos (`True`/`False`) e não positivos ou não finitos lançam `ValueError`.
+* **`turn_timeout: float | None = None` em `run_async()`:** Parâmetro *keyword-only* de **`await runner.run_async(session_id, user_message, metadata=None, *, turn_timeout=None)`** (na `v0.4.0` o wrapper síncrono `runner.run()` não aceita esse argumento; a `v0.4.1` adiciona a ele o mesmo `turn_timeout` *keyword-only*). Se o turno exceder o tempo limite (contado após adquirir o lock da sessão), ele é cancelado, reverte as alterações e lança `TimeoutError`. Valores booleanos (`True`/`False`) e não positivos ou não finitos lançam `ValueError`.
 * **Rejeição de nomes de `Agent` duplicados e encaminhamento de `Role.SYSTEM`:** O `Runner` rejeita instâncias distintas de `Agent` com o mesmo `.name` na árvore lançando `ValueError`. Na `0.3.4`, mensagens `Role.SYSTEM` no histórico eram preservadas no recorte de janela mas não encaminhadas aos provedores; na `0.4.0`, os motores as encaminham junto às instruções do agente.
 * **Reversão transacional completa:** Restaura histórico, `active_agent` e `metadata` em `Exception`, `CancelledError` e `TimeoutError` (via journal de reversão em memória sobre o esquema SQLite `user_version = 1` existente; lança **`SessionDeletedError`** se a sessão foi removida durante o turno).
 * **Prevenção de turnos reentrantes (`ReentrantTurnError`) e `Runner.spawn_turn()`:** Evita deadlocks ao chamar `runner.run()`, `runner.run_async()` ou `runner.reset_session*()` para o mesmo `session_id` dentro de um turno ativo; use `runner.spawn_turn()` para enfileirar um turno independente.

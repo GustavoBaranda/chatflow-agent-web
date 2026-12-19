@@ -181,6 +181,49 @@ asyncio.run(main())
 ```
 </Callout>
 
+## Changes in `v0.4.1`
+
+<VersionBadge version="0.4.1" status="stable" />
+
+* **Retry settings on `OpenAIEngine` and `AnthropicEngine`:** Both constructors accept keyword-only `max_retries` (default `3`), `base_delay` (default `1.0`), and `max_delay` (default `10.0`). Existing positional calls keep the previous defaults and backoff formula, and `0` is allowed for all three. In `v0.4.0` these values were fixed. `GeminiEngine` already accepted them.
+* **Total time per HTTP attempt:** `OpenAIEngine` and `AnthropicEngine` accept a keyword-only `attempt_timeout_seconds`. With the default, `None`, `timeout` keeps bounding each connect, read, write, and pool operation separately, so a response that keeps trickling in can outlast it. A positive value bounds each attempt in total (retry backoff excluded); on expiry the attempt is cancelled and `ProviderError` is raised without retrying. Clients created by the engine are closed; an injected `http_client` stays open. `GeminiEngine(timeout_seconds=...)` already bounds each attempt in total.
+* **`GeminiEngine` constructor validation:** `timeout_seconds` must be a finite number greater than `0`; `max_retries` an integer of at least `0`; `base_delay` and `max_delay` finite numbers of at least `0`. The signature and defaults do not change.
+* **Invalid values fail early:** Booleans, negative numbers, `nan`, `inf`, and non-numeric values for these arguments raise `ConfigurationError` when the engine is created (`attempt_timeout_seconds=0` is rejected too).
+* **Empty tool-call names:** All three engines raise `ProviderError` when the model returns a tool call whose name is missing, empty, or only whitespace, and the turn is rolled back so the next turn does not replay it.
+
+```python
+# [min-version: 0.4.1]
+# [executable]
+from chatflow_agent import AnthropicEngine, ConfigurationError, GeminiEngine, OpenAIEngine
+
+# Keyword-only retry settings and a total limit per HTTP attempt
+openai_engine = OpenAIEngine(
+    api_key="sk-test",
+    max_retries=5,
+    base_delay=0.5,
+    max_delay=8.0,
+    attempt_timeout_seconds=45.0,
+)
+anthropic_engine = AnthropicEngine(api_key="sk-ant-test", max_retries=0, attempt_timeout_seconds=30.0)
+
+# Invalid values fail when the engine is created
+for kwargs in ({"max_retries": True}, {"base_delay": -1}, {"attempt_timeout_seconds": 0}):
+    try:
+        OpenAIEngine(api_key="sk-test", **kwargs)
+        raise AssertionError(f"Expected ConfigurationError for {kwargs}")
+    except ConfigurationError:
+        pass
+
+# GeminiEngine keeps its signature but now validates its arguments
+try:
+    GeminiEngine(api_key="test-key", timeout_seconds=float("nan"))
+    raise AssertionError("Expected ConfigurationError")
+except ConfigurationError:
+    pass
+```
+
+A whole turn, including every attempt and retry, is still bounded by `Runner.run_async(..., turn_timeout=...)`.
+
 ## Next Steps
 
 Explore detailed setup guides for each provider:

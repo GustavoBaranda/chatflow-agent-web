@@ -1,14 +1,28 @@
-import { defineDocs, defineConfig, frontmatterSchema } from 'fumadocs-mdx/config';
+import { defineCollections, defineDocs, defineConfig, frontmatterSchema } from 'fumadocs-mdx/config';
 import { z } from 'zod';
+
+const translationTrackingSchema = frontmatterSchema.extend({
+  sourceRevision: z.string().optional(),
+  sourceHash: z.string().optional(),
+});
 
 export const docs = defineDocs({
   dir: 'content/docs',
   docs: {
-    schema: frontmatterSchema.extend({
-      sourceRevision: z.string().optional(),
-      sourceHash: z.string().optional(),
-    }),
+    schema: translationTrackingSchema,
   },
+});
+
+/**
+ * Release history rendered at /[locale]/changelog.
+ * One MDX file per locale: content/changelog/<locale>/index.mdx.
+ */
+export const changelog = defineCollections({
+  type: 'doc',
+  dir: 'content/changelog',
+  schema: translationTrackingSchema.extend({
+    description: z.string().min(1),
+  }),
 });
 
 export default defineConfig();

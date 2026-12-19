@@ -1,0 +1,170 @@
+---
+title: Changelog
+description: Release history of the chatflow-agent Python SDK, from the latest stable version back to the first public release, with upgrade notes for each line.
+---
+
+Stable releases of `chatflow-agent` published on PyPI, newest first. Each entry summarizes what changed and, when needed, what to check before upgrading. The complete technical record, with issue and pull request references and contributor credits, is in the [SDK changelog on GitHub](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.4.1/CHANGELOG.md).
+
+## 0.4 release line
+
+<Release version="0.4.1" date="2026-12-07">
+
+#### Added
+
+- `Runner.run()` accepts a keyword-only `turn_timeout`, with the same behavior as `Runner.run_async()`. Invalid values raise `ValueError`.
+- `TelegramChannel` accepts a keyword-only `turn_timeout`. When a turn exceeds it, the session is rolled back, the bot sends `fallback_message`, and the next update is processed.
+- `OpenAIEngine` and `AnthropicEngine` accept keyword-only retry settings: `max_retries` (default `3`), `base_delay` (default `1.0`), and `max_delay` (default `10.0`).
+- `OpenAIEngine` and `AnthropicEngine` accept a keyword-only `attempt_timeout_seconds` that bounds each HTTP attempt in total. On expiry the engine raises `ProviderError` without retrying. The default, `None`, keeps the previous behavior.
+- `GeminiEngine` validates `timeout_seconds`, `max_retries`, `base_delay`, and `max_delay` when it is created and raises `ConfigurationError` for invalid values. Its signature and defaults are unchanged.
+
+#### Changed
+
+- `SessionStore` and `SQLiteSessionStore` validate `dedup_ttl_hours`: it must be a finite number of hours greater than `0` and at most `1000000`. The default stays `192`. Other values raise `ConfigurationError`.
+
+#### Fixed
+
+- The `/reset` command of `CLIChannel` goes through `Runner.reset_session()`, so it waits for an active turn on that session and holds the session lock. Metadata and the active agent are kept.
+- A file-backed `SQLiteSessionStore` writes each turn in a single transaction when the turn ends. A crash in the middle of a turn leaves the previous complete turn instead of a partial transcript.
+- `SessionStore` raises `CrossLoopTurnError` when a session already in use on one event loop receives a turn from another loop, instead of waiting on a lock that can hang.
+- `GeminiEngine`, `OpenAIEngine`, and `AnthropicEngine` reject tool calls with an empty name with `ProviderError`, and the turn is rolled back.
+- On `SQLiteSessionStore`, `update_metadata()` and `set_active_agent()` called outside a turn raise `SessionDeletedError` when the session was deleted.
+- `Agent.engine` is annotated as `BaseEngine | None`, so type checkers report invalid engines.
+
+#### Check when upgrading from 0.4.0
+
+- `dedup_ttl_hours=0`, negative values, and numeric strings such as `"48"` now raise `ConfigurationError`. Convert values read from environment variables, for example with `float(...)`.
+- Using the same `SessionStore` session from more than one event loop now raises `CrossLoopTurnError`.
+- Engines registered with `BaseEngine.register()` instead of inheriting from `BaseEngine` still work at runtime, but static type checkers reject them. Inherit from `BaseEngine` or use `cast(BaseEngine, engine)`.
+
+</Release>
+
+<Release version="0.4.0" date="2026-11-22">
+
+First stable release of the 0.4 line. It brings together every change tested before the final release; the per-build history is in the SDK changelog on GitHub.
+
+#### Highlights
+
+- Turn control in `Runner`: `run_async(..., turn_timeout=...)`, deferred follow-up turns with `spawn_turn()`, and session-safe resets with `reset_session_async()` and `reset_session()`. `CLIChannel` gains a `/reset` command.
+- Tool arguments supplied by the model are validated with Pydantic before the function runs (`validate_args=True` by default), raising `ToolArgumentValidationError` on invalid input.
+- `GeminiEngine` calls the Gemini REST API directly over `httpx`. The core package now depends only on `pydantic` and `httpx`.
+- `SQLiteSessionStore` supports in-memory databases (`db_path=":memory:"`), `close()`, and use as a context manager. Turns of the same session run in arrival order, file I/O no longer blocks the event loop, and failed, cancelled, or timed-out turns are rolled back.
+- `AnthropicEngine(max_tokens=...)` and strict provider validation with `ConfigurationError`.
+- `TelegramChannel` supports `concurrent_updates` and bounded flood-control retries. `WhatsAppChannel` separates `queue_timeout_seconds` from `llm_timeout_seconds` and only treats `2xx` responses as delivered.
+- Credentials are redacted from engine and WhatsApp logs and from `ProviderError` messages.
+- New public exceptions: `ToolSchemaError`, `ToolArgumentValidationError`, `ConfigurationError`, `JsonCodecError`, `ReentrantTurnError`, and `SessionDeletedError`.
+
+#### Breaking changes from 0.3.x
+
+1. The `google-genai` dependency was removed. `GeminiEngine` requires an explicit Gemini API key and no longer falls back to Vertex AI or Application Default Credentials.
+2. `GeminiEngine.client` was removed. Pass `http_client=` instead.
+3. Distinct `Agent` instances with the same `name` in one graph raise `ValueError` instead of silently replacing each other.
+4. `WhatsAppChannel` no longer accepts `dedup_ttl_hours`; configure it on the session store. `max_body_size`, `enable_docs`, and `queue_timeout_seconds` are keyword-only.
+
+#### Check when upgrading from 0.3.4
+
+- Read the [migration guide](/en/docs/v0.4/getting-started/migration) for code examples of each breaking change.
+- `WhatsAppChannel(llm_timeout_seconds=...)` now defaults to `120.0` instead of `30.0`.
+- Calling `Runner.run()` inside a running event loop raises `RuntimeError`; use `await runner.run_async(...)` there.
+
+#### Known limitations
+
+- `SQLiteSessionStore` coordinates turns within a single process. Multi-node deployments need their own `BaseSessionStore`.
+- `WhatsAppChannel` acknowledges a message before processing it, so a turn in flight can be lost if the process crashes right after the acknowledgment.
+- Sessions saved before 0.4.0 may still contain the old, non-unique synthetic tool-call ids.
+
+</Release>
+
+## 0.3 release line
+
+<Release version="0.3.4" date="2026-10-23">
+
+#### Security
+
+- API keys read from environment variables are sent only to the official endpoint of the provider they belong to. With a custom `base_url` (a proxy, gateway, or another provider), pass `api_key` explicitly; `api_key=""` sends no credential. `OpenAIEngine` and `AnthropicEngine` no longer follow HTTP redirects. See advisory [GHSA-mcgm-q29p-3984](https://github.com/GustavoBaranda/chatflow-agent/security/advisories/GHSA-mcgm-q29p-3984).
+
+#### Check when upgrading from 0.3.3
+
+- If you route requests through a custom `base_url` and relied on an environment variable for the key, pass `api_key` explicitly.
+
+</Release>
+
+<Release version="0.3.3" date="2026-10-20">
+
+#### Security
+
+- `OpenAIEngine` detects local endpoints by validating the parsed URL and hostname instead of matching substrings.
+
+</Release>
+
+<Release version="0.3.2" date="2026-09-29">
+
+#### Security
+
+- Tool errors are sanitized before they reach the model: the model receives a generic message with a `trace_id`, and the original traceback is only logged.
+- Phone numbers are masked in `WhatsAppChannel` error logs.
+- In Telegram groups, only chat creators and administrators can use `/reset`.
+- `WhatsAppChannel` disables the FastAPI documentation endpoints by default; enable them with `enable_docs=True`.
+- `OpenAIEngine` no longer forwards `OPENAI_API_KEY` to a custom remote `base_url`; such endpoints require an explicit `api_key`.
+- `TelegramChannel` splits replies longer than 4,096 characters.
+- Calling `execute()` on an async tool inside a running event loop raises `ToolExecutionError`; use `execute_async()`.
+- `AnthropicEngine` retries transient errors (HTTP 429, 5xx, and 529) with exponential backoff and honors `Retry-After`.
+
+</Release>
+
+<Release version="0.3.1" date="2026-09-26">
+
+#### Security
+
+- The WhatsApp webhook checks the request size before reading the body, with a configurable limit (1 MB by default). Oversized requests receive HTTP 413.
+
+</Release>
+
+<Release version="0.3.0" date="2026-09-22">
+
+#### Security
+
+- `WhatsAppChannel` verifies Meta's `X-Hub-Signature-256` signature on every webhook request and rejects invalid or missing signatures with HTTP 403.
+- Webhook verify tokens are compared in constant time, and credentials are redacted from logs.
+
+#### Added
+
+- Webhooks answer Meta immediately and process messages in the background.
+- Duplicate webhook deliveries are discarded, with an 8-day retention window.
+- Long outbound messages are split automatically, and outbound retries use backoff with jitter.
+- History is rolled back when a turn fails, and pruning keeps tool calls together with their results.
+- SQLite runs in WAL mode for better concurrency.
+
+#### Breaking changes from 0.2.0
+
+1. `WhatsAppChannel` requires `app_secret` unless `verify_signature=False` is set for local testing.
+2. The `POST /webhook` response body changed to `{"status": "success", "sender": "...", "messages_queued": N}`.
+3. `max_turns` counts complete user turns instead of individual messages.
+
+#### Check when upgrading from 0.2.0
+
+- Set `WHATSAPP_APP_SECRET` and pass it to `WhatsAppChannel(app_secret=...)`.
+- Lower `max_turns` to the number of complete turns you want to keep; the previous value now retains several times more context.
+
+</Release>
+
+## Earlier releases
+
+<Release version="0.2.0" date="2026-09-21">
+
+- Persistent sessions with `SQLiteSessionStore`, including the active agent, so conversations survive restarts.
+- Automatic history bounding with a sliding window.
+- Starter examples for WhatsApp, Telegram, webhooks, and local Gemma models through Ollama.
+
+</Release>
+
+<Release version="0.1.1" date="2026-09-19">
+
+- Packaging metadata only: project links and author information on PyPI. No functional changes.
+
+</Release>
+
+<Release version="0.1.0" date="2026-09-19">
+
+- First public release: multi-agent orchestration with handoffs, engines for Gemini, Gemma through Ollama, xAI Grok, OpenAI, and Anthropic Claude, and channels for WhatsApp, Telegram, and the command line.
+
+</Release>

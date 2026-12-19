@@ -12,6 +12,7 @@ const rootDir =
     : path.resolve(__dirname, '..');
 
 const DOCS_DIR = path.join(rootDir, 'content', 'docs');
+const CHANGELOG_DIR = path.join(rootDir, 'content', 'changelog');
 const MESSAGES_DIR = path.join(rootDir, 'messages');
 
 const MDX_FORBIDDEN = [
@@ -40,7 +41,7 @@ function findFiles(dir, ext) {
 
 const violations = [];
 
-for (const file of findFiles(DOCS_DIR, '.mdx')) {
+for (const file of [...findFiles(DOCS_DIR, '.mdx'), ...findFiles(CHANGELOG_DIR, '.mdx')]) {
   const rel = path.relative(rootDir, file).replace(/\\/g, '/');
   const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/);
   lines.forEach((line, idx) => {

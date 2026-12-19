@@ -66,15 +66,12 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <a
-                  href="https://github.com/GustavoBaranda/chatflow-agent/releases"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 py-0.5 transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
+                <Link
+                  href="/changelog"
+                  className="inline-block py-0.5 transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
                 >
-                  <span>{t('links.releases')}</span>
-                  <ExternalLink className="h-3 w-3 opacity-60" aria-hidden="true" />
-                </a>
+                  {t('links.changelog')}
+                </Link>
               </li>
               <li>
                 <a

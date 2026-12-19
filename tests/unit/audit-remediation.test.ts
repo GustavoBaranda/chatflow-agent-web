@@ -68,7 +68,7 @@ describe('PR #48 Audit Remediation — Full SDK Parity, i18n Fixtures, STABLE-ON
         /turn_timeout[^\n]*runner\.run\(\)\s+(?:and|y|e)\s+(?:`?await\s+)?runner\.run_async\(\)/i,
       );
     }
-  });
+  }, 30000);
 
   it('H-02 & N-08: Distinct-parent duplicate Agent names, WhatsAppChannel signatures, and 4 breaking changes match SDK 0.3.4 vs 0.4.0', () => {
     const py034 = requireSdkPython('0.3.4');

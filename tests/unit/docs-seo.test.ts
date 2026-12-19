@@ -149,8 +149,8 @@ describe('Centralized Documentation SEO Policy', () => {
   describe('Sitemap Generator', () => {
     const entries = sitemap();
 
-    it('generates 141 indexable canonical entries (9 static + 69 v0.4 + 63 v0.3) with zero RC pages', () => {
-      expect(entries.length).toBe(141);
+    it('generates 144 indexable canonical entries (9 static + 3 changelog + 69 v0.4 + 63 v0.3) with zero RC pages', () => {
+      expect(entries.length).toBe(144);
       for (const entry of entries) {
         expect(entry.url).not.toMatch(/rc1|rc2|rc3|prerelease/i);
       }

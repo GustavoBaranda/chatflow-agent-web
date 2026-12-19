@@ -31,7 +31,7 @@ CACHE_DIR = os.path.join(ROOT_DIR, ".cache")
 VENVS_DIR = os.path.join(CACHE_DIR, "sdk-venvs")
 WHEELS_DIR = os.path.join(CACHE_DIR, "sdk-wheels")
 
-SEMVER_ORDER = ["0.3.0", "0.3.1", "0.3.2", "0.3.3", "0.3.4", "0.4.0rc1", "0.4.0"]
+SEMVER_ORDER = ["0.3.0", "0.3.1", "0.3.2", "0.3.3", "0.3.4", "0.4.0rc1", "0.4.0", "0.4.1"]
 
 
 def semver_gte(v1: str, v2: str) -> bool:
@@ -143,6 +143,27 @@ try:
         ]
         result["method_signatures"][m_name] = allowed
 
+    # Inspect every importable module of the release (optional extras may be missing)
+    import pkgutil
+    result["module_names"] = {"chatflow_agent": [a for a in dir(chatflow_agent) if not a.startswith("_")]}
+    for info in pkgutil.walk_packages(chatflow_agent.__path__, "chatflow_agent."):
+        try:
+            mod = importlib.import_module(info.name)
+        except Exception:
+            continue
+        result["module_names"][info.name] = [a for a in dir(mod) if not a.startswith("_")]
+
+    # Logger names the release emits, e.g. getLogger("chatflow_agent.runner")
+    import os as _os, re as _re
+    pkg_dir = _os.path.dirname(chatflow_agent.__file__)
+    loggers = set()
+    for dirpath, _, files in _os.walk(pkg_dir):
+        for fname in files:
+            if fname.endswith(".py"):
+                with open(_os.path.join(dirpath, fname), encoding="utf-8") as fh:
+                    loggers.update(m.strip(chr(34) + chr(39)) for m in _re.findall(r"getLogger\\(\\s*(\\S+?)\\s*\\)", fh.read()))
+    result["logger_names"] = sorted(loggers)
+
     # Inspect known submodules
     known_submodules = [
         "chatflow_agent.channels",
@@ -187,6 +208,9 @@ print(json.dumps(result))
         self.constructor_signatures = {k: set(v) for k, v in data["constructor_signatures"].items()}
         self.method_signatures = {k: set(v) for k, v in data["method_signatures"].items()}
         self.submodule_exports = {k: set(v) for k, v in data["submodule_exports"].items()}
+        self.module_names = {k: set(v) for k, v in data.get("module_names", {}).items()}
+        self.public_names = set().union(*self.module_names.values()) if self.module_names else set()
+        self.logger_names = set(data.get("logger_names", []))
 
 
 def parse_snippet_metadata(code: str) -> dict[str, Any]:
@@ -346,12 +370,27 @@ def validate_code_ast(
             elif node.module.startswith("chatflow_agent."):
                 if node.module in inspector.submodule_exports:
                     allowed_sub = inspector.submodule_exports[node.module]
-                    for alias in node.names:
-                        if alias.name not in allowed_sub:
-                            errors.append(
-                                f"ImportError: Symbol '{alias.name}' is not exported by '{node.module}' in SDK {target_version} "
-                                f"(file {file_rel}:{line_no})"
-                            )
+                elif node.module in inspector.module_names:
+                    allowed_sub = inspector.module_names[node.module]
+                else:
+                    errors.append(
+                        f"ImportError: Module '{node.module}' does not exist in SDK {target_version} "
+                        f"(file {file_rel}:{line_no})"
+                    )
+                    continue
+                for alias in node.names:
+                    if alias.name not in allowed_sub:
+                        errors.append(
+                            f"ImportError: Symbol '{alias.name}' is not exported by '{node.module}' in SDK {target_version} "
+                            f"(file {file_rel}:{line_no})"
+                        )
+        elif isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.name.startswith("chatflow_agent.") and alias.name not in inspector.module_names:
+                    errors.append(
+                        f"ImportError: Module '{alias.name}' does not exist in SDK {target_version} "
+                        f"(file {file_rel}:{line_no})"
+                    )
 
         # 3. Check constructor & method calls
         elif isinstance(node, ast.Call):
@@ -522,17 +561,78 @@ def run_validation(target_version: str, track: str | None = None) -> dict[str, A
         elif meta["is_excluded"]:
             stats["intentionally_excluded"] += 1
 
+    stats["inspector"] = inspector
     return stats
+
+
+CONTENT_ROOTS = [
+    os.path.join(ROOT_DIR, "content", "docs"),
+    os.path.join(ROOT_DIR, "content", "changelog"),
+]
+# Names in inline code that look like SDK classes; Python standard library names are allowed.
+PROSE_SYMBOL_RE = re.compile(r"\b([A-Z][A-Za-z0-9]*(?:Error|Exception|Engine|Channel|Store|Context|Usage))\b")
+PROSE_DOTTED_RE = re.compile(r"\bchatflow_agent(?:\.[A-Za-z_][A-Za-z0-9_]*)+")
+STDLIB_SYMBOL_MODULES = ("builtins", "asyncio", "json", "sqlite3", "concurrent.futures")
+
+
+def _stdlib_names() -> set[str]:
+    import importlib
+
+    names: set[str] = set()
+    for mod_name in STDLIB_SYMBOL_MODULES:
+        names.update(dir(importlib.import_module(mod_name)))
+    return names
+
+
+def audit_prose_symbols(inspectors: list[ReleaseInspector], roots: list[str] | None = None) -> list[str]:
+    """Every SDK-looking name, chatflow_agent path or logger name in inline code must exist in a published release."""
+    published_names: set[str] = set()
+    published_modules: dict[str, set[str]] = {}
+    for insp in inspectors:
+        published_names |= insp.public_names
+        for mod, names in insp.module_names.items():
+            published_modules.setdefault(mod, set()).update(names)
+    allowed = published_names | _stdlib_names()
+    published_loggers = set().union(*(i.logger_names for i in inspectors))
+    versions = ", ".join(i.target_version for i in inspectors)
+
+    problems: list[str] = []
+    for root in roots or CONTENT_ROOTS:
+        for dirpath, _, files in os.walk(root):
+            for file in sorted(files):
+                if not file.endswith(".mdx"):
+                    continue
+                path = os.path.join(dirpath, file)
+                rel = os.path.relpath(path, ROOT_DIR).replace(os.sep, "/")
+                with open(path, "r", encoding="utf-8") as f:
+                    text = re.sub(r"```[\s\S]*?```", "", f.read())
+                for span in re.findall(r"`([^`\n]+)`", text):
+                    for name in PROSE_SYMBOL_RE.findall(span):
+                        if name not in allowed:
+                            problems.append(f"{rel}: '{name}' does not exist in any published SDK release ({versions})")
+                    for dotted in PROSE_DOTTED_RE.findall(span):
+                        if dotted in published_loggers:
+                            continue
+                        parts = dotted.split(".")
+                        module = next(
+                            (".".join(parts[:i]) for i in range(len(parts), 0, -1) if ".".join(parts[:i]) in published_modules),
+                            None,
+                        )
+                        rest = parts[len(module.split(".")):] if module else parts
+                        if module is None or (rest and rest[0] not in published_modules[module]):
+                            problems.append(f"{rel}: '{dotted}' does not resolve in any published SDK release ({versions})")
+    return sorted(set(problems))
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Validate SDK documentation parity")
-    parser.add_argument("--version", choices=["0.3.4", "0.4.0"], help="Target SDK version")
+    parser.add_argument("--version", choices=["0.3.4", "0.4.0", "0.4.1"], help="Target SDK version")
     parser.add_argument("--track", choices=["v0.3", "v0.4", "all", "auto"], default="auto", help="Documentation track (default: auto)")
     parser.add_argument("--all", action="store_true", help="Validate all versions")
     args = parser.parse_args()
 
-    versions = ["0.3.4", "0.4.0"] if args.all or not args.version else [args.version]
+    versions = ["0.3.4", "0.4.0", "0.4.1"] if args.all or not args.version else [args.version]
+    inspectors: list[ReleaseInspector] = []
 
     exit_code = 0
     print("=" * 75)
@@ -543,6 +643,7 @@ def main() -> int:
         track = args.track
         print(f"\n[Validating against SDK {v} (Track: {track})]")
         res = run_validation(v, track)
+        inspectors.append(res["inspector"])
         print(f"  Venv Python:                 {res['python_bin']}")
         print(f"  SDK Loaded:                  {res['sdk_file']}")
         print(f"  Track Evaluated:             {res['track']}")
@@ -559,6 +660,15 @@ def main() -> int:
             print(f"\n  FAILURES in {v}:")
             for f in res["failures"]:
                 print(f"    - {f['file']}:{f['line']} -> {f['error']}")
+
+    if len(inspectors) > 1:
+        problems = audit_prose_symbols(inspectors)
+        print(f"\n[Inline symbol audit against published releases: {', '.join(i.target_version for i in inspectors)}]")
+        print(f"  Unknown SDK names in prose:  {len(problems)}")
+        if problems:
+            exit_code = 1
+            for problem in problems:
+                print(f"    - {problem}")
 
     print("\n" + "=" * 75)
     if exit_code == 0:

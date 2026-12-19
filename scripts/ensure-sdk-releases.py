@@ -41,7 +41,15 @@ TARGET_VERSIONS: dict[str, dict[str, str]] = {
         "expected_sha256": "3fa43c231afb68d9b2d9f6760a24f4109fbf7cd677fb5f8d4989f29690f28ffa",
         "status": "stable",
     },
+    "0.4.1": {
+        "tag": "v0.4.1",
+        "pypi_version": "0.4.1",
+        "expected_sha256": "11edf1de658c354210d9632a84c9db7ae17a342277b838eaa3481414030ebc1e",
+        "status": "stable",
+    },
 }
+
+SUPPORTED_VERSIONS: list[str] = list(TARGET_VERSIONS)
 
 
 def get_pypi_metadata() -> dict[str, Any] | None:
@@ -185,7 +193,7 @@ def ensure_virtual_environment(version: str, wheel_path: str) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Ensure isolated SDK releases from PyPI wheels")
-    parser.add_argument("--version", choices=["0.3.4", "0.4.0", "all"], default="all")
+    parser.add_argument("--version", choices=[*SUPPORTED_VERSIONS, "all"], default="all")
     parser.add_argument(
         "--allow-offline-git-fallback",
         action="store_true",
@@ -193,7 +201,7 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    versions = ["0.3.4", "0.4.0"] if args.version == "all" else [args.version]
+    versions = SUPPORTED_VERSIONS if args.version == "all" else [args.version]
     meta = get_pypi_metadata()
 
     results: dict[str, Any] = {}

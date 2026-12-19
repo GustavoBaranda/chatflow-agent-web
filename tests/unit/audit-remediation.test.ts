@@ -20,7 +20,22 @@ function findMdx(dir: string): string[] {
   return results;
 }
 
-function requireSdkPython(version: '0.3.4' | '0.4.0'): string {
+/**
+ * Remove content that documents SDK 0.4.1 explicitly: code blocks tagged
+ * `[min-version: 0.4.1]` and heading sections or table rows carrying a 0.4.1 VersionBadge.
+ */
+function withoutSdk041Content(text: string): string {
+  const withoutCode = text.replace(/```[^\n]*\n(?:(?!```)[\s\S])*?\[min-version:\s*0\.4\.1\][\s\S]*?```/g, '');
+  const sections = withoutCode.split(/^(?=#{1,6}\s)/m);
+  return sections
+    .filter((section) => !/^#{1,6}\s[^\n]*\n\s*<VersionBadge version="0\.4\.1"/.test(section))
+    .join('')
+    .split('\n')
+    .filter((line) => !line.includes('<VersionBadge version="0.4.1"'))
+    .join('\n');
+}
+
+function requireSdkPython(version: '0.3.4' | '0.4.0' | '0.4.1'): string {
   const winPy = path.join(ROOT, '.cache', 'sdk-venvs', version, 'Scripts', 'python.exe');
   const posixPy = path.join(ROOT, '.cache', 'sdk-venvs', version, 'bin', 'python');
   if (fs.existsSync(winPy)) return winPy;
@@ -32,7 +47,7 @@ function requireSdkPython(version: '0.3.4' | '0.4.0'): string {
 }
 
 describe('PR #48 Audit Remediation — Full SDK Parity, i18n Fixtures, STABLE-ONLY & Offline Fallback', () => {
-  it('H-01: Runner.run() does not accept turn_timeout in SDK 0.4.0 or any public doc (code or prose)', () => {
+  it('H-01: Runner.run() accepts turn_timeout only from SDK 0.4.1, and docs claim it only in 0.4.1 content', () => {
     const py = requireSdkPython('0.4.0');
     const out = execFileSync(
       py,
@@ -57,9 +72,20 @@ describe('PR #48 Audit Remediation — Full SDK Parity, i18n Fixtures, STABLE-ON
     expect(parsed.run).not.toContain('turn_timeout');
     expect(parsed.run_async.turn_timeout).toBe('KEYWORD_ONLY');
 
+    const run041 = execFileSync(
+      requireSdkPython('0.4.1'),
+      [
+        '-c',
+        'import inspect, json; from chatflow_agent.core.runner import Runner; ' +
+          'print(json.dumps({k: str(v.kind) for k, v in inspect.signature(Runner.run).parameters.items()}))',
+      ],
+      { encoding: 'utf8' },
+    );
+    expect((JSON.parse(run041.trim()) as Record<string, string>).turn_timeout).toBe('KEYWORD_ONLY');
+
     for (const file of findMdx(DOCS_DIR)) {
       const rel = path.relative(ROOT, file);
-      const text = fs.readFileSync(file, 'utf8');
+      const text = withoutSdk041Content(fs.readFileSync(file, 'utf8'));
       expect(text, `${rel} must not pass turn_timeout to run()`).not.toMatch(/\brun\([^)\n]*turn_timeout/);
       expect(text, `${rel} must not claim run_async and run both support turn_timeout`).not.toMatch(
         /`?run_async`?\s+(?:and|y|e)\s+`?run`?[^\n]*turn_timeout/i,

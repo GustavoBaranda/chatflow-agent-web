@@ -1,8 +1,8 @@
 ---
 title: "Manejo de Errores y Recuperación"
 description: "Estrategias de manejo de errores en producción para chatflow-agent v0.4.0, la jerarquía de excepciones del SDK, la validación de argumentos de herramientas y la reversión transaccional de turnos."
-sourceRevision: "7cb066a"
-sourceHash: "c34038bbf258f6d75b8d6821655f399f0c6dd569f498f11e896bd69ee08afdb9"
+sourceRevision: "dac5fff"
+sourceHash: "2695c2e2e783dad015d28a324951d558054218eb8b324f2962b5932e3f0c8825"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -29,6 +29,7 @@ ChatFlowError (Base)
 ├── ToolSchemaError (Anotación de unión con un miembro sin mapeo) [v0.4.0]
 ├── AgentHandoffError (Destino de transferencia desconocido o no autorizado)
 ├── ProviderError (Error HTTP de API de LLM saneado, fallo de red o timeout)
+├── CrossLoopTurnError (Sesión de SessionStore ya en uso en otro bucle de eventos) [v0.4.1]
 ├── ReentrantTurnError (Turno o reinicio anidado de la misma sesión desde un turno activo) [v0.4.0]
 └── SessionDeletedError (Un turno en curso guarda o revierte tras eliminarse su sesión) [v0.4.0]
 ```
@@ -46,6 +47,7 @@ ChatFlowError (Base)
 | `ToolSchemaError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError` | Se crea una herramienta con una anotación de unión que contiene un miembro sin mapeo concreto de esquema (ej. `CustomClass \| None` o `int \| datetime`). Los tipos no-unión desconocidos mantienen el fallback `"STRING"` / `"string"`. | Reemplazar los miembros no mapeables de la unión por primitivos o colecciones soportadas en tiempo de desarrollo. |
 | `AgentHandoffError` | `ChatFlowError` | El destino de la transferencia no existe o no está declarado en los `handoffs` del agente actual. Superar `max_handoffs_per_turn` no lanza la excepción: en su lugar añade un resultado de herramienta con error. | Verificar los destinos de transferencia. |
 | `ProviderError` | `ChatFlowError` | El proveedor de modelos retorna un código de error HTTP (ej. 429, 500, 503) con credenciales redactadas. | Implementar retroceso exponencial o alternar a un motor de respaldo. |
+| `CrossLoopTurnError` <VersionBadge version="0.4.1" status="stable" /> | `ChatFlowError`, `RuntimeError` | Un turno o reinicio sobre una sesión de `SessionStore` comienza en un bucle de eventos mientras esa sesión ya está en uso en otro bucle. `SQLiteSessionStore` no la lanza. `turn_timeout` no cubre esta comprobación. | Ejecuta todos los turnos de una sesión en un mismo bucle de eventos, o espera a que termine el turno del otro bucle. |
 | `ReentrantTurnError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError`, `RuntimeError` | Código iniciado por un turno en curso inicia otro turno o reinicio para la misma sesión. | Utilizar `Runner.spawn_turn()` para encolar un turno posterior. |
 | `SessionDeletedError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError` | Un turno en curso almacena o revierte cambios después de que su sesión haya sido eliminada. | Notificar al usuario para reiniciar el flujo; un turno posterior inicia una sesión nueva y vacía. |
 
@@ -177,6 +179,43 @@ Si `turn_timeout` expira:
 2. Una herramienta síncrona no puede interrumpirse: su hilo de trabajo sigue ejecutándose en segundo plano, y los turnos posteriores de la misma sesión esperan a que termine antes de adquirir el bloqueo de la sesión.
 3. El historial de la conversación, el agente activo y los metadatos se revierten al punto de control previo al turno.
 4. Se lanza `asyncio.TimeoutError` hacia el llamador.
+
+### `turn_timeout` en el `Runner.run()` síncrono
+
+<VersionBadge version="0.4.1" status="stable" />
+
+Desde `v0.4.1`, `Runner.run(session_id, user_message, metadata=None, *, turn_timeout=None)` acepta el mismo `turn_timeout` *keyword-only* y lo pasa sin cambios a `run_async()`: la validación, el momento en que empieza a contar, la reversión y `TimeoutError` se comportan exactamente como se describió arriba. En `v0.4.0`, `run()` no acepta este argumento.
+
+```python
+# [min-version: 0.4.1]
+# [executable]
+import asyncio
+
+from chatflow_agent import Agent, Runner, SessionStore
+from chatflow_agent.core.engines.base import BaseEngine, EngineTurnResult
+
+
+class SlowEngine(BaseEngine):
+    async def generate_turn_async(self, agent, history):
+        await asyncio.sleep(5)
+        return EngineTurnResult(text="Done", tool_calls=[])
+
+
+store = SessionStore()
+agent = Agent(name="Support", instructions="Be concise.", engine=SlowEngine())
+runner = Runner(starting_agent=agent, session_store=store)
+
+try:
+    runner.run("customer-1029", "Summarize my last orders.", turn_timeout=0.5)
+    raise AssertionError("Expected TimeoutError")
+except TimeoutError:
+    pass
+
+# El turno que excedió el tiempo se revirtió: el mensaje del usuario no se conservó.
+assert store.get("customer-1029").history == []
+```
+
+`run()` crea y cierra su propio bucle de eventos en cada llamada. Si una herramienta síncrona sigue ejecutándose cuando vence el límite, el turno se revierte a tiempo, pero `run()` lanza `TimeoutError` recién cuando esa herramienta termina, así que puede devolver el control bastante después de `turn_timeout`. En Python 3.12 y posteriores, asyncio deja de esperar a los 300 segundos y emite un `RuntimeWarning`; la sesión queda bloqueada hasta que la herramienta termine.
 
 ## Lista de Buenas Prácticas
 

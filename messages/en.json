@@ -7,6 +7,7 @@
   "navigation": {
     "home": "Home",
     "docs": "Documentation",
+    "changelog": "Changelog",
     "concepts": "Concepts",
     "guides": "Guides",
     "api": "API Reference",
@@ -65,7 +66,7 @@
       "about": "About the Project",
       "github": "GitHub Repository",
       "pypi": "PyPI Package",
-      "releases": "Releases & Changelog",
+      "changelog": "Changelog",
       "contributing": "Contributing Guidelines",
       "sponsor": "Sponsor"
     }
@@ -228,5 +229,11 @@
     "guidelinesNoticeDesc": "chatflow-agent is an open source project distributed under the MIT License and led by Gustavo Baranda. All collaboration, issue tracking, and roadmap discussions take place transparently on GitHub.",
     "sponsorAction": "Sponsor on GitHub",
     "aboutAction": "About chatflow-agent"
+  },
+  "changelog": {
+    "badge": "Stable releases",
+    "documentedIn": "Documented in {track}",
+    "githubRelease": "Release notes on GitHub",
+    "installCommand": "Install command"
   }
 }

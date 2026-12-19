@@ -45,7 +45,7 @@ export const MenuToggle = forwardRef<HTMLButtonElement, MenuToggleProps>(
           aria-haspopup="dialog"
           onClick={onToggle}
           className={cn(
-            'relative z-50 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary cursor-pointer md:hidden pointer-events-auto',
+            'relative z-50 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary cursor-pointer lg:hidden pointer-events-auto',
             className
           )}
           animate={active ? 'open' : 'closed'}

@@ -18,6 +18,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const rootDir = path.resolve(__dirname, '..');
 const docsDir = path.join(rootDir, 'content', 'docs');
+const changelogDir = path.join(rootDir, 'content', 'changelog');
 
 function getAllMdxFiles(dir) {
   let results = [];
@@ -63,8 +64,12 @@ function auditLinks() {
   console.log('  chatflow-agent-web - Documentation Link Integrity Audit');
   console.log('======================================================================\n');
 
-  const files = getAllMdxFiles(docsDir);
-  const pageIndex = buildPageIndex(files);
+  const docFiles = getAllMdxFiles(docsDir);
+  const pageIndex = buildPageIndex(docFiles);
+  // Changelog pages link into any documentation track, so they are checked
+  // for broken targets only (no cross-version rule applies to them).
+  const changelogFiles = fs.existsSync(changelogDir) ? getAllMdxFiles(changelogDir) : [];
+  const files = [...docFiles, ...changelogFiles];
   const markdownLinkRegex = /\[([^\]]+)\]\(([^)]+)\)/g;
 
   let totalLinks = 0;

@@ -29,6 +29,8 @@ export interface TranslationNoticeProps {
   slug?: string;
   branch?: string;
   repoUrl?: string;
+  /** Overrides the computed link, for content outside content/docs. */
+  contributeUrl?: string;
 }
 
 export function TranslationNotice({
@@ -36,10 +38,12 @@ export function TranslationNotice({
   slug,
   branch = DEFAULT_DOCS_BRANCH,
   repoUrl = DEFAULT_DOCS_REPO_URL,
+  contributeUrl: contributeUrlOverride,
 }: TranslationNoticeProps) {
   const lang = getLanguage(targetLocale);
   const langName = lang?.name ?? targetLocale;
-  const contributeUrl = getTranslationContributeUrl(targetLocale, slug, branch, repoUrl);
+  const contributeUrl =
+    contributeUrlOverride ?? getTranslationContributeUrl(targetLocale, slug, branch, repoUrl);
 
   return (
     <aside

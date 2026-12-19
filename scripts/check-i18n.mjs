@@ -15,6 +15,7 @@ const rootDir =
 
 const MESSAGES_DIR = path.join(rootDir, 'messages');
 const CONTENT_DOCS_DIR = path.join(rootDir, 'content', 'docs');
+const CONTENT_CHANGELOG_DIR = path.join(rootDir, 'content', 'changelog');
 const AUTHORITATIVE_LOCALE = 'en';
 const SOURCE_REVISION_RE = /^[0-9a-f]{7,40}$/;
 
@@ -95,7 +96,7 @@ function detectGitTraceability(dir) {
   }
 }
 
-function verifyGitSourceRevision(dir, revision, enRelativePosix, expectedHash) {
+function verifyGitSourceRevision(dir, revision, treeRelPosix, enRelativePosix, expectedHash) {
   try {
     execFileSync('git', ['-C', dir, 'cat-file', '-e', `${revision}^{commit}`], {
       stdio: ['ignore', 'ignore', 'ignore'],
@@ -103,7 +104,7 @@ function verifyGitSourceRevision(dir, revision, enRelativePosix, expectedHash) {
   } catch {
     return { ok: false, reason: `commit "${revision}" does not exist in Git history` };
   }
-  const gitPath = `content/docs/${AUTHORITATIVE_LOCALE}/${enRelativePosix}`;
+  const gitPath = `${treeRelPosix}/${AUTHORITATIVE_LOCALE}/${enRelativePosix}`;
   let blob;
   try {
     blob = execFileSync('git', ['-C', dir, 'show', `${revision}:${gitPath}`], {
@@ -131,7 +132,7 @@ console.log('='.repeat(70));
 let hasErrors = false;
 
 // 1. Audit JSON Message Catalogs
-console.log('\n[1/2] Auditing JSON Message Catalogs in /messages...');
+console.log('\n[1/3] Auditing JSON Message Catalogs in /messages...');
 const enPath = path.join(MESSAGES_DIR, `${AUTHORITATIVE_LOCALE}.json`);
 if (!fs.existsSync(enPath)) {
   console.error(`❌ Fatal: Authoritative catalog not found: ${enPath}`);
@@ -186,99 +187,104 @@ for (const file of catalogFiles) {
   }
 }
 
-// 2. Audit MDX Documentation Trees
-console.log('\n[2/2] Auditing MDX Documentation Trees in /content/docs...');
-if (!fs.existsSync(CONTENT_DOCS_DIR)) {
-  console.log('ℹ️  Directory content/docs does not exist yet (Scheduled for Doc Engine phase).');
-  console.log('    Skipping MDX audit until documentation trees are initialized.');
-} else {
-  const enDocsDir = path.join(CONTENT_DOCS_DIR, AUTHORITATIVE_LOCALE);
-  if (!fs.existsSync(enDocsDir)) {
-    console.log(`ℹ️  No authoritative docs found in ${enDocsDir}. Skipping.`);
+// 2. Audit localized MDX content trees (documentation and changelog)
+function auditMdxTree(contentDir, stepLabel) {
+  const treeRelPosix = path.relative(rootDir, contentDir).split(path.sep).join('/');
+  console.log(`\n${stepLabel} Auditing localized MDX tree in /${treeRelPosix}...`);
+  if (!fs.existsSync(contentDir)) {
+    console.log(`ℹ️  Directory ${treeRelPosix} does not exist. Skipping.`);
   } else {
-    const enDocs = findFiles(enDocsDir, '.mdx');
-    const gitState = detectGitTraceability(rootDir);
-    console.log(
-      `ℹ️  Found ${enDocs.length} authoritative MDX doc(s) in English.` +
-        (gitState.available && !gitState.shallow
-          ? ' (Git sourceRevision traceability: ENABLED)'
-          : gitState.shallow
-            ? ' (Shallow Git clone detected — skipping historical Git object lookup)'
-            : ''),
-    );
+    const enDocsDir = path.join(contentDir, AUTHORITATIVE_LOCALE);
+    if (!fs.existsSync(enDocsDir)) {
+      console.log(`ℹ️  No authoritative docs found in ${enDocsDir}. Skipping.`);
+    } else {
+      const enDocs = findFiles(enDocsDir, '.mdx');
+      const gitState = detectGitTraceability(rootDir);
+      console.log(
+        `ℹ️  Found ${enDocs.length} authoritative English MDX file(s) in ${treeRelPosix}.` +
+          (gitState.available && !gitState.shallow
+            ? ' (Git sourceRevision traceability: ENABLED)'
+            : gitState.shallow
+              ? ' (Shallow Git clone detected — skipping historical Git object lookup)'
+              : ''),
+      );
 
-    const localeDirs = fs
-      .readdirSync(CONTENT_DOCS_DIR, { withFileTypes: true })
-      .filter((d) => d.isDirectory() && d.name !== AUTHORITATIVE_LOCALE)
-      .map((d) => d.name);
+      const localeDirs = fs
+        .readdirSync(contentDir, { withFileTypes: true })
+        .filter((d) => d.isDirectory() && d.name !== AUTHORITATIVE_LOCALE)
+        .map((d) => d.name);
 
-    for (const locale of localeDirs) {
-      const targetDir = path.join(CONTENT_DOCS_DIR, locale);
-      console.log(`\n  Checking locale: ${locale}`);
+      for (const locale of localeDirs) {
+        const targetDir = path.join(contentDir, locale);
+        console.log(`\n  Checking locale: ${locale}`);
 
-      let upToDate = 0;
-      let outdated = 0;
-      let missing = 0;
-      let incomplete = 0;
+        let upToDate = 0;
+        let outdated = 0;
+        let missing = 0;
+        let incomplete = 0;
 
-      for (const enDocPath of enDocs) {
-        const relativePath = path.relative(enDocsDir, enDocPath);
-        const localizedPath = path.join(targetDir, relativePath);
+        for (const enDocPath of enDocs) {
+          const relativePath = path.relative(enDocsDir, enDocPath);
+          const localizedPath = path.join(targetDir, relativePath);
 
-        if (!fs.existsSync(localizedPath)) {
-          missing++;
-          hasErrors = true;
-          console.error(`    ❌ MISSING: ${relativePath}`);
-          continue;
-        }
+          if (!fs.existsSync(localizedPath)) {
+            missing++;
+            hasErrors = true;
+            console.error(`    ❌ MISSING: ${relativePath}`);
+            continue;
+          }
 
-        const enRaw = fs.readFileSync(enDocPath, 'utf8');
-        const enHash = calculateSha256(enRaw);
+          const enRaw = fs.readFileSync(enDocPath, 'utf8');
+          const enHash = calculateSha256(enRaw);
 
-        const locRaw = fs.readFileSync(localizedPath, 'utf8');
-        const { frontmatter, body } = parseFrontmatter(locRaw);
+          const locRaw = fs.readFileSync(localizedPath, 'utf8');
+          const { frontmatter, body } = parseFrontmatter(locRaw);
 
-        if (!frontmatter.title || !frontmatter.description || body.trim().length === 0) {
-          incomplete++;
-          hasErrors = true;
-          console.error(`    ❌ INCOMPLETE: ${relativePath} (Missing title/description frontmatter or body)`);
-        } else if (!frontmatter.sourceHash) {
-          incomplete++;
-          hasErrors = true;
-          console.error(`    ❌ INCOMPLETE: ${relativePath} (Missing sourceHash frontmatter)`);
-        } else if (!frontmatter.sourceRevision) {
-          incomplete++;
-          hasErrors = true;
-          console.error(`    ❌ INCOMPLETE: ${relativePath} (Missing sourceRevision frontmatter)`);
-        } else if (!SOURCE_REVISION_RE.test(frontmatter.sourceRevision)) {
-          incomplete++;
-          hasErrors = true;
-          console.error(
-            `    ❌ INVALID_REVISION: ${relativePath} (sourceRevision "${frontmatter.sourceRevision}" is not a valid 7-40 char Git SHA)`,
-          );
-        } else if (frontmatter.sourceHash !== enHash) {
-          outdated++;
-          hasErrors = true;
-          console.error(`    ❌ OUTDATED: ${relativePath} (sourceHash differs from current English hash)`);
-        } else if (gitState.available && !gitState.shallow) {
-          const relPosix = relativePath.split(path.sep).join('/');
-          const revCheck = verifyGitSourceRevision(rootDir, frontmatter.sourceRevision, relPosix, frontmatter.sourceHash);
-          if (!revCheck.ok) {
+          if (!frontmatter.title || !frontmatter.description || body.trim().length === 0) {
             incomplete++;
             hasErrors = true;
-            console.error(`    ❌ REVISION_MISMATCH: ${relativePath} (${revCheck.reason})`);
+            console.error(`    ❌ INCOMPLETE: ${relativePath} (Missing title/description frontmatter or body)`);
+          } else if (!frontmatter.sourceHash) {
+            incomplete++;
+            hasErrors = true;
+            console.error(`    ❌ INCOMPLETE: ${relativePath} (Missing sourceHash frontmatter)`);
+          } else if (!frontmatter.sourceRevision) {
+            incomplete++;
+            hasErrors = true;
+            console.error(`    ❌ INCOMPLETE: ${relativePath} (Missing sourceRevision frontmatter)`);
+          } else if (!SOURCE_REVISION_RE.test(frontmatter.sourceRevision)) {
+            incomplete++;
+            hasErrors = true;
+            console.error(
+              `    ❌ INVALID_REVISION: ${relativePath} (sourceRevision "${frontmatter.sourceRevision}" is not a valid 7-40 char Git SHA)`,
+            );
+          } else if (frontmatter.sourceHash !== enHash) {
+            outdated++;
+            hasErrors = true;
+            console.error(`    ❌ OUTDATED: ${relativePath} (sourceHash differs from current English hash)`);
+          } else if (gitState.available && !gitState.shallow) {
+            const relPosix = relativePath.split(path.sep).join('/');
+            const revCheck = verifyGitSourceRevision(rootDir, frontmatter.sourceRevision, treeRelPosix, relPosix, frontmatter.sourceHash);
+            if (!revCheck.ok) {
+              incomplete++;
+              hasErrors = true;
+              console.error(`    ❌ REVISION_MISMATCH: ${relativePath} (${revCheck.reason})`);
+            } else {
+              upToDate++;
+            }
           } else {
             upToDate++;
           }
-        } else {
-          upToDate++;
         }
-      }
 
-      console.log(`    Summary for [${locale}]: ${upToDate} up-to-date, ${outdated} outdated, ${incomplete} incomplete, ${missing} missing.`);
+        console.log(`    Summary for [${locale}]: ${upToDate} up-to-date, ${outdated} outdated, ${incomplete} incomplete, ${missing} missing.`);
+      }
     }
   }
 }
+
+auditMdxTree(CONTENT_DOCS_DIR, '[2/3]');
+auditMdxTree(CONTENT_CHANGELOG_DIR, '[3/3]');
 
 console.log('\n' + '='.repeat(70));
 if (hasErrors) {

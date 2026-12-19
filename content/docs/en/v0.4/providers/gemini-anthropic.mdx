@@ -140,7 +140,7 @@ In `v0.4.0`, `AnthropicEngine` accepts a keyword-only `max_tokens: int = 4096` p
 * **Base Delay:** 1.0 second.
 * **Max Delay:** 10.0 seconds.
 
-These retry values are fixed in `v0.4.0`. When a retried response includes a positive numeric `Retry-After` header, that value replaces the exponential delay (capped at 10 seconds); negative or malformed `Retry-After` headers fall back cleanly to exponential backoff.
+These retry values are fixed in `v0.4.0`. <VersionBadge version="0.4.1" status="stable" /> Since `v0.4.1` they can be changed with the keyword-only `max_retries`, `base_delay`, and `max_delay` arguments, and `attempt_timeout_seconds` can bound each attempt in total; see [Changes in v0.4.1](/en/docs/v0.4/providers#changes-in-v041). When a retried response includes a positive numeric `Retry-After` header, that value replaces the exponential delay (capped at `max_delay`, 10 seconds by default); negative or malformed `Retry-After` headers fall back cleanly to exponential backoff.
 
 ---
 

@@ -1,8 +1,8 @@
 ---
 title: "Google Gemini y Anthropic Claude"
 description: "Integración de modelos fundacionales de alto rendimiento con Google Gemini REST v1beta y Anthropic Claude Messages API."
-sourceRevision: "ea21c65"
-sourceHash: "114e401860712898ffab50f923f5b4a157f1ad8c2943edb7e80fb38f8d094a7a"
+sourceRevision: "7ca5e22"
+sourceHash: "0749811dc6548494e270fdb63508ab7d37f5096fc9a2cc1e40739c7ce644d4f5"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -139,7 +139,7 @@ editor = Agent(
 * **Demora Base:** 1.0 segundo.
 * **Demora Máxima:** 10.0 segundos.
 
-Estos valores son fijos en v0.4.0; no son parámetros del constructor. Cuando una respuesta reintentada incluye un encabezado `Retry-After` numérico, ese valor sustituye a la demora exponencial, pero la espera sigue limitada a 10 segundos, por lo que una demora solicitada mayor no se respeta por completo.
+Estos valores son fijos en `v0.4.0`. <VersionBadge version="0.4.1" status="stable" /> Desde `v0.4.1` se pueden cambiar con los argumentos `max_retries`, `base_delay` y `max_delay`, solo por nombre, y `attempt_timeout_seconds` puede limitar el tiempo total de cada intento; ver [Cambios en v0.4.1](/es/docs/v0.4/providers#cambios-en-v041). Cuando una respuesta reintentada incluye un encabezado `Retry-After` numérico positivo, ese valor sustituye a la demora exponencial (limitado a `max_delay`, 10 segundos por defecto); los encabezados `Retry-After` negativos o mal formados vuelven a la espera exponencial.
 
 ---
 

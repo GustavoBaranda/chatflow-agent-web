@@ -1,8 +1,8 @@
 ---
 title: "Runner y Ciclo de Vida de Ejecución"
 description: "Guía detallada del bucle conversacional multi-turno, resolución de motores, flujo de ejecución de herramientas, tiempos límite y reversión transaccional en chatflow-agent."
-sourceRevision: "5b7469f"
-sourceHash: "377b482fb901ff41a4c34870d1b3c8b7ac4893f2d467dfea27d5ca12ad33a413"
+sourceRevision: "b4b2133"
+sourceHash: "2da075cfffcfd5a9646b22a882de2a6789f93cb4d21e10374c3d8c7129d89a45"
 ---
 
 import { VersionBadge } from '@/components/docs/VersionBadge';
@@ -248,7 +248,7 @@ El motor de ejecución `Runner` incorpora mejoras críticas de concurrencia y re
 * Bloqueo de sesión mediante `session.lock` serializando los mensajes por sesión.
 * Reversión transaccional basada en puntos de control ante excepciones del turno.
 
-### Mejoras de la Última Versión Estable (`v0.4.0`)
+### Mejoras en `v0.4.0`
 * <VersionBadge version="0.4.0" status="stable" /> **Grupo de Conexiones (`async with runner:`):** Dentro del ámbito, las peticiones a Gemini que el runner realiza en ese bucle de eventos comparten un único cliente `httpx` agrupado, que se cierra al salir del ámbito. `OpenAIEngine` y `AnthropicEngine` siguen abriendo un cliente por cada intento de petición. `Runner.run()`, `TelegramChannel.run()` y la aplicación de `WhatsAppChannel` abren este ámbito automáticamente:
 ```python
 # [min-version: 0.4.0]

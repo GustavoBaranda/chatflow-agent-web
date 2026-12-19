@@ -1,8 +1,8 @@
 ---
 title: "Sessões e Estado da Conversação"
 description: "Guia completo sobre memória de sessão, poda por janela deslizante, persistência em memória e SQLite e deduplicação de mensagens no chatflow-agent."
-sourceRevision: "5b7469f"
-sourceHash: "2babb7575203c854b06060463b4985afe05988dec215979c6bca4ef9c14945e1"
+sourceRevision: "b4b2133"
+sourceHash: "d266b4c29f5a93224e594b12b77728c8ea4446bb10824639ff03be1c4ee33487"
 ---
 
 import { VersionBadge } from '@/components/docs/VersionBadge';
@@ -177,7 +177,7 @@ O gerenciamento de sessões introduz otimizações de alta concorrência nas ver
 * Armazenamento `SessionStore` em memória e `SQLiteSessionStore` persistente.
 * TTL de deduplicação de mensagens de 8 dias (`DEFAULT_DEDUP_TTL_HOURS = 192`).
 
-### Melhorias da Versão Estável (`v0.4.0`)
+### Melhorias na `v0.4.0`
 * <VersionBadge version="0.4.0" status="stable" /> **Pool Dedicado de Threads para E/S Bloqueante:** No `SQLiteSessionStore` em arquivo, operações de leitura e gravação em disco são descarregadas para um pool privado de 4 threads trabalhadoras (`_BLOCKING_IO_WORKERS = 4`) via `_run_blocking`. Isso impede que a latência de disco trave o loop de eventos assíncrono.
 * <VersionBadge version="0.4.0" status="stable" /> **`SessionDeletedError`:** Se um turno em execução armazenar uma mensagem depois que sua sessão SQLite foi excluída via `store.delete(session_id)`, o turno falha com `SessionDeletedError` em vez de gravar linhas órfãs. Leituras não o lançam, e um turno que ainda aguardava o bloqueio da sessão inicia uma sessão nova e vazia.
 * <VersionBadge version="0.4.0" status="stable" /> **Serialização por Sessão para SQLite:** Os turnos de uma mesma sessão SQLite compartilham um bloqueio por event loop e rodam um de cada vez; com um store em arquivo, eles começam na ordem de chegada. Depois de adquirir o bloqueio, o `Runner` chama `session.refresh()`, que recarrega o histórico, o agente ativo e os metadados confirmados por turnos anteriores (sem efeito para sessões em memória).

@@ -1,8 +1,8 @@
 ---
 title: "Runner e Ciclo de Vida da Execução"
 description: "Guia detalhado sobre o loop conversacional de múltiplos turnos, resolução de motores, fluxo de ferramentas, timeouts e reversão transacional no chatflow-agent."
-sourceRevision: "5b7469f"
-sourceHash: "377b482fb901ff41a4c34870d1b3c8b7ac4893f2d467dfea27d5ca12ad33a413"
+sourceRevision: "b4b2133"
+sourceHash: "2da075cfffcfd5a9646b22a882de2a6789f93cb4d21e10374c3d8c7129d89a45"
 ---
 
 import { VersionBadge } from '@/components/docs/VersionBadge';
@@ -248,7 +248,7 @@ O motor de execução do `Runner` recebeu melhorias essenciais de concorrência 
 * Bloqueio de sessão via `session.lock` serializando mensagens por sessão.
 * Reversão baseada em checkpoint para exceções durante o turno.
 
-### Melhorias da Versão Estável (`v0.4.0`)
+### Melhorias na `v0.4.0`
 * <VersionBadge version="0.4.0" status="stable" /> **Pool de Conexões (`async with runner:`):** Dentro do escopo, as requisições Gemini que o runner faz naquele event loop compartilham um único cliente `httpx` em pool, fechado quando o escopo termina. `OpenAIEngine` e `AnthropicEngine` continuam abrindo um cliente por tentativa de requisição. `Runner.run()`, `TelegramChannel.run()` e o app do `WhatsAppChannel` abrem esse escopo automaticamente:
 ```python
 # [min-version: 0.4.0]

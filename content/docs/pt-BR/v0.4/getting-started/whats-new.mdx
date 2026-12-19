@@ -1,8 +1,8 @@
 ---
 title: "Novidades na 0.4.0"
 description: Visão geral completa dos novos recursos, validação de argumentos de ferramentas, motor REST direto do Gemini, reversões transacionais e proteções de concorrência no chatflow-agent v0.4.0.
-sourceRevision: "e2ef12c"
-sourceHash: "4f3087a728a65a1f209263966c5e79f4375051a1c29249ef48ad428c1a556d3b"
+sourceRevision: "b4b2133"
+sourceHash: "47f75279b28ba861feff332a30964304dc9667d490a911e18c4b1727f42e25ca"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -14,7 +14,7 @@ import { VersionBadge } from '@/components/docs/VersionBadge';
   <span className="text-xs text-slate-500 dark:text-slate-400">Comparação de versões: v0.3.4 Estável → v0.4.0 Estável</span>
 </div>
 
-**`chatflow-agent` `0.4.0`** é a versão estável de produção mais recente do framework. Ela consolida todas as melhorias arquiteturais, validação em tempo de execução, endurecimento de segurança e correções do ciclo `0.4.0` em uma base estável unificada.
+**`chatflow-agent` `0.4.0`** é a primeira versão estável da linha `0.4`. Ela consolida todas as melhorias arquiteturais, validação em tempo de execução, endurecimento de segurança e correções do ciclo `0.4.0` em uma base estável unificada. A versão atual, `0.4.1`, adiciona as mudanças descritas no [histórico de versões](/pt-BR/changelog), também marcadas com o badge `0.4.1` em toda esta documentação.
 
 <Callout type="info" title="Atualizando um projeto existente da v0.3.4?">
 Esta página resume todas as novas capacidades e melhorias de comportamento entre `0.3.4` e `0.4.0`. Para instruções passo a passo e diffs antes/depois das 4 mudanças incompatíveis oficiais, consulte o [Guia de Migração (0.3.4 → 0.4.0)](/pt-BR/docs/v0.4/getting-started/migration).
@@ -22,7 +22,7 @@ Esta página resume todas as novas capacidades e melhorias de comportamento entr
 
 ## Destaques da Versão (`0.3.4` → `0.4.0`)
 
-| Área | `v0.3.4` (Estável Anterior) | `v0.4.0` (Última Estável) |
+| Área | `v0.3.4` (Estável Anterior) | `v0.4.0` |
 | :--- | :--- | :--- |
 | **Validação de argumentos de ferramentas** | Apenas schema; argumentos brutos passados diretamente à função | **Validação Pydantic em tempo de execução ativada por padrão (`validate_args=True`)**, lançando `ToolArgumentValidationError` |
 | **Geração de schema de ferramentas** | Mapeamento básico; fallbacks silenciosos em uniões | **Schemas ricos de coleções/uniões**, **`ToolSchemaError`** em uniões não mapeáveis e `Tool.to_openai_parameters()` (tipos não-união desconhecidos mantêm fallback `STRING`/`string`) |

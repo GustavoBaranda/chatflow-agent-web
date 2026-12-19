@@ -120,6 +120,37 @@ Network dropouts, rate limits, and tool exceptions can leave conversational stat
 * **Automatic Rollback:** If an exception escapes the turn (for example a `ProviderError` or an unexpected tool error), the turn is cancelled (`asyncio.CancelledError`), or `turn_timeout` expires, `Runner` restores all three through `session.restore_history(...)` and then re-raises. With SQLite, a write that is already running is allowed to finish first, so the rollback never overlaps it.
 * **Integrity Guarantee:** History, active agent, and metadata return to their state before the turn, so orphaned tool calls never reach subsequent provider requests. A rollback that fails is reported as an error, never as a success.
 * **Limits:** A rollback cannot undo a tool's external side effects (payments, emails, API calls). A synchronous tool that is still running in a worker thread after a timeout keeps running; later turns of the same session wait for it.
+* **First Turn of a New Session:** `get_or_create()` creates the session and stores the `metadata` of that first call before the checkpoint is taken. If the first turn fails, is cancelled, or exceeds `turn_timeout`, the session remains with that metadata, the starting agent, and an empty history (also in a file-backed `SQLiteSessionStore` after it is closed and reopened). Metadata merged after the checkpoint, such as a later turn's metadata or handoff `context_updates`, is rolled back. Use `store.delete(session_id)` to remove such a session.
+
+```python
+# [min-version: 0.4.0]
+# [executable]
+from chatflow_agent import Agent, ProviderError, Runner, SessionStore
+from chatflow_agent.core.engines.base import BaseEngine
+
+
+class FailingEngine(BaseEngine):
+    async def generate_turn_async(self, agent, history):
+        raise ProviderError("Upstream unavailable")
+
+
+store = SessionStore()
+agent = Agent(name="Support", instructions="Be concise.", engine=FailingEngine())
+runner = Runner(starting_agent=agent, session_store=store)
+
+try:
+    runner.run("chat-77", "Hello", metadata={"channel": "telegram"})
+    raise AssertionError("Expected ProviderError")
+except ProviderError:
+    pass
+
+session = store.get("chat-77")
+# The first turn failed: its message was rolled back, but the session and the
+# metadata stored when it was created remain.
+assert session.history == []
+assert session.metadata == {"channel": "telegram"}
+assert session.active_agent.name == "Support"
+```
 
 ### `run_async()`, `spawn_turn()`, and `reset_session_async()` Parameters
 

@@ -228,5 +228,11 @@
     "guidelinesNoticeDesc": "O chatflow-agent é um projeto de código aberto distribuído sob a Licença MIT e liderado por Gustavo Baranda. Toda a colaboração, acompanhamento de issues e discussões técnicas acontecem de forma transparente no GitHub.",
     "sponsorAction": "Patrocinar no GitHub",
     "aboutAction": "Sobre o chatflow-agent"
+  },
+  "changelog": {
+    "badge": "Versões estáveis",
+    "documentedIn": "Documentada em {track}",
+    "githubRelease": "Notas da versão no GitHub",
+    "installCommand": "Comando de instalação"
   }
 }

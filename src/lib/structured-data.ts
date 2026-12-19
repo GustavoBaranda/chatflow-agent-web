@@ -75,6 +75,11 @@ export const NAV_LABELS: Record<string, Record<string, string>> = {
     es: 'Comunidad',
     'pt-BR': 'Comunidade',
   },
+  changelog: {
+    en: 'Changelog',
+    es: 'Historial de versiones',
+    'pt-BR': 'Histórico de versões',
+  },
 };
 
 /**
@@ -272,6 +277,33 @@ export function getCommunityStructuredData(locale: string): Record<string, unkno
         '@id': `${SITE_ORIGIN}/${locale}/community#webpage`,
         url: `${SITE_ORIGIN}/${locale}/community`,
         name: `${communityLabel} | chatflow-agent`,
+        inLanguage: locale,
+        isPartOf: { '@id': WEBSITE_ID },
+        about: { '@id': SOURCE_CODE_ID },
+      },
+    ],
+  };
+}
+
+/**
+ * Structured data graph for the Changelog page.
+ */
+export function getChangelogStructuredData(locale: string): Record<string, unknown> {
+  const homeLabel = NAV_LABELS.home[locale] ?? 'Home';
+  const changelogLabel = NAV_LABELS.changelog[locale] ?? 'Changelog';
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      createBreadcrumbList([
+        { name: homeLabel, url: `${SITE_ORIGIN}/${locale}` },
+        { name: changelogLabel, url: `${SITE_ORIGIN}/${locale}/changelog` },
+      ]),
+      {
+        '@type': 'WebPage',
+        '@id': `${SITE_ORIGIN}/${locale}/changelog#webpage`,
+        url: `${SITE_ORIGIN}/${locale}/changelog`,
+        name: `${changelogLabel} | chatflow-agent`,
         inLanguage: locale,
         isPartOf: { '@id': WEBSITE_ID },
         about: { '@id': SOURCE_CODE_ID },

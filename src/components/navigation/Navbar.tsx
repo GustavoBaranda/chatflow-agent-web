@@ -66,7 +66,7 @@ export function Navbar() {
           </Link>
 
           {/* Desktop Navigation Links */}
-          <nav className="hidden items-center gap-6 md:flex" aria-label="Main navigation">
+          <nav className="hidden items-center gap-6 lg:flex" aria-label="Main navigation">
             <Link
               href="/"
               aria-current={isHomeActive ? 'page' : undefined}
@@ -159,7 +159,7 @@ export function Navbar() {
 
       {/* Spacer to preserve document flow and scrollHeight when header is fixed */}
       {isMobileOpen && (
-        <div className="h-14 border-b border-transparent md:hidden" aria-hidden="true" />
+        <div className="h-14 border-b border-transparent lg:hidden" aria-hidden="true" />
       )}
 
       {/* Mobile Drawer */}

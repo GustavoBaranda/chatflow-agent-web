@@ -138,10 +138,10 @@ export function MobileDrawer({ isOpen, onClose, triggerRef }: MobileDrawerProps)
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose, triggerRef]);
 
-  // Auto-close on resize to desktop (md: 768px)
+  // Auto-close on resize to desktop (lg: 1024px)
   useEffect(() => {
     if (!isOpen) return;
-    const media = window.matchMedia('(min-width: 768px)');
+    const media = window.matchMedia('(min-width: 1024px)');
     const handleResize = (e: MediaQueryListEvent | MediaQueryList) => {
       if (e.matches) {
         onClose();
@@ -168,7 +168,7 @@ export function MobileDrawer({ isOpen, onClose, triggerRef }: MobileDrawerProps)
             aria-modal="true"
             id="mobile-navigation"
             aria-label={t('menu')}
-            className="fixed inset-0 top-14 z-40 md:hidden"
+            className="fixed inset-0 top-14 z-40 lg:hidden"
           >
             {/* Backdrop overlay covering the entire viewport below the persistent navbar */}
             <motion.div

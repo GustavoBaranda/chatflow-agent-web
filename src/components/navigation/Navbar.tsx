@@ -20,6 +20,7 @@ export function Navbar() {
 
   const isHomeActive = pathname === '/';
   const isDocsActive = pathname === '/docs' || pathname.startsWith('/docs/');
+  const isChangelogActive = pathname === '/changelog' || pathname.startsWith('/changelog/');
   const isCommunityActive = pathname === '/community' || pathname.startsWith('/community/');
   const isAboutActive = pathname === '/about' || pathname.startsWith('/about/');
 
@@ -89,6 +90,18 @@ export function Navbar() {
               )}
             >
               {t('docs')}
+            </Link>
+            <Link
+              href="/changelog"
+              aria-current={isChangelogActive ? 'page' : undefined}
+              className={cn(
+                'text-sm transition-colors focus-visible:outline-2 focus-visible:outline-primary',
+                isChangelogActive
+                  ? 'font-semibold text-foreground'
+                  : 'font-medium text-muted-foreground hover:text-foreground'
+              )}
+            >
+              {t('changelog')}
             </Link>
             <Link
               href="/community"

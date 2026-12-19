@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 import { AnimatePresence, motion, MotionConfig } from 'framer-motion';
 import { useTranslations } from 'next-intl';
 import { Link, usePathname } from '@/i18n/navigation';
-import { BookOpen, Users, Home, Info, Heart } from 'lucide-react';
+import { BookOpen, History, Users, Home, Info, Heart } from 'lucide-react';
 import { GitHubIcon } from '@/components/ui/icons';
 import { cn } from '@/lib/utils';
 import { LanguageSelector } from './LanguageSelector';
@@ -154,6 +154,7 @@ export function MobileDrawer({ isOpen, onClose, triggerRef }: MobileDrawerProps)
   const navItems = [
     { href: '/', label: t('home'), icon: Home },
     { href: '/docs', label: t('docs'), icon: BookOpen },
+    { href: '/changelog', label: t('changelog'), icon: History },
     { href: '/community', label: t('community'), icon: Users },
     { href: '/about', label: t('about'), icon: Info },
   ];

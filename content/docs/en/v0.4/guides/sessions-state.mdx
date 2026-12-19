@@ -98,7 +98,7 @@ sqlite_store = SQLiteSessionStore(
 ```
 
 <Callout type="info" title="Exact SQLiteSessionStore Parameters">
-<code>SQLiteSessionStore</code> accepts <code>db_path</code> (default <code>"chatflow.db"</code>; <code>":memory:"</code> keeps data for the store's lifetime), <code>default_max_turns</code> (default <code>40</code>), and <code>dedup_ttl_hours</code> (default <code>192</code>). Release its resources with <code>store.close()</code> or <code>with SQLiteSessionStore(...) as store:</code>. It does not accept parameters like <code>busy_timeout</code>; database connection concurrency and WAL journaling are managed internally by the framework.
+<code>SQLiteSessionStore</code> accepts <code>db_path</code> (default <code>"chatflow.db"</code>; <code>":memory:"</code> keeps data for the store's lifetime), <code>default_max_turns</code> (default <code>40</code>), and <code>dedup_ttl_hours</code> (default <code>192</code>; since v0.4.1 it must be a finite number of hours greater than <code>0</code> and at most <code>1000000</code>). Release its resources with <code>store.close()</code> or <code>with SQLiteSessionStore(...) as store:</code>. It does not accept parameters like <code>busy_timeout</code>; database connection concurrency and WAL journaling are managed internally by the framework.
 </Callout>
 
 ### Relational Database Schema
@@ -185,6 +185,33 @@ Session management introduces high-concurrency and data-integrity enhancements i
 * <VersionBadge version="0.4.0" status="stable" /> **Metadata on Every Turn:** `metadata` passed to `run_async()` is merged into the session on every turn (in v0.3.4 it only seeded new sessions).
 * <VersionBadge version="0.4.0" status="stable" /> **Strict Parameter Validation:** Passing `max_turns <= 0`, `default_max_turns <= 0`, or boolean values (`True`/`False`) raises an immediate `ValueError`.
 * <VersionBadge version="0.4.0" status="stable" /> **In-Memory SQLite:** `SQLiteSessionStore(db_path=":memory:")` keeps its data for the lifetime of the store through one shared, locked connection, and its calls stay on the event loop. Only the exact string `":memory:"` is treated this way; any other path, including a `file:...?mode=memory` URI, uses the worker threads.
+
+### Changes in `v0.4.1`
+* <VersionBadge version="0.4.1" status="stable" /> **`dedup_ttl_hours` Validation:** `SessionStore` and `SQLiteSessionStore` accept only a finite number of hours greater than `0` and at most `1000000`; booleans and strings are rejected too. Invalid values raise `ConfigurationError`. The default stays `192`, and the stored value is the one you passed. In `v0.4.0`, `0` or a negative value disabled deduplication in `SessionStore` and created rows that never expired in `SQLiteSessionStore`, and a numeric string such as `"48"` worked with `SQLiteSessionStore`. Existing deduplication rows are not changed.
+
+```python
+# [min-version: 0.4.1]
+# [executable]
+import os
+
+from chatflow_agent import ConfigurationError, SessionStore, SQLiteSessionStore
+
+# Rejected since 0.4.1: zero, negatives, booleans, strings, non-finite and > 1,000,000 hours
+for invalid in (0, -1, True, "48", float("inf"), 1_000_001):
+    try:
+        SessionStore(dedup_ttl_hours=invalid)
+        raise AssertionError(f"Expected ConfigurationError for {invalid!r}")
+    except ConfigurationError:
+        pass
+
+# Convert values read from the environment before passing them
+ttl_hours = float(os.environ.get("DEDUP_TTL_HOURS", "48"))
+with SQLiteSessionStore(db_path=":memory:", dedup_ttl_hours=ttl_hours) as store:
+    assert store.dedup_ttl_hours == 48.0
+```
+
+* <VersionBadge version="0.4.1" status="stable" /> **One Write per Turn for File-Backed SQLite:** During a `Runner` turn, a file-backed `SQLiteSessionStore` keeps new messages, the active agent, metadata, `clear_history()`, and `max_turns` pruning in memory, and `commit_turn()` writes them in a single `BEGIN IMMEDIATE` transaction when the turn ends. If the process crashes mid-turn, the database keeps the previous complete turn, so the next request never receives a transcript that ends on a bare user message or a tool call without its result. Messages that already existed keep their `id` and `created_at`. Calls to `add_message()`, `update_metadata()`, `set_active_agent()`, or `clear_history()` made outside a turn still write immediately. The schema does not change.
+* <VersionBadge version="0.4.1" status="stable" /> **`SessionDeletedError` on Direct Writes:** On `SQLiteSessionStore`, `update_metadata()` and `set_active_agent()` called outside a `Runner` turn raise `SessionDeletedError` when the session was deleted, before memory or the database change. `update_metadata({})` still returns without touching the database.
 
 ---
 

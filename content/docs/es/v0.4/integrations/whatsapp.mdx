@@ -1,8 +1,8 @@
 ---
 title: "WhatsApp Business Cloud API"
 description: "Integración de producción con WhatsApp utilizando Meta Cloud API, webhooks de FastAPI, verificación de firmas HMAC y gestión de ventana de 24 horas."
-sourceRevision: "7cb066a"
-sourceHash: "1b413b63aeb073bf0d783d57f11c838bc596507101080a94001eb5f79afa5516"
+sourceRevision: "5b7469f"
+sourceHash: "5b03ae4b3723ae72e0fe1a2b495786e012459591a26f7c41e8809d7e38432d0c"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -195,7 +195,7 @@ whatsapp = WhatsAppChannel(
 
 ## Deduplicación de Mensajes (TTL)
 
-Los webhooks de Meta frecuentemente reenvían entregas HTTP duplicadas si la latencia de red retrasa la confirmación. `WhatsAppChannel` registra cada identificador de mensaje en el almacén de sesiones vinculado (`SessionStore` o `SQLiteSessionStore`) antes de encolar el turno. El TTL es el `dedup_ttl_hours` del almacén (predeterminado 192 horas, 8 días), por ejemplo `SQLiteSessionStore(..., dedup_ttl_hours=192)`. Con SQLite, la comprobación y el registro son una única sentencia atómica (requiere SQLite 3.24 o posterior). Las cargas de webhook duplicadas reciben respuestas `HTTP 200` inmediatas sin reejecutar turnos del agente.
+Los webhooks de Meta frecuentemente reenvían entregas HTTP duplicadas si la latencia de red retrasa la confirmación. `WhatsAppChannel` registra cada identificador de mensaje en el almacén de sesiones vinculado (`SessionStore` o `SQLiteSessionStore`) antes de encolar el turno. El TTL es el `dedup_ttl_hours` del almacén (predeterminado 192 horas, 8 días), por ejemplo `SQLiteSessionStore(..., dedup_ttl_hours=192)`. <VersionBadge version="0.4.1" status="stable" /> Desde `v0.4.1`, el valor debe ser un número finito de horas mayor que `0` y como máximo `1000000`; cualquier otro, incluidos `0` y los strings numéricos leídos de variables de entorno, lanza `ConfigurationError`, así que convierte esos valores primero con `float(...)`. Con SQLite, la comprobación y el registro son una única sentencia atómica (requiere SQLite 3.24 o posterior). Las cargas de webhook duplicadas reciben respuestas `HTTP 200` inmediatas sin reejecutar turnos del agente.
 
 <Callout type="warn" title="Entrega como máximo una vez">
 El identificador del mensaje se registra <em>antes</em> de que se ejecute el turno en segundo plano. Si el proceso falla o se reinicia mientras ese turno se ejecuta, el mensaje se pierde: los reintentos de Meta se descartan entonces como duplicados.

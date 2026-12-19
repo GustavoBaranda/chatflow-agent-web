@@ -7,7 +7,7 @@ const DEFAULT_TRACK = process.env.CHATFLOW_DOCS_TRACK || 'v0.4';
 const DOCS_DIR = path.resolve(process.cwd(), 'content/docs/en', DEFAULT_TRACK);
 
 // Resolve isolated published release path or fallback
-const DEFAULT_VERSION = process.env.CHATFLOW_SDK_VERSION || '0.4.0';
+const DEFAULT_VERSION = process.env.CHATFLOW_SDK_VERSION || '0.4.1';
 const CACHED_VENV_PATH = path.resolve(process.cwd(), `.cache/sdk-venvs/${DEFAULT_VERSION}`);
 const CACHED_RELEASE_PATH = path.resolve(process.cwd(), `.cache/sdk-releases/${DEFAULT_VERSION}`);
 const SDK_DIR =

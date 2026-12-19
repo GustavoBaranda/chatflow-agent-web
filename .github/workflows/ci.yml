@@ -76,6 +76,9 @@ jobs:
       - name: STABLE-ONLY policy check
         run: pnpm run check:stable
 
+      - name: Version sync check
+        run: pnpm run check:version-sync
+
       - name: Provision strict isolated SDK releases from PyPI
         run: python scripts/ensure-sdk-releases.py --version all
 

@@ -27,7 +27,8 @@
     "check:links": "node scripts/check-links.mjs",
     "check:topics": "node scripts/sync-docs-topics.mjs --check",
     "check:stable": "node scripts/check-stable-only.mjs",
-    "verify": "pnpm lint && pnpm typecheck && pnpm check:i18n && pnpm check:links && pnpm check:topics && pnpm check:stable && pnpm test && pnpm test:sdk:parity",
+    "check:version-sync": "node scripts/check-version-sync.mjs",
+    "verify": "pnpm lint && pnpm typecheck && pnpm check:i18n && pnpm check:links && pnpm check:topics && pnpm check:stable && pnpm check:version-sync && pnpm test && pnpm test:sdk:parity",
     "postinstall": "fumadocs-mdx"
   },
   "dependencies": {

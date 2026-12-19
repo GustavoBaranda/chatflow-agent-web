@@ -1,8 +1,8 @@
 ---
 title: "Google Gemini e Anthropic Claude"
 description: "Integração de modelos de fronteira de alto desempenho com Google Gemini REST v1beta e Anthropic Claude Messages API."
-sourceRevision: "ea21c65"
-sourceHash: "114e401860712898ffab50f923f5b4a157f1ad8c2943edb7e80fb38f8d094a7a"
+sourceRevision: "7ca5e22"
+sourceHash: "0749811dc6548494e270fdb63508ab7d37f5096fc9a2cc1e40739c7ce644d4f5"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -139,7 +139,7 @@ O `AnthropicEngine` repete automaticamente requisições em caso de restrições
 * **Intervalo Base:** 1.0 segundo.
 * **Intervalo Máximo:** 10.0 segundos.
 
-Esses valores são fixos na v0.4.0; não são parâmetros do construtor. Quando uma resposta repetida inclui um cabeçalho `Retry-After` numérico, esse valor substitui o intervalo exponencial, mas a espera continua limitada a 10 segundos, de modo que um intervalo solicitado mais longo não é totalmente respeitado.
+Esses valores são fixos na `v0.4.0`. <VersionBadge version="0.4.1" status="stable" /> Desde a `v0.4.1` eles podem ser alterados com os argumentos `max_retries`, `base_delay` e `max_delay`, somente nomeados, e `attempt_timeout_seconds` pode limitar o tempo total de cada tentativa; veja [Mudanças na v0.4.1](/pt-BR/docs/v0.4/providers#mudanças-na-v041). Quando uma resposta repetida inclui um cabeçalho `Retry-After` numérico positivo, esse valor substitui o intervalo exponencial (limitado a `max_delay`, 10 segundos por padrão); cabeçalhos `Retry-After` negativos ou malformados voltam à espera exponencial.
 
 ---
 

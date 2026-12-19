@@ -44,11 +44,12 @@ test.describe('Mobile Sidebar and Upward Language Selector Suite', () => {
       const closeBtn = page.locator('header button[aria-label="Close navigation menu"]');
       await expect(closeBtn).toBeVisible();
 
-      // 4. Verify all 5 navigation links and subtle visual separator are visible
+      // 4. Verify all 6 navigation links and subtle visual separator are visible
       const navLinks = drawer.locator('nav[aria-label="Mobile navigation"] a');
-      await expect(navLinks).toHaveCount(5);
+      await expect(navLinks).toHaveCount(6);
       await expect(drawer.locator('nav a[href="/en"]')).toBeVisible();
       await expect(drawer.locator('nav a[href="/en/docs"]')).toBeVisible();
+      await expect(drawer.locator('nav a[href="/en/changelog"]')).toBeVisible();
       await expect(drawer.locator('nav a[href="/en/community"]')).toBeVisible();
       await expect(drawer.locator('nav a[href="/en/about"]')).toBeVisible();
       await expect(drawer.locator('nav [role="separator"]')).toBeVisible();

@@ -7,6 +7,7 @@ import {
   resolveDocSeo,
 } from '@/config/docs-seo';
 import { DEFAULT_STABLE_TRACK, PREVIOUS_STABLE_TRACK } from '@/config/docs-versions';
+import { hasChangelogTranslation } from '@/lib/changelog';
 
 /**
  * Dynamic localized sitemap generator for chatflow-agent-web.
@@ -45,7 +46,26 @@ export default function sitemap(): MetadataRoute.Sitemap {
     }
   }
 
-  // 2. Stable Documentation Pages (v0.4 Latest / Stable and v0.3 Previous Stable)
+  // 2. Changelog (only genuine translations; English fallbacks are noindex)
+  const changelogLocales = SUPPORTED_LOCALES.filter((locale) => hasChangelogTranslation(locale));
+  const changelogLanguages: Record<string, string> = {};
+  for (const locale of changelogLocales) {
+    changelogLanguages[locale] = `${SITE_ORIGIN}/${locale}/changelog`;
+  }
+  changelogLanguages['x-default'] = `${SITE_ORIGIN}/en/changelog`;
+  for (const locale of changelogLocales) {
+    entries.push({
+      url: `${SITE_ORIGIN}/${locale}/changelog`,
+      lastModified: new Date(),
+      changeFrequency: 'weekly',
+      priority: 0.7,
+      alternates: {
+        languages: changelogLanguages,
+      },
+    });
+  }
+
+  // 3. Stable Documentation Pages (v0.4 Latest / Stable and v0.3 Previous Stable)
   const tracksToIndex = [
     { track: DEFAULT_STABLE_TRACK, overviewPriority: 0.9, pagePriority: 0.8, changeFrequency: 'weekly' as const },
     { track: PREVIOUS_STABLE_TRACK, overviewPriority: 0.6, pagePriority: 0.5, changeFrequency: 'monthly' as const },

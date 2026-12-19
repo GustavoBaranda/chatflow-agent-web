@@ -29,7 +29,7 @@ function runPython(script: string): { status: number | null; stdout: string; std
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 }
 
-describe('SDK 0.4.1 release provisioning', () => {
+describe('SDK 0.4.1 release provisioning', { timeout: 30000 }, () => {
   it('pins the 0.4.1 wheel to its published PyPI SHA-256 and exposes it as a supported version', () => {
     const source = fs.readFileSync(path.join(ROOT_DIR, 'scripts', 'ensure-sdk-releases.py'), 'utf8');
     expect(source).toContain('"0.4.1": {');

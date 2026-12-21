@@ -1,6 +1,6 @@
 import React from 'react';
 import { CheckCircle2, Sparkles, AlertOctagon, FlaskConical } from 'lucide-react';
-import { DEFAULT_STABLE_TRACK, DOC_VERSIONS } from '@/config/docs-versions';
+import { DEFAULT_DOC_TRACK, DOC_VERSIONS } from '@/config/docs-versions';
 
 export interface VersionBadgeProps {
   version?: string;
@@ -9,9 +9,13 @@ export interface VersionBadgeProps {
   className?: string;
 }
 
+const DEFAULT_TRACK_CONFIG = DOC_VERSIONS[DEFAULT_DOC_TRACK];
+const DEFAULT_BADGE_STATUS: NonNullable<VersionBadgeProps['status']> =
+  DEFAULT_TRACK_CONFIG.status === 'beta' ? 'beta' : 'stable';
+
 export function VersionBadge({
-  version = DOC_VERSIONS[DEFAULT_STABLE_TRACK].sdkVersion,
-  status = 'stable',
+  version = DEFAULT_TRACK_CONFIG.sdkVersion,
+  status = DEFAULT_BADGE_STATUS,
   children,
   className = '',
 }: VersionBadgeProps) {

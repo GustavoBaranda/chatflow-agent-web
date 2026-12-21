@@ -10,7 +10,7 @@ import { source, resolveDocPage } from '@/lib/source';
 import { TranslationNotice } from '@/components/docs/TranslationNotice';
 import { OutdatedNotice } from '@/components/docs/OutdatedNotice';
 import { VersionBadge } from '@/components/docs/VersionBadge';
-import { DEFAULT_STABLE_TRACK, isPublicTrack, isValidVersionTrack } from '@/config/docs-versions';
+import { DEFAULT_DOC_TRACK, isPublicTrack, isValidVersionTrack } from '@/config/docs-versions';
 import { resolveDocSeo, createSocialMetadata } from '@/config/docs-seo';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { getDocStructuredData } from '@/lib/structured-data';
@@ -48,7 +48,7 @@ export async function generateStaticParams() {
 
   // For every stable track page ['v0.3', ...rest], also generate the unversioned alias [...rest]
   const unversionedParams = versionedParams
-    .filter((p) => Array.isArray(p.slug) && p.slug[0] === DEFAULT_STABLE_TRACK)
+    .filter((p) => Array.isArray(p.slug) && p.slug[0] === DEFAULT_DOC_TRACK)
     .map((p) => ({
       locale: p.locale,
       slug: (p.slug as string[]).slice(1),

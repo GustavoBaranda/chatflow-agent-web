@@ -14,16 +14,16 @@ describe('Documentation Engine & Source Loader', () => {
     expect(v03Page?.url).toBe('/en/docs/v0.3');
   });
 
-  it('should resolve unversioned paths transparently to default stable track (v0.4)', () => {
+  it('should resolve unversioned paths transparently to the default track (v0.5)', () => {
     const rootResolved = resolveDocPage([], 'en');
     expect(rootResolved.page).toBeDefined();
-    expect(rootResolved.track).toBe('v0.4');
+    expect(rootResolved.track).toBe('v0.5');
     expect(rootResolved.isExplicitTrack).toBe(false);
-    expect(rootResolved.page?.data.title).toContain('v0.4 Stable');
+    expect(rootResolved.page?.data.title).toContain('v0.5 Beta');
 
     const installResolved = resolveDocPage(['getting-started', 'installation'], 'en');
     expect(installResolved.page).toBeDefined();
-    expect(installResolved.track).toBe('v0.4');
+    expect(installResolved.track).toBe('v0.5');
     expect(installResolved.isExplicitTrack).toBe(false);
     expect(installResolved.page?.data.title).toBe('Installation');
   });

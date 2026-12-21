@@ -4,7 +4,7 @@ import { useState, useRef, useEffect, useId, useCallback } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { ChevronDown, Check, GitBranch, Sparkles, CheckCircle2 } from 'lucide-react';
+import { ChevronDown, Check, GitBranch, Sparkles, CheckCircle2, FlaskConical } from 'lucide-react';
 import {
   PUBLIC_DOC_TRACKS,
   detectTrackFromPathname,
@@ -82,7 +82,9 @@ export function VersionSelector({ className = '', currentTrack }: VersionSelecto
             className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium leading-none ${
               activeConfig.status === 'prerelease'
                 ? 'bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300'
-                : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                : activeConfig.status === 'beta'
+                  ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                  : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
             }`}
           >
             {activeConfig.badgeLabel}
@@ -135,6 +137,8 @@ export function VersionSelector({ className = '', currentTrack }: VersionSelecto
                     <div className="flex items-center gap-2">
                       {config.status === 'prerelease' ? (
                         <Sparkles className="h-3.5 w-3.5 text-purple-600 dark:text-purple-400 shrink-0" aria-hidden="true" />
+                      ) : config.status === 'beta' ? (
+                        <FlaskConical className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 shrink-0" aria-hidden="true" />
                       ) : (
                         <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
                       )}
@@ -150,7 +154,9 @@ export function VersionSelector({ className = '', currentTrack }: VersionSelecto
                       className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium leading-none ${
                         config.status === 'prerelease'
                           ? 'bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300'
-                          : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                          : config.status === 'beta'
+                            ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                            : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
                       }`}
                     >
                       {config.badgeLabel}

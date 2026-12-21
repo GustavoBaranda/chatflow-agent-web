@@ -1,40 +1,51 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Documentation Versioning & Navigation E2E Suite (0.4.1 Latest / Stable Promotion)', () => {
-  test('VersionSelector displays active v0.4 Latest / Stable and SDK 0.4.1 badge on /docs/v0.4', async ({ page }) => {
+test.describe('Documentation Versioning & Navigation E2E Suite (0.5.0 default, 0.4.1 and 0.3.4 kept)', () => {
+  test('VersionSelector displays active v0.5 Latest / Beta and SDK 0.5.0 badge on /docs/v0.5', async ({ page }) => {
+    await page.goto('/en/docs/v0.5');
+    await page.waitForLoadState('networkidle');
+
+    const trigger = page.locator('[data-testid="version-selector-trigger"]').first();
+    await expect(trigger).toBeVisible();
+    await expect(trigger).toContainText('v0.5');
+    await expect(trigger).toContainText('Latest / Beta');
+    await expect(trigger).toContainText('0.5.0');
+  });
+
+  test('VersionSelector displays active v0.4 Previous Stable and SDK 0.4.1 badge on /docs/v0.4', async ({ page }) => {
     await page.goto('/en/docs/v0.4');
     await page.waitForLoadState('networkidle');
 
     const trigger = page.locator('[data-testid="version-selector-trigger"]').first();
     await expect(trigger).toBeVisible();
     await expect(trigger).toContainText('v0.4');
-    await expect(trigger).toContainText('Latest / Stable');
+    await expect(trigger).toContainText('Previous Stable');
     await expect(trigger).toContainText('0.4.1');
     await expect(trigger).not.toContainText('RC1');
     await expect(trigger).not.toContainText('0.4.0rc1');
   });
 
-  test('VersionSelector displays active v0.3 Previous Stable and SDK 0.3.4 badge on /docs/v0.3', async ({ page }) => {
+  test('VersionSelector displays active v0.3 Legacy and SDK 0.3.4 badge on /docs/v0.3', async ({ page }) => {
     await page.goto('/en/docs/v0.3');
     await page.waitForLoadState('networkidle');
 
     const trigger = page.locator('[data-testid="version-selector-trigger"]').first();
     await expect(trigger).toBeVisible();
     await expect(trigger).toContainText('v0.3');
-    await expect(trigger).toContainText('Previous Stable');
+    await expect(trigger).toContainText('Legacy');
     await expect(trigger).toContainText('0.3.4');
   });
 
-  test('unversioned /docs routes redirect to v0.4 Latest / Stable and VersionSelector recognizes v0.4 as active', async ({ page }) => {
+  test('unversioned /docs routes redirect to v0.5 Latest / Beta and VersionSelector recognizes v0.5 as active', async ({ page }) => {
     await page.goto('/en/docs/guides/agents');
     await page.waitForLoadState('networkidle');
 
-    expect(page.url()).toContain('/en/docs/v0.4/guides/agents');
+    expect(page.url()).toContain('/en/docs/v0.5/guides/agents');
 
     const trigger = page.locator('[data-testid="version-selector-trigger"]').first();
     await expect(trigger).toBeVisible();
-    await expect(trigger).toContainText('v0.4');
-    await expect(trigger).toContainText('Latest / Stable');
+    await expect(trigger).toContainText('v0.5');
+    await expect(trigger).toContainText('Latest / Beta');
   });
 
   test('redirects legacy RC URLs (v0.4.0rc1, v0.4.0rc2, v0.4.0rc3) cleanly to v0.4 stable documentation', async ({ page }) => {
@@ -43,7 +54,7 @@ test.describe('Documentation Versioning & Navigation E2E Suite (0.4.1 Latest / S
     expect(page.url()).toContain('/en/docs/v0.4/guides/agents');
   });
 
-  test('VersionSelector dropdown lists only stable versions (0.4.1 and 0.3.4) with zero RC options', async ({ page }) => {
+  test('VersionSelector dropdown lists only published versions (0.5.0, 0.4.1 and 0.3.4) with zero RC options', async ({ page }) => {
     await page.goto('/en/docs/v0.4');
     await page.waitForLoadState('networkidle');
 
@@ -52,6 +63,7 @@ test.describe('Documentation Versioning & Navigation E2E Suite (0.4.1 Latest / S
 
     const listbox = page.locator('[data-testid="version-selector-listbox"]').first();
     await expect(listbox).toBeVisible();
+    await expect(listbox).toContainText('0.5.0');
     await expect(listbox).toContainText('0.4.1');
     await expect(listbox).toContainText('0.3.4');
     await expect(listbox).not.toContainText('0.4.0rc1');
@@ -193,13 +205,14 @@ test.describe('Documentation Versioning & Navigation E2E Suite (0.4.1 Latest / S
     await expect(mobileSelector).toBeVisible();
   });
 
-  test('search endpoint returns strictly isolated results for v0.4 (default) and v0.3 without cross-leaks', async ({ request }) => {
+  test('search endpoint returns strictly isolated results for v0.5 (default), v0.4 and v0.3 without cross-leaks', async ({ request }) => {
     const defaultRes = await request.get('/api/search?query=agents');
     expect(defaultRes.status()).toBe(200);
     const defaultJson = await defaultRes.json();
     expect(defaultJson.length).toBeGreaterThan(0);
     for (const item of defaultJson) {
-      expect(item.url).toContain('/docs/v0.4');
+      expect(item.url).toContain('/docs/v0.5');
+      expect(item.url).not.toContain('/docs/v0.4');
       expect(item.url).not.toContain('/docs/v0.3');
     }
 

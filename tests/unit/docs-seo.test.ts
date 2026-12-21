@@ -9,7 +9,7 @@ import {
 } from '@/config/docs-seo';
 import sitemap from '@/app/sitemap';
 import robots from '@/app/robots';
-import { DEFAULT_STABLE_TRACK, PREVIOUS_STABLE_TRACK } from '@/config/docs-versions';
+import { DEFAULT_DOC_TRACK, PREVIOUS_STABLE_TRACK } from '@/config/docs-versions';
 import { TRACK_AVAILABLE_TOPICS } from '@/config/docs-topics-manifest';
 
 describe('Centralized Documentation SEO Policy', () => {
@@ -25,9 +25,9 @@ describe('Centralized Documentation SEO Policy', () => {
 
   describe('isGenuineTranslation', () => {
     it('always returns true for English across both stable tracks', () => {
-      expect(isGenuineTranslation(DEFAULT_STABLE_TRACK, ['guides', 'agents'], 'en')).toBe(true);
+      expect(isGenuineTranslation(DEFAULT_DOC_TRACK, ['guides', 'agents'], 'en')).toBe(true);
       expect(isGenuineTranslation(PREVIOUS_STABLE_TRACK, ['guides', 'agents'], 'en')).toBe(true);
-      expect(isGenuineTranslation(DEFAULT_STABLE_TRACK, [], 'en')).toBe(true);
+      expect(isGenuineTranslation(DEFAULT_DOC_TRACK, [], 'en')).toBe(true);
     });
 
     it('identifies genuine root overview translations for Spanish and Portuguese in v0.4 and v0.3', () => {
@@ -54,8 +54,8 @@ describe('Centralized Documentation SEO Policy', () => {
     });
 
     it('returns false for nonexistent topics or invalid locales', () => {
-      expect(isGenuineTranslation(DEFAULT_STABLE_TRACK, ['nonexistent', 'topic'], 'es')).toBe(false);
-      expect(isGenuineTranslation(DEFAULT_STABLE_TRACK, [], 'fr')).toBe(false);
+      expect(isGenuineTranslation(DEFAULT_DOC_TRACK, ['nonexistent', 'topic'], 'es')).toBe(false);
+      expect(isGenuineTranslation(DEFAULT_DOC_TRACK, [], 'fr')).toBe(false);
     });
   });
 
@@ -97,9 +97,9 @@ describe('Centralized Documentation SEO Policy', () => {
       expect(seo.languages['pt-BR']).toBe('https://chatflowagent.org/pt-BR/docs/v0.3/guides/agents');
     });
 
-    it('resolves legacy unversioned route canonicalizing to Latest / Stable v0.4 equivalent', () => {
+    it('resolves legacy unversioned route canonicalizing to the default v0.5 equivalent', () => {
       const seo = resolveDocSeo({
-        track: DEFAULT_STABLE_TRACK,
+        track: DEFAULT_DOC_TRACK,
         cleanSlug: ['guides', 'agents'],
         locale: 'en',
         isExplicitTrack: false,
@@ -107,8 +107,8 @@ describe('Centralized Documentation SEO Policy', () => {
       });
 
       expect(seo.isIndexable).toBe(true);
-      expect(seo.canonicalPath).toBe('/en/docs/v0.4/guides/agents');
-      expect(seo.canonicalUrl).toBe('https://chatflowagent.org/en/docs/v0.4/guides/agents');
+      expect(seo.canonicalPath).toBe('/en/docs/v0.5/guides/agents');
+      expect(seo.canonicalUrl).toBe('https://chatflowagent.org/en/docs/v0.5/guides/agents');
       expect(seo.robots).toEqual({ index: true, follow: true });
     });
 
@@ -149,8 +149,8 @@ describe('Centralized Documentation SEO Policy', () => {
   describe('Sitemap Generator', () => {
     const entries = sitemap();
 
-    it('generates 144 indexable canonical entries (9 static + 3 changelog + 69 v0.4 + 63 v0.3) with zero RC pages', () => {
-      expect(entries.length).toBe(144);
+    it('generates 216 indexable canonical entries (9 static + 3 changelog + 72 v0.5 + 69 v0.4 + 63 v0.3) with zero RC pages', () => {
+      expect(entries.length).toBe(216);
       for (const entry of entries) {
         expect(entry.url).not.toMatch(/rc1|rc2|rc3|prerelease/i);
       }
@@ -179,7 +179,16 @@ describe('Centralized Documentation SEO Policy', () => {
       expect(communityUrls.length).toBe(3);
     });
 
-    it('includes all 23 Latest / Stable v0.4 documentation pages across en, es, and pt-BR', () => {
+    it('includes all 24 default v0.5 documentation pages across en, es, and pt-BR', () => {
+      for (const locale of SUPPORTED_LOCALES) {
+        const v05Docs = entries.filter((e) => e.url.startsWith(`${SITE_ORIGIN}/${locale}/docs/v0.5`));
+        expect(v05Docs.length).toBe(24);
+        expect(v05Docs.some((d) => d.url === `${SITE_ORIGIN}/${locale}/docs/v0.5/guides/testing`)).toBe(true);
+        expect(v05Docs.find((d) => d.url === `${SITE_ORIGIN}/${locale}/docs/v0.5`)?.priority).toBe(0.9);
+      }
+    });
+
+    it('includes all 23 Previous Stable v0.4 documentation pages across en, es, and pt-BR', () => {
       for (const locale of SUPPORTED_LOCALES) {
         const v04Docs = entries.filter((e) => e.url.startsWith(`${SITE_ORIGIN}/${locale}/docs/v0.4`));
         expect(v04Docs.length).toBe(23);
@@ -188,7 +197,7 @@ describe('Centralized Documentation SEO Policy', () => {
       }
     });
 
-    it('includes all 21 Previous Stable v0.3 documentation pages across en, es, and pt-BR', () => {
+    it('includes all 21 Legacy v0.3 documentation pages across en, es, and pt-BR', () => {
       for (const locale of SUPPORTED_LOCALES) {
         const v03Docs = entries.filter((e) => e.url.startsWith(`${SITE_ORIGIN}/${locale}/docs/v0.3`));
         expect(v03Docs.length).toBe(21);
@@ -198,7 +207,7 @@ describe('Centralized Documentation SEO Policy', () => {
     it('strictly excludes legacy unversioned documentation aliases from the sitemap', () => {
       const docEntries = entries.filter((e) => e.url.includes('/docs/'));
       for (const entry of docEntries) {
-        expect(entry.url).toMatch(/\/docs\/(v0\.4|v0\.3)(\/|$)/);
+        expect(entry.url).toMatch(/\/docs\/(v0\.5|v0\.4|v0\.3)(\/|$)/);
       }
     });
   });

@@ -1,11 +1,50 @@
 ---
 title: Historial de versiones
 description: Historial de versiones del SDK de Python chatflow-agent, desde la última versión estable hasta la primera publicación, con notas de actualización para cada línea.
-sourceRevision: 7fadca2
-sourceHash: 05140a97d4904a24418e8749d0ad55b02d25386c3b01363e52a456a315c52edb
+sourceRevision: "864a11e"
+sourceHash: "deb6202c152e955c9e0bf448805d2bba868582c075d61b15211f45ed16471c06"
 ---
 
-Versiones estables de `chatflow-agent` publicadas en PyPI, de la más reciente a la más antigua. Cada entrada resume qué cambió y, cuando hace falta, qué revisar antes de actualizar. El registro técnico completo, con referencias a issues y pull requests y el reconocimiento a cada colaborador, está en el [changelog del SDK en GitHub](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.4.1/CHANGELOG.md).
+Versiones de `chatflow-agent` publicadas en PyPI, de la más reciente a la más antigua; no se listan las compilaciones publicadas antes de una versión final. Cada entrada resume qué cambió y, cuando hace falta, qué revisar antes de actualizar. El registro técnico completo, con referencias a issues y pull requests y el reconocimiento a cada colaborador, está en el [changelog del SDK en GitHub](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.0/CHANGELOG.md).
+
+## Línea 0.5
+
+<Release version="0.5.0" date="2026-12-21">
+
+Versión Beta con cambios incompatibles. El SDK ahora clasifica el proyecto como `Development Status :: 4 - Beta`. Este sitio todavía documenta `0.4.1` en la línea `v0.4`: si seguís esta documentación, mantené fijado `chatflow-agent==0.4.1`, y leé la [guía de migración a 0.5](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.0/docs/MIGRATION_0.5.md) antes de actualizar.
+
+#### Cambios incompatibles desde 0.4.x
+
+1. Cuando un turno agota `max_tool_iterations`, `Runner` lanza `MaxIterationsError` y revierte el turno. `max_tool_iterations` y `max_handoffs_per_turn` ahora rechazan booleanos, valores no enteros y valores fuera de rango con `ConfigurationError`.
+2. Los metadatos de `SQLiteSessionStore` rechazan `NaN`, `Infinity` y `-Infinity`, en el nivel superior o anidados, con `JsonCodecError`; dentro de un turno la comprobación se hace al confirmar y el turno se revierte. Las filas escritas por versiones anteriores se siguen cargando. El `SessionStore` en memoria no cambia.
+
+#### Novedades
+
+- Cada turno del `Runner` recibe un `turn_id` en el logger `chatflow_agent.runner`, con campos estructurados de la sesión, el agente, el resultado y la duración. No se registran los mensajes de excepción ni las trazas.
+- `TurnUsage`: el uso de tokens que informa el proveedor, disponible como `EngineTurnResult.usage`. Los valores que faltan quedan en `None`.
+- `chatflow_agent.testing.ScriptedEngine`: un motor de prueba que reproduce un guion fijo de turnos del modelo.
+- `CLIChannel` acepta `turn_timeout` como argumento solo por nombre.
+
+#### Cambios
+
+- El proyecto se clasifica como Beta, y la política de seguridad del SDK ahora da soporte solo a `0.5.0`.
+
+#### Obsoleto
+
+- El extra `webhook` instala los mismos paquetes que `whatsapp`. Sigue disponible en `0.5.x` y se eliminará en `0.6.0`; usá `chatflow-agent[whatsapp]` o instalá `fastapi` y `uvicorn` directamente.
+
+#### Correcciones
+
+- Los métodos base `is_message_processed()` y `record_processed_message()` de un almacén de sesiones personalizado lanzan `MessageDedupNotSupportedError` en lugar de aceptar cualquier id de mensaje. Un almacén que deduplica debe implementar ambos métodos y definir `supports_message_dedup = True`. Los almacenes incluidos no cambian.
+
+#### Qué revisar al actualizar desde 0.4.1
+
+- Manejá `MaxIterationsError` donde un turno pueda agotar las iteraciones de herramientas.
+- No guardes `NaN` ni `Infinity` en los metadatos de `SQLiteSessionStore`.
+- Un almacén de sesiones personalizado que se use con `WhatsAppChannel` debe implementar ambos métodos de deduplicación; si no, el webhook responde HTTP 500.
+- Reemplazá el extra `webhook` antes de `0.6.0`.
+
+</Release>
 
 ## Línea 0.4
 

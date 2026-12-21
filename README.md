@@ -25,6 +25,8 @@ The platform is engineered with modern full-stack standards:
 | **`v0.4`** | `chatflow-agent==0.4.1` | **Latest / Stable (default)** | `index, follow` | Turn timeouts and rollback, runtime tool argument validation, native `httpx` Gemini engine, session locks |
 | **`v0.3`** | `chatflow-agent==0.3.4` | **Previous Stable** | `index, follow` | `google-genai` Gemini engine, SQLite sessions, handoffs |
 
+`chatflow-agent` `0.5.0`, published on 2026-12-21 and labeled Beta by the SDK, has breaking changes and is not documented by a track yet: it appears in the changelog, the `v0.4` pages warn about it, and every install command on the site is pinned to `0.4.1`.
+
 The documented release of each track is defined in [`src/config/docs-versions.ts`](src/config/docs-versions.ts), and `pnpm run check:version-sync` keeps this README, the security policy and the agent guidelines in step with it. Patch releases update their track in place and get an entry in the `/[locale]/changelog` page; a new minor release adds a new track.
 
 ---

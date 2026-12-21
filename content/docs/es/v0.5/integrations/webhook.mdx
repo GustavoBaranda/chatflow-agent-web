@@ -1,8 +1,8 @@
 ---
 title: "Webhooks y Canales Personalizados"
 description: "Construye integraciones de webhook y adaptadores de canal personalizados utilizando BaseChannel, FastAPI y despacho asíncrono."
-sourceRevision: "5510264"
-sourceHash: "7ad6b01221ad4b77c9ba8d3ca1fa1a48c9323c790579961c47e32dd420830de1"
+sourceRevision: "f6d69bf"
+sourceHash: "1963425b02b850ffcda02fbf1f36b309ff967af9128ff9216933c567b798027b"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -13,7 +13,11 @@ import { VersionBadge } from '@/components/docs/VersionBadge';
 
 Aunque `chatflow-agent` proporciona canales preconstruidos para Telegram y WhatsApp, los sistemas modernos requieren con frecuencia conectar enjambres multi-agente con microservicios internos, Slack Events API, bots de Discord o webhooks de plataformas CRM (Zendesk, Intercom).
 
-`chatflow-agent` no incluye un canal de webhook genérico. El extra opcional `webhook` solo instala `fastapi>=0.110.0` y `uvicorn>=0.29.0`; el endpoint lo escribes tú, ya sea como subclase de `BaseChannel` (como se muestra a continuación) o invocando `runner.run_async()` desde una ruta existente. El repositorio del SDK incluye una aplicación de referencia completa en [`examples/webhook_api_service.py`](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.4.0/examples/webhook_api_service.py).
+`chatflow-agent` no incluye un canal de webhook genérico: el endpoint lo escribes tú, ya sea como subclase de `BaseChannel` (como se muestra a continuación) o invocando `runner.run_async()` desde una ruta existente. Instala el framework web directamente, por ejemplo `pip install chatflow-agent==0.5.0 fastapi uvicorn`. El repositorio del SDK incluye una aplicación de referencia en [`examples/webhook_api_service.py`](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.0/examples/webhook_api_service.py), construida sobre Starlette (`pip install chatflow-agent==0.5.0 starlette uvicorn`); su propio docstring la describe como una demo local que no está lista para producción.
+
+<Callout type="warn" title="El extra webhook está obsoleto">
+<VersionBadge version="0.5.0" status="deprecated">Obsoleto en 0.5.0</VersionBadge> El extra opcional `webhook` instala los mismos paquetes que `whatsapp` (`fastapi>=0.110.0`, `uvicorn>=0.29.0`) y no tiene ningún componente integrado propio. Sigue disponible en `0.5.x` y su eliminación está prevista para `0.6.0`. Instala `fastapi` y `uvicorn` directamente en su lugar.
+</Callout>
 
 ## Arquitectura de BaseChannel
 
@@ -58,8 +62,8 @@ class MyChannel(BaseChannel):
 ```
 
 * `attach(runner: Runner) -> BaseChannel`: Vincula una instancia de Runner multi-agente al canal.
-* `dispatch_async(session_id: str, message: str, metadata: dict | None = None) -> AgentResponse`: Reenvía el mensaje al runner vinculado de forma asíncrona (`runner.run_async`). En v0.4.0, los turnos de una misma sesión se serializan tanto para `SessionStore` como para `SQLiteSessionStore` (por almacén y bucle de eventos).
-* `dispatch(session_id: str, message: str, metadata: dict | None = None) -> AgentResponse`: Homólogo síncrono para entornos de ejecución bloqueantes.
+* `dispatch_async(session_id: str, message: str, metadata: dict | None = None, *, turn_timeout: float | None = None) -> AgentResponse`: Reenvía el mensaje al runner vinculado de forma asíncrona (`runner.run_async`), pasándole `turn_timeout`. Los turnos de una misma sesión se serializan tanto para `SessionStore` como para `SQLiteSessionStore` (por almacén y bucle de eventos).
+* `dispatch(session_id: str, message: str, metadata: dict | None = None, *, turn_timeout: float | None = None) -> AgentResponse`: Homólogo síncrono (`runner.run`). <VersionBadge version="0.5.0" status="beta" /> Desde `0.5.0` acepta el mismo `turn_timeout` keyword-only que `dispatch_async()` y lo reenvía a `Runner.run()` solo cuando está definido; con `None`, el valor predeterminado, la llamada a `Runner.run()` no cambia.
 
 `split_message(text: str, max_len: int = 4096) -> list[str]` no es un método de `BaseChannel`, sino una función auxiliar a nivel de módulo para fragmentar respuestas salientes extensas: `from chatflow_agent.channels import split_message`.
 

@@ -1,407 +1,157 @@
 ---
-title: Migración de 0.3.4 a 0.4.0
-description: Guía paso a paso para actualizar chatflow-agent de v0.3.4 a v0.4.0, alineada con los 4 cambios incompatibles oficiales, comportamiento verificado del SDK y verificaciones.
-sourceRevision: "5510264"
-sourceHash: "d02290d2bbe92864e27d956128dfc59b217d8840d657e2074cd56d2f2765d2ba"
+title: Migración de 0.4.x a 0.5.0
+description: Guía paso a paso para actualizar chatflow-agent de 0.4.x a 0.5.0 (Beta) — MaxIterationsError, validación de los límites de Runner, metadatos finitos en SQLite, deduplicación en almacenes personalizados y el extra webhook obsoleto.
+sourceRevision: "2ea0f4b"
+sourceHash: "4d9433b4df71c4e2c693a6beddfa80804fb31035b18a04675f4dfef0b7da8fde"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
 import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
-import { Step, Steps } from 'fumadocs-ui/components/steps';
 import { VersionBadge } from '@/components/docs/VersionBadge';
 
 <div className="mb-4 flex flex-wrap items-center gap-2">
-  <VersionBadge version="0.4.0" status="stable" />
-  <span className="text-xs text-slate-500 dark:text-slate-400">Ruta de actualización: v0.3.4 → v0.4.0</span>
+  <VersionBadge version="0.5.0" status="beta" />
+  <span className="text-xs text-slate-500 dark:text-slate-400">Ruta de actualización: v0.4.x → v0.5.0</span>
 </div>
 
-Esta guía cubre todo lo necesario para actualizar una aplicación existente de **`chatflow-agent` `0.3.4`** a **`0.4.0`**. La mayoría de las aplicaciones que usan `Agent`, `Runner`, `@tool` y `SQLiteSessionStore` requieren cambios mínimos o nulos, obteniendo automáticamente validación de argumentos en tiempo de ejecución, reversión transaccional completa y transporte REST directo de Gemini con `httpx`.
+Esta guía cubre qué revisar al actualizar una aplicación de **`chatflow-agent` `0.4.x`** (`0.4.0` o `0.4.1`) a **`0.5.0`**. Sigue la [guía de migración a 0.5](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.0/docs/MIGRATION_0.5.md) oficial del SDK. Muchas aplicaciones no necesitan ningún cambio de código, pero sí hay que actualizar el código que depende del antiguo texto de respaldo del límite de iteraciones de herramientas, que guarda números no finitos en los metadatos de SQLite o que usa un almacén de sesión personalizado con `WhatsAppChannel`.
 
-Las bases de datos **`SQLiteSessionStore` creadas por `v0.3.4` son 100% compatibles con `v0.4.0`**: ambas versiones comparten **exactamente el mismo esquema SQLite** (`PRAGMA user_version = 1` y tablas idénticas `chatflow_sessions`, `chatflow_messages` y `chatflow_processed_messages`), por lo que no se requiere ninguna migración de esquema.
+Las bases de datos `SQLiteSessionStore` creadas con `0.4.x` siguen funcionando: `0.5.0` usa el mismo esquema (`PRAGMA user_version = 1`), así que no hace falta migrar la base de datos.
 
-## 1. Prerrequisitos y Comando de Actualización
+## 1. Requisitos Previos y Comando de Actualización
 
-* **Python:** `>= 3.10` (`3.10`, `3.11`, `3.12` o `3.13`)
-* **Dependencias Core:** `pydantic>=2.6.0` y `httpx>=0.27.0,<1.0` (`google-genai` ya no es necesaria).
+* **Python:** `>= 3.10`
+* **Dependencias principales:** sin cambios, `pydantic>=2.6.0` y `httpx>=0.27.0,<1.0`.
 
 <Tabs items={['pip', 'uv', 'Con Extras']}>
   <Tab value="pip">
 ```bash
-pip install --upgrade "chatflow-agent==0.4.1"
+pip install --upgrade "chatflow-agent==0.5.0"
 ```
   </Tab>
   <Tab value="uv">
 ```bash
-uv add "chatflow-agent==0.4.1"
+uv add "chatflow-agent==0.5.0"
 ```
   </Tab>
   <Tab value="Con Extras">
 ```bash
-pip install --upgrade "chatflow-agent[all]==0.4.1"
+pip install --upgrade "chatflow-agent[all]==0.5.0"
 ```
   </Tab>
 </Tabs>
 
----
+## 2. Cambios que Pueden Requerir Actualizar el Código
 
-## 2. Resumen de los 4 Cambios Incompatibles Oficiales (`0.3.4` → `0.4.0`)
+| # | Cambio | A quién afecta |
+| :--- | :--- | :--- |
+| **1** | Agotar las iteraciones de herramientas lanza `MaxIterationsError` | Código que compara `AgentResponse.content` con el antiguo texto de respaldo o que espera una respuesta al alcanzar el límite |
+| **2** | Los límites de `Runner` se validan | Código que pasa booleanos, floats, strings o valores fuera de rango como `max_tool_iterations` o `max_handoffs_per_turn` |
+| **3** | Los metadatos de SQLite rechazan números no finitos | Código que escribe `NaN`, `Infinity` o `-Infinity` en los metadatos de `SQLiteSessionStore` |
+| **4** | Los almacenes personalizados deben implementar la deduplicación para `WhatsAppChannel` | Subclases personalizadas de `BaseSessionStore` usadas con `WhatsAppChannel` o que llaman a los métodos de deduplicación heredados |
+| **5** | Extra `webhook` obsoleto | Comandos de instalación que usan `chatflow-agent[webhook]` |
 
-`chatflow-agent` `0.4.0` introduce **4 cambios incompatibles oficiales**:
+## 3. Cambios en Detalle y Ejemplos de Antes / Después
 
-| # | Área | Comportamiento en `0.3.4` | Comportamiento en `0.4.0` | Acción Requerida |
-| :--- | :--- | :--- | :--- | :--- |
-| **1** | **Transporte `GeminiEngine` y Vertex AI / ADC** | Dependía de `google-genai`, que admitía implícitamente Vertex AI / Application Default Credentials (ADC) sin clave API | Usa `httpx.AsyncClient` directamente contra Gemini Developer REST API (`generativelanguage.googleapis.com`); la falta de clave API lanza **`ProviderError`** en el primer turno | Configura `GEMINI_API_KEY` o `GOOGLE_API_KEY`, usa Vertex AI mediante `OpenAIEngine` (endpoint compatible con OpenAI) o implementa un `BaseEngine` propio. |
-| **2** | **Atributo `GeminiEngine.client`** | Exponía `engine.client` (`google.genai.Client`) | `engine.client` fue eliminado; acepta `http_client: httpx.AsyncClient \| None = None` | Reemplaza mocks/hooks sobre `engine.client` por `http_client=httpx.AsyncClient(transport=httpx.MockTransport(...))` o un stub de `BaseEngine`. |
-| **3** | **Nombres duplicados de `Agent` en `Runner`** | Instancias distintas de `Agent` con el mismo `.name` en ramas distintas del árbol del `Runner` conservaban silenciosamente la primera instancia registrada | `Runner` lanza **`ValueError`** si dos instancias distintas de `Agent` comparten el mismo `.name` en el árbol | Asigna nombres únicos a cada instancia distinta de `Agent` (reutilizar la *misma* instancia en grafos cíclicos o en diamante sigue siendo válido). |
-| **4** | **`dedup_ttl_hours` y parámetros keyword-only en `WhatsAppChannel`** | Aceptaba `dedup_ttl_hours` sin efecto; `max_body_size` y `enable_docs` permitían paso posicional (`queue_timeout_seconds` no existía en `0.3.4`) | `dedup_ttl_hours` eliminado (`TypeError` si se pasa); `max_body_size`, `enable_docs` y el nuevo `queue_timeout_seconds` son *keyword-only* | Mueve `dedup_ttl_hours` a `SessionStore` o `SQLiteSessionStore` y pasa `max_body_size`, `enable_docs` y `queue_timeout_seconds` por nombre. |
+### Cambio 1: Agotar las Iteraciones de Herramientas Lanza `MaxIterationsError`
 
----
+En `0.4.x`, alcanzar `max_tool_iterations` guardaba un texto de respaldo interno como respuesta del modelo y lo devolvía en `AgentResponse.content`. En `0.5.0`, este caso lanza `MaxIterationsError` después de restaurar el historial, el agente activo y los metadatos que la sesión tenía antes del turno. Los efectos secundarios de las herramientas que ya se ejecutaron se mantienen.
 
-## 3. Detalle de Cambios Incompatibles y Ejemplos Antes / Después
-
-### Cambio Incompatible 1: `GeminiEngine` usa la API REST con `httpx` (sin `google-genai` ni Vertex AI / ADC implícito)
-
-`GeminiEngine` ahora llama directamente a la API REST de Gemini Developer (`https://generativelanguage.googleapis.com/v1beta`) sobre `httpx.AsyncClient`. El paquete `google-genai` dejó de ser dependencia de `chatflow-agent`.
-
-Al eliminarse `google-genai`, **la autenticación implícita con Google Cloud Vertex AI / Application Default Credentials (ADC) sin clave API ya no está soportada en `GeminiEngine`**. Construir `GeminiEngine()` sin clave sigue funcionando, pero el primer turno lanza **`ProviderError`** salvo que se proporcione `api_key`, `GEMINI_API_KEY` o `GOOGLE_API_KEY`.
-
-**Antes (`0.3.4` — ADC / Vertex AI implícito vía `google-genai`):**
 ```python
-import os
-from chatflow_agent import Agent, GeminiEngine
-
-# En 0.3.4, google-genai podía autenticar con GOOGLE_GENAI_USE_VERTEXAI=true
-# y Application Default Credentials sin GEMINI_API_KEY.
-os.environ["GOOGLE_GENAI_USE_VERTEXAI"] = "true"
-engine = GeminiEngine()
-agent = Agent(name="GeminiBot", instructions="Be concise.", engine=engine)
+# [no-exec: 0.4.x pattern shown for comparison]
+# Antes (0.4.x): el límite devolvía un texto de respaldo
+response = await runner.run_async(session_id, text)
+if response.content.startswith("Execution iteration limit reached"):
+    reply = "I could not finish that request. Please try again."
+else:
+    reply = response.content
 ```
 
-**Después (`0.4.0` — Clave API de Gemini, endpoint OpenAI-compatible de Vertex AI o `BaseEngine` propio):**
 ```python
-# [min-version: 0.4.0]
-# [executable]
-import asyncio
-from chatflow_agent import Agent, GeminiEngine, OpenAIEngine, Runner
+# [min-version: 0.5.0]
+# [no-exec: illustrative handler inside an async request handler]
+# Después (0.5.0): captura la excepción
+from chatflow_agent import MaxIterationsError
 
-async def main() -> None:
-    # Opción A: Gemini Developer API con GEMINI_API_KEY / GOOGLE_API_KEY
-    gemini_engine = GeminiEngine(
-        api_key="AIza-mock-key",
-        timeout_seconds=60.0,
-        max_retries=3,
-        base_delay=1.0,
-        max_delay=10.0,
-    )
-    agent = Agent(name="GeminiBot", instructions="Be concise.", engine=gemini_engine)
-    async with Runner(starting_agent=agent) as runner:
-        assert runner.starting_agent.name == "GeminiBot"
-
-    # Opción B: Vertex AI mediante su endpoint compatible con OpenAI
-    vertex_engine = OpenAIEngine(
-        api_key="vertex-oauth-token",
-        base_url="https://us-central1-aiplatform.googleapis.com/v1beta1/projects/MY_PROJECT/locations/us-central1/endpoints/openapi",
-    )
-    assert vertex_engine is not None
-
-asyncio.run(main())
+try:
+    reply = (await runner.run_async(session_id, text)).content
+except MaxIterationsError:
+    reply = "I could not finish that request. Please try again."
 ```
 
-<Callout type="tip" title="Desinstalar google-genai si no lo necesitas">
-Si ningún otro paquete de tu entorno importa `google-genai`, puedes desinstalarlo (`pip uninstall google-genai`). Si necesitas funciones nativas del SDK de Vertex AI, crea una subclase de `BaseEngine` implementando `generate_turn_async()`.
+`agent_name`, `max_tool_iterations` y `tool_calls_executed` identifican el agente, el límite y las herramientas que se ejecutaron. `TelegramChannel` y `WhatsAppChannel` manejan el error con su `fallback_message` configurado, y `CLIChannel` muestra el error y sigue leyendo la entrada, así que las aplicaciones que solo usan los canales integrados no necesitan cambios. Consulta [Manejo de Errores](/docs/v0.5/production/error-handling#límite-de-iteraciones-de-herramientas-maxiterationserror).
+
+### Cambio 2: Los Límites de `Runner` se Validan
+
+Usa un entero de al menos `1` para `max_tool_iterations` y un entero de al menos `0` para `max_handoffs_per_turn`. Los booleanos y los valores no enteros lanzan `ConfigurationError` al construir `Runner`. Un límite de handoffs de `0` desactiva los handoffs. Los valores leídos de variables de entorno deben convertirse con `int(...)`.
+
+### Cambio 3: Números No Finitos en los Metadatos de Sesión de SQLite
+
+En `0.4.x`, `SQLiteSessionStore` guardaba `float("nan")`, `float("inf")` y `float("-inf")` en los metadatos como `NaN`, `Infinity` y `-Infinity`, que no son JSON válido. En `0.5.0`, escribirlos lanza `JsonCodecError`, ya sea en el nivel superior o anidados en listas y diccionarios:
+
+* `store.get_or_create(..., metadata=...)` lanza la excepción antes de crear la sesión.
+* `session.update_metadata(...)` y `session.set_active_agent(agent, context_updates)` llamados fuera de un turno lanzan la excepción y dejan sin cambios la memoria y la base de datos.
+* Durante un turno del `Runner`, el argumento `metadata` de `run_async()` / `run()`, los `context_updates` de un handoff y los cambios directos en `session.metadata` se comprueban al confirmar el turno. El turno lanza `JsonCodecError` y se revierte.
+
+Las filas escritas por versiones anteriores se siguen cargando, y un valor no finito ya guardado se conserva mientras ninguna escritura reemplace su clave de nivel superior. El `SessionStore` en memoria no cambia. En su lugar, guarda un número finito, `None` o un string:
+
+```python
+# [min-version: 0.5.0]
+# [no-exec: illustrative call inside an async request handler]
+import math
+
+score = compute_score()
+await runner.run_async(
+    session_id,
+    text,
+    metadata={"score": score if math.isfinite(score) else None},
+)
+```
+
+Consulta [Números Finitos en los Metadatos de SQLite](/docs/v0.5/guides/sessions-state#números-finitos-en-los-metadatos-de-sqlite).
+
+### Cambio 4: Deduplicación de Mensajes en Almacenes de Sesión Personalizados
+
+En `0.4.x`, un almacén personalizado construido sobre `BaseSessionStore` heredaba `is_message_processed()`, que siempre devolvía `False`, y `record_processed_message()`, que siempre devolvía `True`, por lo que `WhatsAppChannel` nunca omitía una entrega duplicada de Meta. En `0.5.0`, ambos métodos heredados lanzan `MessageDedupNotSupportedError` sin guardar el ID, y `supports_message_dedup` es `False`.
+
+* `SessionStore`, `SQLiteSessionStore` y las subclases que heredan sus implementaciones no necesitan cambios.
+* Un almacén personalizado que nunca llama a estos métodos, por ejemplo uno usado solo con `CLIChannel` o `TelegramChannel`, no necesita cambios.
+* Un almacén personalizado usado con `WhatsAppChannel` debe implementar la deduplicación. De lo contrario, el webhook devuelve HTTP 500 con el `detail` `Message deduplication is not available`, no encola el mensaje y no registra el ID.
+
+Para implementarla, sobrescribe ambos métodos y define `supports_message_dedup = True`. `record_processed_message()` debe comprobar y registrar el ID de forma atómica y devolver `True` solo para un ID nuevo. Consulta [Almacenes Personalizados y Deduplicación](/docs/v0.5/guides/sessions-state#almacenes-personalizados-y-deduplicación) para ver un ejemplo completo.
+
+### Cambio 5: Extra `webhook` Obsoleto
+
+El extra `webhook` queda obsoleto en `0.5.0` y su eliminación está prevista para `0.6.0`. Durante toda la línea `0.5.x`, `pip install "chatflow-agent[webhook]"` sigue instalando `fastapi` y `uvicorn`, y `chatflow-agent[all]` (ahora definido como `[telegram,whatsapp]`) instala el mismo conjunto de paquetes. Solo afecta al empaquetado; `WhatsAppChannel` no cambia. Actualiza tu comando de instalación antes de pasar a `0.6.0`:
+
+* Para `WhatsAppChannel`: `pip install "chatflow-agent[whatsapp]==0.5.0"`
+* Para un servicio FastAPI propio: `pip install chatflow-agent==0.5.0 fastapi uvicorn`
+* Para `examples/webhook_api_service.py` del SDK: `pip install chatflow-agent==0.5.0 starlette uvicorn`
+
+## 4. Cambios que No Requieren Actualizar el Código
+
+* **Registros de turno:** `chatflow_agent.runner` ahora registra cada turno bajo un `turn_id`, y el `trace_id` de los errores de herramientas es ese `turn_id`. Si analizas estos registros, ten en cuenta que los registros de errores de herramientas ya no incluyen el texto de la excepción ni un stack trace. Consulta [Observabilidad](/docs/v0.5/production/observability#registros-de-turno-con-turn_id).
+* **Uso de tokens:** `EngineTurnResult` acepta un `usage` solo por palabra clave. Los motores personalizados que no lo pasan siguen funcionando.
+* **`CLIChannel` y `BaseChannel.dispatch()`:** el nuevo `turn_timeout` solo por palabra clave vale `None` por defecto, lo que mantiene el comportamiento anterior.
+
+## 5. Lista de Verificación para Actualizar
+
+<Callout type="info" title="Antes de desplegar 0.5.0">
+1. Busca `Execution iteration limit reached` en tu código y reemplaza esas comprobaciones por `except MaxIterationsError`.
+2. Revisa cada llamada a `Runner(...)`: `max_tool_iterations` y `max_handoffs_per_turn` deben ser enteros simples dentro del rango.
+3. Asegúrate de que nada escriba `NaN` ni `Infinity` en los metadatos de `SQLiteSessionStore`.
+4. Si usas un almacén de sesión personalizado con `WhatsAppChannel`, implementa la deduplicación y define `supports_message_dedup = True`.
+5. Reemplaza `chatflow-agent[webhook]` en los archivos de requisitos y en los Dockerfiles.
+6. Ejecuta tu suite de pruebas; [ScriptedEngine](/docs/v0.5/guides/testing) puede cubrir los caminos del límite de herramientas y de fallo sin llamar a ningún proveedor.
 </Callout>
-
----
-
-### Cambio Incompatible 2: Eliminación del atributo `GeminiEngine.client`
-
-En `0.3.4`, `GeminiEngine` exponía `engine.client` (`google.genai.Client`). En `0.4.0` ese atributo ya no existe. En su lugar, inyecta un `http_client: httpx.AsyncClient | None = None` (por ejemplo con `httpx.MockTransport`) o utiliza una subclase stub de `BaseEngine` en pruebas.
-
-**Antes (`0.3.4`):**
-```python
-from chatflow_agent import GeminiEngine
-
-engine = GeminiEngine(api_key="AIza-test")
-# Acceder o parchear engine.client funcionaba en 0.3.4,
-# pero lanza AttributeError en 0.4.0.
-# engine.client.aio.models.generate_content = fake_generate
-```
-
-**Después (`0.4.0` — Inyecta `httpx.AsyncClient` con `MockTransport` o crea un `BaseEngine`):**
-```python
-# [min-version: 0.4.0]
-# [executable]
-import httpx
-from chatflow_agent import GeminiEngine
-
-def mock_handler(request: httpx.Request) -> httpx.Response:
-    return httpx.Response(
-        200,
-        json={
-            "candidates": [
-                {"content": {"role": "model", "parts": [{"text": "Hello from mock"}]}}
-            ]
-        },
-    )
-
-mock_client = httpx.AsyncClient(transport=httpx.MockTransport(mock_handler))
-engine = GeminiEngine(api_key="AIza-test", http_client=mock_client)
-assert not hasattr(engine, "client")
-```
-
----
-
-### Cambio Incompatible 3: `Runner` Rechaza Nombres de `Agent` Duplicados
-
-Cuando dos instancias **distintas** de `Agent` alcanzables desde ramas diferentes de un grafo de `Runner` (por ejemplo `P1 -> Support` y `P2 -> Support`) comparten el mismo `.name`:
-
-* En **`0.3.4`**, `Runner` conservaba silenciosamente la **primera** instancia registrada (`Support` de `P1`) e ignoraba la segunda.
-* En **`0.4.0`**, `Runner` lanza **`ValueError`** en la inicialización (`Duplicate agent name 'Support': distinct Agent instances cannot share a name in one Runner tree.`).
-
-Ten en cuenta que agregar dos handoffs con el mismo `.name` bajo el **mismo padre** `Agent` (tanto en `Agent(handoffs=[...])` como mediante `agent.add_handoff(...)`) **reemplaza** el handoff anterior en ese padre en lugar de conservar ambos, por lo que `Runner` solo ve una instancia. Reutilizar la **misma** instancia de `Agent` en grafos cíclicos o en diamante sigue estando totalmente soportado.
-
-**Antes (`0.3.4` conservaba el primer `Support`; `0.4.0` lanza `ValueError`):**
-```python
-# [min-version: 0.4.0]
-# [executable]
-from chatflow_agent import Agent, Runner
-
-support_billing = Agent(name="Support", instructions="Handle billing.")
-support_tech = Agent(name="Support", instructions="Handle technical issues.")
-p1 = Agent(name="BillingTriage", instructions="Route billing.", handoffs=[support_billing])
-p2 = Agent(name="TechTriage", instructions="Route tech.", handoffs=[support_tech])
-root = Agent(name="Root", instructions="Route.", handoffs=[p1, p2])
-
-try:
-    Runner(starting_agent=root)
-    raise AssertionError("Expected ValueError for duplicate distinct Agent names")
-except ValueError as exc:
-    assert "Duplicate agent name 'Support'" in str(exc)
-```
-
-**Después (`0.4.0` — Nombres únicos para cada instancia distinta de `Agent`):**
-```python
-# [min-version: 0.4.0]
-# [executable]
-from chatflow_agent import Agent, Runner
-
-billing = Agent(name="BillingSupport", instructions="Handle billing.")
-technical = Agent(name="TechSupport", instructions="Handle technical issues.")
-p1 = Agent(name="BillingTriage", instructions="Route billing.", handoffs=[billing])
-p2 = Agent(name="TechTriage", instructions="Route tech.", handoffs=[technical])
-root = Agent(name="Root", instructions="Route.", handoffs=[p1, p2])
-
-# Reutilizar exactamente la misma instancia en un ciclo sigue siendo válido:
-billing.add_handoff(root)
-
-runner = Runner(starting_agent=root)
-assert runner.starting_agent is root
-```
-
----
-
-### Cambio Incompatible 4: Eliminación de `dedup_ttl_hours` y Parámetros Keyword-Only en `WhatsAppChannel`
-
-En `0.3.4`, `WhatsAppChannel` aceptaba `dedup_ttl_hours` en su constructor sin utilizarlo (la deduplicación siempre dependió del `SessionStore` o `SQLiteSessionStore` conectado al `Runner`), mientras que `max_body_size` y `enable_docs` podían pasarse posicionalmente. `queue_timeout_seconds` no existía en `0.3.4`.
-
-En `0.4.0`:
-* `dedup_ttl_hours` fue eliminado de `WhatsAppChannel.__init__` (pasarlo lanza `TypeError`).
-* `max_body_size`, `enable_docs` y el nuevo `queue_timeout_seconds` (por defecto `120.0`) son parámetros **keyword-only**.
-* `llm_timeout_seconds` cambió su valor por defecto de `30.0` a `120.0` segundos y ahora acepta `float | None` (`None` desactiva el timeout por turno).
-
-**Antes (`0.3.4`):**
-```python
-from chatflow_agent import Agent, Runner, SQLiteSessionStore
-from chatflow_agent.channels import WhatsAppChannel
-
-store = SQLiteSessionStore(db_path="sessions.db")
-runner = Runner(starting_agent=Agent(name="Bot", instructions="Help."), session_store=store)
-
-# Pasar dedup_ttl_hours en WhatsAppChannel no tenía efecto en 0.3.4
-# y lanza TypeError en 0.4.0:
-# channel = WhatsAppChannel(
-#     verify_token="verify-token",
-#     access_token="access-token",
-#     phone_number_id="1234567890",
-#     app_secret="app-secret",
-#     dedup_ttl_hours=48,
-# )
-```
-
-**Después (`0.4.0`):**
-```python
-# [min-version: 0.4.0]
-# [no-exec: requires whatsapp optional extra]
-from chatflow_agent import Agent, Runner, SQLiteSessionStore
-from chatflow_agent.channels import WhatsAppChannel
-
-store = SQLiteSessionStore(
-    db_path=":memory:",
-    dedup_ttl_hours=48,
-)
-runner = Runner(
-    starting_agent=Agent(name="Bot", instructions="Help."),
-    session_store=store,
-)
-
-channel = WhatsAppChannel(
-    verify_token="verify-token",
-    access_token="access-token",
-    phone_number_id="1234567890",
-    app_secret="app-secret",
-    llm_timeout_seconds=120.0,  # Default cambiado de 30.0 a 120.0 (o None)
-    max_body_size=1_048_576,  # Keyword-only en 0.4.0
-    enable_docs=False,  # Keyword-only en 0.4.0
-    queue_timeout_seconds=120.0,  # Nuevo parámetro keyword-only en 0.4.0
-)
-channel.attach(runner)
-```
-
----
-
-## 4. Cambios Compatibles de Comportamiento y Validación en Tiempo de Ejecución
-
-Las siguientes mejoras de `0.4.0` son **compatibles hacia atrás para uso válido**, pero aplican controles de seguridad más estrictos:
-
-### Validación de Argumentos de Herramientas en Tiempo de Ejecución (`validate_args=True` por defecto)
-
-En `0.4.0`, cada herramienta valida y coacciona los argumentos del modelo según sus anotaciones de tipo con Pydantic antes de ejecutar la función. Los argumentos inválidos lanzan **`ToolArgumentValidationError`** (subclase de `ToolExecutionError`), que `Runner` captura y devuelve al LLM como error estructurado para autocorrección.
-
-```python
-# [min-version: 0.4.0]
-# [executable]
-from typing import Any
-from chatflow_agent import tool
-
-@tool
-def typed_lookup(payload: int | str) -> str:
-    """Lookup by integer ID or string code."""
-    return str(payload)
-
-@tool(validate_args=False)
-def legacy_lookup(payload: Any) -> str:
-    """Desactiva la validación Pydantic en tiempo de ejecución cuando sea necesario."""
-    return str(payload)
-
-assert typed_lookup.execute(payload=42) == "42"
-assert legacy_lookup.execute(payload={"raw": True}) == "{'raw': True}"
-```
-
-### `ToolSchemaError` en Uniones No Mapeables (Fallback Conservado para Tipos No-Unión)
-
-`chatflow-agent` mapea tipos primitivos y colecciones soportadas (`str`, `int`, `float`, `bool`, `list[T]`, `Sequence[T]`, `set[T]`, `frozenset[T]`, `tuple[T, ...]`, `tuple`, `dict`, `Optional[T]` / `T | None`, uniones de tipos soportados y `Annotated[T, ...]`) a JSON Schema:
-
-* **Anotaciones no-unión no soportadas** (como clases personalizadas, `BaseModel`, `TypedDict`, `dataclass`, `Enum` o `Literal`) **no lanzan `ToolSchemaError`**: conservan el fallback compatible `STRING` / `string` en el esquema y validación `Any` en tiempo de ejecución (no se realiza introspección profunda de esquemas de Pydantic o dataclasses).
-* **Anotaciones de unión que contienen un miembro sin mapeo** (como `CustomClass | None`, `BaseModel | None` o `int | datetime`) **lanzan `ToolSchemaError` inmediatamente al crear la herramienta**.
-
-```python
-# [min-version: 0.4.0]
-# [executable]
-from datetime import datetime
-from chatflow_agent import ToolSchemaError, tool
-
-@tool
-def schedule_reminder(when_iso: str | None = None) -> str:
-    """Schedule a reminder using an ISO-8601 timestamp string."""
-    return when_iso or "immediate"
-
-assert "when_iso" in schedule_reminder.to_openai_parameters()["properties"]
-
-try:
-    @tool
-    def bad_reminder(when: datetime | None = None) -> str:
-        """Unmappable union member."""
-        return str(when)
-    raise AssertionError("Expected ToolSchemaError")
-except ToolSchemaError:
-    pass
-```
-
-### Validaciones Adicionales y Cambios de Comportamiento
-* **Resolución de Proveedores y Endpoints Compatibles con OpenAI (`ConfigurationError`):** `ConfigurationError` hereda de `ChatFlowError` y `ValueError`, manteniendo compatibilidad con bloques `except ValueError:`. `Agent(provider=...)` valida estrictamente contra la lista integrada de proveedores (`anthropic`, `claude`, `deepseek`, `gemini`, `gemma`, `google`, `grok`, `groq`, `ollama`, `openai`, `xai`) incluso cuando se pasa `base_url`: pasar un nombre no listado como `Agent(provider="mistral", base_url=..., api_key=...)` lanza `ConfigurationError`. Para usar un proveedor compatible con OpenAI personalizado, instancia `OpenAIEngine(provider="mistral", base_url=..., api_key=...)` explícitamente y pásalo mediante `Agent(..., engine=engine)` (o omite `provider` y pasa `base_url` + `api_key` directamente a `Agent`).
-
-```python
-# [min-version: 0.4.0]
-# [executable]
-from chatflow_agent import Agent, ConfigurationError, OpenAIEngine
-from chatflow_agent.core.engines import resolve_engine
-
-try:
-    Agent(
-        name="MistralViaProvider",
-        instructions="Be concise.",
-        provider="mistral",
-        base_url="https://api.mistral.ai/v1",
-        api_key="test-key",
-    )
-    raise AssertionError("Expected ConfigurationError")
-except ConfigurationError:
-    pass
-
-mistral_engine = OpenAIEngine(
-    provider="mistral",
-    base_url="https://api.mistral.ai/v1",
-    api_key="test-key",
-)
-good_agent = Agent(
-    name="MistralAgent",
-    instructions="Be concise.",
-    model="mistral-large-latest",
-    engine=mistral_engine,
-)
-assert resolve_engine(good_agent) is mistral_engine
-```
-* **Serialización de `metadata` (`JsonCodecError`):** `datetime`, `date` y `time` se serializan automáticamente como ISO-8601; valores no serializables en `metadata` de sesión (o estructuras circulares pasadas al códec JSON estricto) lanzan `JsonCodecError`. Los valores de retorno de herramientas siguen convirtiéndose a texto durante la serialización al cable.
-* **Validaciones de Constructores Verificadas:** `Agent(name=...)` rechaza nombres vacíos o en blanco (`ValueError`); `SessionContext(max_turns=...)` y `SQLiteSessionStore(default_max_turns=...)` rechazan booleanos (`True`/`False`) y `<= 0` (`ValueError`); `Runner.run_async(..., turn_timeout=...)` rechaza booleanos y valores no positivos o no finitos (`ValueError`); `WhatsAppChannel`, `TelegramChannel` y `AnthropicEngine` validan límites de configuración con `ConfigurationError`.
-* **Reenvío de Historial `Role.SYSTEM`:** En `0.3.4`, los mensajes `Role.SYSTEM` en `session.history` se preservaban al recortar la ventana pero no se reenviaban a los proveedores; en `0.4.0`, los motores los reenvían junto con las instrucciones del agente.
-* **Manejo de `RetryAfter` en Telegram (`max_retry_after_seconds=60.0`):** Reintenta hasta 3 veces cuando `retry_after <= max_retry_after_seconds`, y registra un error abortando el envío inmediatamente sin esperar cuando `retry_after > max_retry_after_seconds`.
-* **Respuestas Malformadas del Proveedor:** Se envuelven en `ProviderError` saneados sin exponer cadenas `__cause__` crudas de `httpx` o `JSONDecodeError`.
-
----
-
-## 5. Mejoras Recomendadas Posteriores a la Actualización
-
-<Steps>
-  <Step>
-    ### Usa `async with runner:` en Ejecuciones Asíncronas
-
-```python
-# [min-version: 0.4.0]
-from chatflow_agent import Agent, Runner
-
-async def run_once() -> None:
-    runner = Runner(starting_agent=Agent(name="Assistant", instructions="Be concise."))
-    async with runner:
-        response = await runner.run_async("sess-1", "Hello!", turn_timeout=30.0)
-        print(response.content)
-```
-  </Step>
-
-  <Step>
-    ### Sustituye `store.clear_history()` Directo en Endpoints Activos por `Runner.reset_session_async()`
-
-    Si tu API o bot expone una acción para reiniciar la conversación mientras puede haber turnos activos, utiliza `cleared = await runner.reset_session_async(session_id)`. `Runner.reset_session_async(session_id) -> bool` adquiere el bloqueo de sesión, espera cualquier trabajo síncrono pendiente, delega el I/O de SQLite en archivo al `ThreadPoolExecutor` dedicado de 4 workers (`_run_blocking`) y devuelve `True` si existía una sesión y fue limpiada, o `False` si no existía sesión para ese `session_id`.
-  </Step>
-
-  <Step>
-    ### Usa `SQLiteSessionStore(db_path=":memory:")` en Pruebas Unitarias
-
-    En `0.4.0`, `SQLiteSessionStore(db_path=":memory:")` conserva una conexión compartida persistente durante toda la vida de la instancia y se cierra limpiamente con `store.close()`.
-  </Step>
-</Steps>
-
----
 
 ## 6. Solución de Errores Comunes al Actualizar
 
-| Error / Excepción | Causa | Solución |
+| Error | Causa | Solución |
 | :--- | :--- | :--- |
-| `ProviderError` en el primer turno de Gemini (sin clave API) | El código dependía de Vertex AI / ADC implícito vía `google-genai` sin clave API | Configura `GEMINI_API_KEY` o `GOOGLE_API_KEY`, usa `OpenAIEngine` contra el endpoint OpenAI-compatible de Vertex AI o implementa un `BaseEngine`. |
-| `AttributeError: 'GeminiEngine' object has no attribute 'client'` | Pruebas o código accedían a `engine.client` | Inyecta `http_client=httpx.AsyncClient(transport=httpx.MockTransport(...))` en `GeminiEngine` o usa un stub de `BaseEngine`. |
-| `ValueError: Duplicate agent name '...'` | Dos instancias distintas de `Agent` alcanzables en ramas diferentes del árbol comparten `.name` | Asigna un `.name` único a cada instancia distinta, o reutiliza la misma instancia en grafos cíclicos o en diamante. |
-| `TypeError: WhatsAppChannel.__init__() got an unexpected keyword argument 'dedup_ttl_hours'` | Se pasó `dedup_ttl_hours` a `WhatsAppChannel(...)` | Pasa `dedup_ttl_hours=...` a `SQLiteSessionStore(...)` o `SessionStore(...)`. |
-| `ToolSchemaError` en parámetro de unión | Una herramienta usa una unión con un miembro sin mapeo (ej. `CustomClass \| None` o `int \| datetime`) | Sustituye el miembro de la unión por primitivos o colecciones soportadas (`str`, `int`, `float`, `bool`, `list`, `tuple`, `set`, `frozenset`, `dict`) o usa un `str` ISO-8601. |
-| `ToolArgumentValidationError` al invocar herramienta | Argumentos no válidos para las anotaciones de tipo | Amplía la anotación (ej. `int \| str`) o usa `@tool(validate_args=False)`. |
-| `ConfigurationError` en proveedor o canal | `Agent(provider=...)` recibió un proveedor no listado (incluso con `base_url`), una `base_url` remota omitió `api_key` o un canal recibió límites inválidos | Usa un proveedor integrado (`anthropic`, `claude`, `deepseek`, `gemini`, `gemma`, `google`, `grok`, `groq`, `ollama`, `openai`, `xai`), o para endpoints compatibles con OpenAI personalizados pasa `engine=OpenAIEngine(provider="...", base_url="...", api_key="...")` a `Agent`. |
-| `ReentrantTurnError` durante un turno activo | Código iniciado por un turno activo llamó a `runner.run()`, `runner.run_async()` o `runner.reset_session*()` para el mismo `session_id` | Usa `runner.spawn_turn(session_id, user_message)` para encolar un turno independiente. |
-| `JsonCodecError` al persistir sesión | `metadata` contiene un objeto no serializable a JSON | Convierte los valores a tipos JSON (`dict`, `list`, `str`, `int`, `float`, `bool`, `None`) o `datetime`/`date`/`time`. |
+| `MaxIterationsError: Tool iteration limit (10) reached by agent '...'` | El modelo siguió solicitando herramientas hasta alcanzar `max_tool_iterations` | Captura `MaxIterationsError` y responde al usuario; sube el límite solo si esperas cadenas de herramientas más largas |
+| `ConfigurationError: max_tool_iterations must be an integer >= 1 (excluding bool).` | Se pasó un booleano, un float, un string o `0` | Pasa un entero de al menos `1` |
+| `ConfigurationError: max_handoffs_per_turn must be an integer >= 0 (excluding bool).` | Se pasó un booleano, un float, un string o un valor negativo | Pasa un entero de al menos `0` |
+| `JsonCodecError: Session metadata is not JSON-serializable and could not be coerced. ...` | Los metadatos de `SQLiteSessionStore` contienen `NaN` o `Infinity` | Guarda un número finito, `None` o un string |
+| `MessageDedupNotSupportedError` | Se llamó a los métodos de deduplicación de un almacén personalizado sin implementarlos | Sobrescribe ambos métodos y define `supports_message_dedup = True` |
+| El webhook de WhatsApp devuelve HTTP 500 con `Message deduplication is not available` | El almacén personalizado asociado no implementa la deduplicación | Implementa la deduplicación en el almacén |

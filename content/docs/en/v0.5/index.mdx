@@ -1,6 +1,6 @@
 ---
-title: Documentation Overview (v0.4 Stable)
-description: Official technical documentation for chatflow-agent v0.4.1 (Latest / Stable) — the lightweight, asynchronous Python framework for multi-agent conversational workflows.
+title: Documentation Overview (v0.5 Beta)
+description: Official technical documentation for chatflow-agent 0.5.0 (Beta) — the lightweight, asynchronous Python framework for multi-agent conversational workflows.
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -9,18 +9,14 @@ import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
 import { VersionBadge } from '@/components/docs/VersionBadge';
 
 <div className="mb-4 flex flex-wrap items-center gap-2">
-  <VersionBadge version="0.4.1" status="stable" />
+  <VersionBadge version="0.5.0" status="beta" />
   <span className="text-xs text-slate-500 dark:text-slate-400">Python &gt;= 3.10 • MIT License • Author: Gustavo Baranda</span>
 </div>
 
-**`chatflow-agent`** is an open-source, lightweight, asynchronous Python framework engineered for orchestrating conversational AI agents, runtime-validated function calling, multi-agent handoffs, and multi-channel messaging pipelines without monolithic framework bloat.
+**`chatflow-agent`** is an open-source, lightweight, asynchronous Python framework engineered for orchestrating conversational AI agents, runtime-validated function calling, multi-agent handoffs, and multi-channel messaging pipelines without a monolithic framework.
 
-<Callout type="info" title="chatflow-agent v0.4.1 — Latest Stable Release">
-You are viewing the authoritative documentation for **`chatflow-agent` `v0.4.1` (`Latest / Stable`)**. Key capabilities of the `0.4` line include default runtime Pydantic tool-argument validation (`validate_args=True` and `ToolArgumentValidationError`), direct `httpx` Gemini REST transport (removing the `google-genai` dependency), full transactional turn rollback (history, active agent, and session metadata across exceptions, cancellations, and timeouts), reentrant-turn deadlock prevention (`ReentrantTurnError` and `Runner.spawn_turn()`), session-safe `Runner.reset_session_async()`, persistent in-memory SQLite (`db_path=":memory:"`), and strict `ConfigurationError` validation. Upgrading from `v0.3.4`? Read [What's New in 0.4.0](/en/docs/v0.5/getting-started/whats-new) and the [Migration Guide (0.3.4 → 0.4.0)](/en/docs/v0.5/getting-started/migration).
-</Callout>
-
-<Callout type="warn" title="chatflow-agent 0.5.0 (Beta) is available">
-`chatflow-agent` `0.5.0` was published on December 21, 2026 as a Beta release with breaking changes, and an unpinned `pip install chatflow-agent` now installs it. This documentation covers `0.4.1`: pin `chatflow-agent==0.4.1` to follow it. See the [changelog](/en/changelog#v0.5.0) and the [0.5 migration guide](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.0/docs/MIGRATION_0.5.md) for what changed.
+<Callout type="warn" title="chatflow-agent 0.5.0 — Beta Release">
+You are viewing the documentation for **`chatflow-agent` `0.5.0`**, published on December 21, 2026 with the Development Status Beta. It adds `MaxIterationsError`, turn logging with `turn_id`, token usage through `TurnUsage`, the `ScriptedEngine` test engine, and a `CLIChannel` turn timeout, and it contains breaking changes from `0.4.x`. Upgrading from `0.4.x`? Read [What's New in 0.5.0](/en/docs/v0.5/getting-started/whats-new) and the [Migration Guide (0.4.x → 0.5.0)](/en/docs/v0.5/getting-started/migration).
 </Callout>
 
 ## System Architecture at a Glance
@@ -62,13 +58,13 @@ You are viewing the authoritative documentation for **`chatflow-agent` `v0.4.1` 
 1. **Zero Hidden Magic:** Every agent transition, tool invocation, and database transaction is explicit and inspectable. Handoffs are synthesized as deterministic tool definitions (`transfer_to_<agent_name>`).
 2. **Async-First Concurrency:** Built natively on Python `asyncio` and `httpx.AsyncClient`. `Runner` uses per-session `asyncio.Lock` instances to prevent race conditions when users send rapid consecutive messages, detects reentrant turns on the same session (`ReentrantTurnError`), and supports `async with runner:` for automatic engine cleanup.
 3. **Runtime Tool Argument Validation:** Tools decorated with `@tool` or `@agent.tool` validate and coerce model-supplied arguments against Python type hints using Pydantic before executing the function (`validate_args=True` by default), raising `ToolArgumentValidationError` on invalid input.
-4. **Transactional State Integrity:** File-backed `SQLiteSessionStore` databases run in `WAL` (Write-Ahead Logging) mode with the same `user_version = 1` schema as `v0.3.4` and an in-memory turn rollback journal. If an unhandled exception, cancellation, or `turn_timeout` aborts a turn mid-flight, history, `active_agent`, and `metadata` roll back to the pre-turn snapshot. Passing `db_path=":memory:"` keeps a single shared connection open so tables and session rows persist for the lifetime of the store instance.
+4. **Transactional State Integrity:** File-backed `SQLiteSessionStore` databases run in `WAL` (Write-Ahead Logging) mode with the same `user_version = 1` schema used since `v0.3.4` and an in-memory turn rollback journal. If an unhandled exception, cancellation, or `turn_timeout` aborts a turn mid-flight, history, `active_agent`, and `metadata` roll back to the pre-turn snapshot. Passing `db_path=":memory:"` keeps a single shared connection open so tables and session rows persist for the lifetime of the store instance.
 5. **Multi-Provider Freedom:** Switch seamlessly between OpenAI (`gpt-4o`), Google Gemini (`gemini-2.5-flash`), Anthropic Claude (`claude-3-5-sonnet-latest`), DeepSeek, Groq, xAI Grok, and local Ollama models—or mix different providers within the same multi-agent swarm.
 
 ## Quick Installation
 
-<Tabs items={['pip (Stable)', 'uv', 'With Channel Extras']}>
-  <Tab value="pip (Stable)">
+<Tabs items={['pip', 'uv', 'With Channel Extras']}>
+  <Tab value="pip">
 ```bash
 pip install chatflow-agent==0.5.0
 ```
@@ -80,7 +76,7 @@ uv add chatflow-agent==0.5.0
   </Tab>
   <Tab value="With Channel Extras">
 ```bash
-# Install with all optional channels (Telegram, WhatsApp, Webhook/FastAPI)
+# Install with all optional channels (Telegram, WhatsApp)
 pip install "chatflow-agent[all]==0.5.0"
 ```
   </Tab>
@@ -90,18 +86,18 @@ pip install "chatflow-agent[all]==0.5.0"
 
 <Cards>
   <Card
-    title="What's New in 0.4.0"
-    description="Explore every new feature, runtime validation upgrade, direct Gemini REST engine, and reliability improvement in 0.4.0."
+    title="What's New in 0.5.0"
+    description="MaxIterationsError, turn logging with turn_id, TurnUsage, ScriptedEngine, and the other changes in 0.5.0."
     href="/en/docs/v0.5/getting-started/whats-new"
   />
   <Card
-    title="Migration Guide (0.3.4 → 0.4.0)"
-    description="Step-by-step upgrade guide covering all 4 breaking changes, before/after snippets, and compatibility tables."
+    title="Migration Guide (0.4.x → 0.5.0)"
+    description="What to change when upgrading from 0.4.x, with before and after examples and an upgrade checklist."
     href="/en/docs/v0.5/getting-started/migration"
   />
   <Card
     title="Installation & Extras"
-    description="Configure virtual environments, optional dependencies (telegram, whatsapp, webhook), and API credentials."
+    description="Configure virtual environments, optional dependencies (telegram, whatsapp), and API credentials."
     href="/en/docs/v0.5/getting-started/installation"
   />
   <Card

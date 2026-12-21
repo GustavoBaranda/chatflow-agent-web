@@ -69,6 +69,7 @@ export const TRACK_AVAILABLE_TOPICS: Record<DocVersionTrack, readonly string[]> 
     'guides/multi-agent-handoffs',
     'guides/runner-lifecycle',
     'guides/sessions-state',
+    'guides/testing',
     'guides/tools',
     'integrations/telegram',
     'integrations/webhook',

@@ -62,15 +62,15 @@ runner = Runner(starting_agent=support)
 assert "Billing" in runner._agents_registry
 ```
 
-If an agent is instantiated outside the root handoff graph, you can register it with `runner.register_agent(agent)`, but in v0.4.0 that does not make it a handoff target: an agent can only hand off to peers in its own `handoffs`. Peers added later with `add_handoff()` are registered automatically on first use.
+If an agent is instantiated outside the root handoff graph, you can register it with `runner.register_agent(agent)`, but since v0.4.0 that does not make it a handoff target: an agent can only hand off to peers in its own `handoffs`. Peers added later with `add_handoff()` are registered automatically on first use.
 
-Indexing also validates names. In v0.4.0, two distinct `Agent` instances with the same `name` anywhere in the handoff graph raise `ValueError` when the `Runner` is created (a breaking change from v0.3.4, which silently kept the first one).
+Indexing also validates names. Since v0.4.0, two distinct `Agent` instances with the same `name` anywhere in the handoff graph raise `ValueError` when the `Runner` is created (a breaking change from v0.3.4, which silently kept the first one).
 
 ---
 
 ## The Turn Execution Lifecycle
 
-Every call to `runner.run_async()` follows a deterministic, transactionally protected sequence in v0.4.0:
+Every call to `runner.run_async()` follows a deterministic, transactionally protected sequence:
 
 ```
 1. Session Lock Acquisition & Refresh

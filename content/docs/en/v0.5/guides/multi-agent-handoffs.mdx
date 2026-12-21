@@ -126,7 +126,7 @@ When `runner.run_async()` processes a turn:
 ```
 
 1. **Tool Invocation:** The LLM emits a tool call for `transfer_to_billingspecialist`.
-2. **Authorization Check:** In v0.4.0 the target must be declared in the **current agent's** `handoffs`; being registered in the `Runner` is not enough. Otherwise `AgentHandoffError` is raised (`"Agent 'X' is not authorized to hand off to 'Y'."`). Peers added with `add_handoff()` after the `Runner` was created are registered automatically when they are first used.
+2. **Authorization Check:** Since v0.4.0 the target must be declared in the **current agent's** `handoffs`; being registered in the `Runner` is not enough. Otherwise `AgentHandoffError` is raised (`"Agent 'X' is not authorized to hand off to 'Y'."`). Peers added with `add_handoff()` after the `Runner` was created are registered automatically when they are first used.
 3. **Active Agent Swap:** The `Runner` updates `session.set_active_agent(target_agent)`.
 4. **Handoff Result Injection:** A `ToolResult` containing `status: "HANDOFF_SUCCESS"` and the transfer reason is appended to the session history.
 5. **Immediate Turn Continuation:** Within the same `runner.run()` call, the new active agent is prompted with the updated conversation history to formulate its response.
@@ -245,7 +245,7 @@ print("Handoff:", response.handoff)
 ## Common Pitfalls & Best Practices
 
 ### 1. Handoff Targets Must Be Declared on the Current Agent
-The `Runner` automatically indexes all agents reachable via the `starting_agent` handoff tree. In v0.4.0, registering an agent with `runner.register_agent(...)` does **not** make it a handoff target: an agent can only hand off to peers in its own `handoffs`. To add a target dynamically, declare it on the agent that will transfer to it; the `Runner` registers it on first use:
+The `Runner` automatically indexes all agents reachable via the `starting_agent` handoff tree. Since v0.4.0, registering an agent with `runner.register_agent(...)` does **not** make it a handoff target: an agent can only hand off to peers in its own `handoffs`. To add a target dynamically, declare it on the agent that will transfer to it; the `Runner` registers it on first use:
 ```python
 # Make specialist_agent reachable from triage_agent at runtime:
 triage_agent.add_handoff(specialist_agent)

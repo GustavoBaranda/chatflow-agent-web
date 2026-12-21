@@ -175,7 +175,7 @@ assert any(t.name == "query_active_users" for t in agent.tools)
 ```python
 from chatflow_agent import Agent
 
-# In v0.4.0: raises ValueError("Agent name must be a non-empty string.")
+# Since v0.4.0: raises ValueError("Agent name must be a non-empty string.")
 try:
     Agent(name="   ", instructions="test")
 except ValueError as err:
@@ -217,7 +217,7 @@ agent.current_user = "user_123"  # Will leak across concurrent sessions!
 # )
 ```
 
-In v0.4.0, `metadata` passed to `run()` / `run_async()` is merged into the session's metadata on every turn and persisted with it.
+Since v0.4.0, `metadata` passed to `run()` / `run_async()` is merged into the session's metadata on every turn and persisted with it.
 
 ### 3. Self-Handoff Registration
 An agent cannot register a handoff to itself. Doing so raises an immediate error:

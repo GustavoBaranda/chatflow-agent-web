@@ -61,7 +61,7 @@ export function Release({ version, date, locale, labels, children }: ReleaseProp
       <footer className="not-prose mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-sm">
         <code
           aria-label={labels.installCommand}
-          className="rounded-md bg-muted px-2 py-1 font-mono text-xs text-foreground break-all"
+          className="max-w-full overflow-x-auto whitespace-nowrap rounded-md bg-muted px-2 py-1 font-mono text-xs text-foreground"
         >
           {release.installCommand}
         </code>

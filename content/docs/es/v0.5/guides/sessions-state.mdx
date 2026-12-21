@@ -1,8 +1,8 @@
 ---
 title: "Sesiones y Estado de Conversación"
 description: "Guía completa de memoria de sesión, poda de turnos por ventana deslizante, persistencia en memoria y SQLite, y deduplicación de mensajes en chatflow-agent."
-sourceRevision: "5510264"
-sourceHash: "d266b4c29f5a93224e594b12b77728c8ea4446bb10824639ff03be1c4ee33487"
+sourceRevision: "cd0e7b8"
+sourceHash: "20b4cac2b96c970f42622a4de8da0bd73ad4cc5c4b1f6108071eeec98a2578a9"
 ---
 
 import { VersionBadge } from '@/components/docs/VersionBadge';
@@ -103,6 +103,49 @@ sqlite_store = SQLiteSessionStore(
 <code>SQLiteSessionStore</code> acepta <code>db_path</code> (predeterminado <code>"chatflow.db"</code>; <code>":memory:"</code> conserva los datos durante la vida del almacén), <code>default_max_turns</code> (predeterminado <code>40</code>) y <code>dedup_ttl_hours</code> (predeterminado <code>192</code>; desde v0.4.1 debe ser un número finito de horas mayor que <code>0</code> y como máximo <code>1000000</code>). Libera sus recursos con <code>store.close()</code> o <code>with SQLiteSessionStore(...) as store:</code>. No admite parámetros como <code>busy_timeout</code>; la concurrencia de conexiones y el modo de diario WAL son administrados internamente por el framework.
 </Callout>
 
+### Números Finitos en los Metadatos de SQLite
+
+<VersionBadge version="0.5.0" status="beta" />
+
+`SQLiteSessionStore` guarda los metadatos como JSON estricto. Desde `0.5.0`, escribir en él `NaN`, `Infinity` o `-Infinity`, en el nivel superior o anidados en listas y diccionarios, lanza `JsonCodecError` en lugar de guardar texto que los parsers de JSON estricto rechazan:
+
+* `store.get_or_create(..., metadata=...)` lanza la excepción antes de crear la sesión.
+* `session.update_metadata(...)` y `session.set_active_agent(agent, context_updates)` llamados fuera de un turno lanzan la excepción y dejan sin cambios la memoria y la base de datos.
+* Durante un turno del `Runner`, el argumento `metadata` de `run_async()` / `run()`, los `context_updates` de un handoff y los cambios directos en `session.metadata` se comprueban al confirmar el turno. El turno lanza `JsonCodecError` y se revierte.
+
+Las filas escritas por versiones anteriores se siguen cargando, y un valor no finito ya guardado se conserva hasta que se vuelve a escribir su clave de nivel superior. El `SessionStore` en memoria no codifica los metadatos como JSON y sigue aceptando estos valores. En su lugar, guarda un número finito, `None` o un string:
+
+```python
+# [min-version: 0.5.0]
+# [executable]
+import math
+
+from chatflow_agent import Agent, JsonCodecError, Runner, SQLiteSessionStore
+from chatflow_agent.testing import ScriptedEngine, reply
+
+agent = Agent(name="Support", instructions="Help customers.")
+ScriptedEngine([reply("Thanks, noted."), reply("Thanks, noted.")]).attach(agent)
+
+with SQLiteSessionStore(db_path=":memory:") as store:
+    runner = Runner(starting_agent=agent, session_store=store)
+
+    try:
+        runner.run("customer-3", "Rate my order", metadata={"score": float("nan")})
+        raise AssertionError("Expected JsonCodecError")
+    except JsonCodecError:
+        pass
+    # El turno se revirtió, así que la sesión no se guardó.
+    assert store.get("customer-3") is None
+
+    score = float("nan")
+    runner.run(
+        "customer-3",
+        "Rate my order",
+        metadata={"score": score if math.isfinite(score) else None},
+    )
+    assert store.get("customer-3").metadata == {"score": None}
+```
+
 ### Esquema Relacional de la Base de Datos
 Al inicializarse, `SQLiteSessionStore` crea e indexa automáticamente tres tablas relacionales:
 
@@ -166,11 +209,98 @@ else:
     print(f"Skipping duplicate message: {msg_id}")
 ```
 
+### Almacenes Personalizados y Deduplicación
+
+<VersionBadge version="0.5.0" status="beta" />
+
+`SessionStore` y `SQLiteSessionStore` implementan la deduplicación, y su atributo de clase `supports_message_dedup` es `True`. Un almacén personalizado construido sobre `BaseSessionStore` no la implementa: desde `0.5.0`, sus métodos heredados `is_message_processed()` y `record_processed_message()` lanzan `MessageDedupNotSupportedError` sin guardar el ID, y `supports_message_dedup` es `False`. En `0.4.x` trataban cada ID como nuevo.
+
+Un almacén personalizado que nunca llama a estos métodos, por ejemplo uno usado solo con `CLIChannel` o `TelegramChannel`, no necesita cambios. Un almacén personalizado usado con `WhatsAppChannel` debe implementarlos; de lo contrario, el webhook responde HTTP 500. Para implementar la deduplicación, sobrescribe ambos métodos y define `supports_message_dedup = True`. Definir el atributo sin sobrescribir los métodos sigue lanzando la excepción, y sobrescribir solo uno deja que el otro la siga lanzando. `record_processed_message()` debe comprobar y registrar el ID de forma atómica y devolver `True` solo para un ID nuevo:
+
+```python
+# [min-version: 0.5.0]
+# [executable]
+import threading
+from typing import Any, ClassVar
+
+from chatflow_agent import (
+    Agent,
+    BaseSessionStore,
+    MessageDedupNotSupportedError,
+    SessionStore,
+)
+from chatflow_agent.core.memory import SessionContext
+
+
+class InMemoryDedupStore(BaseSessionStore):
+    """Custom store that keeps sessions in a SessionStore and records message IDs."""
+
+    supports_message_dedup: ClassVar[bool] = True
+
+    def __init__(self) -> None:
+        self._sessions = SessionStore()
+        self._seen: set[str] = set()
+        self._seen_lock = threading.Lock()
+
+    def get_or_create(
+        self,
+        session_id: str,
+        default_agent: Agent,
+        metadata: dict[str, Any] | None = None,
+    ) -> SessionContext:
+        return self._sessions.get_or_create(session_id, default_agent, metadata)
+
+    def get(self, session_id: str) -> SessionContext | None:
+        return self._sessions.get(session_id)
+
+    def delete(self, session_id: str) -> bool:
+        return self._sessions.delete(session_id)
+
+    def list_sessions(self) -> list[str]:
+        return self._sessions.list_sessions()
+
+    def clear(self) -> None:
+        self._sessions.clear()
+
+    def is_message_processed(self, message_id: str) -> bool:
+        with self._seen_lock:
+            return message_id in self._seen
+
+    def record_processed_message(self, message_id: str) -> bool:
+        with self._seen_lock:
+            if message_id in self._seen:
+                return False
+            self._seen.add(message_id)
+            return True
+
+
+store = InMemoryDedupStore()
+assert store.record_processed_message("wamid.A1") is True
+assert store.record_processed_message("wamid.A1") is False
+
+
+class SessionsOnlyStore(InMemoryDedupStore):
+    """A store that does not record message IDs."""
+
+    supports_message_dedup: ClassVar[bool] = False
+    is_message_processed = BaseSessionStore.is_message_processed
+    record_processed_message = BaseSessionStore.record_processed_message
+
+
+try:
+    SessionsOnlyStore().record_processed_message("wamid.A1")
+    raise AssertionError("Expected MessageDedupNotSupportedError")
+except MessageDedupNotSupportedError:
+    pass
+```
+
+Este ejemplo guarda los IDs en un solo proceso y sin expiración. Un almacén compartido por varios procesos necesita una comprobación y registro atómicos en su backend, como una clave única con inserción solo si no existe, y una política de retención para los IDs antiguos.
+
 ---
 
-## Diferencias de Versión (v0.3.4 vs v0.4.0)
+## Diferencias de Versión (v0.3.4 vs v0.5.0)
 
-La gestión de sesiones introduce optimizaciones avanzadas de concurrencia en versiones recientes:
+La gestión de sesiones introdujo mejoras de concurrencia e integridad de datos en `v0.4.0`, y reglas más estrictas de metadatos y deduplicación en `v0.5.0`:
 
 ### Versión Estable (`v0.3.4`)
 * <VersionBadge version="0.3.4" status="stable" /> `SessionContext` con poda por agrupación de turnos y reversión solo del historial ante excepciones ordinarias.
@@ -212,6 +342,11 @@ with SQLiteSessionStore(db_path=":memory:", dedup_ttl_hours=ttl_hours) as store:
 
 * <VersionBadge version="0.4.1" status="stable" /> **Una Escritura por Turno en SQLite con Archivo:** Durante un turno del `Runner`, un `SQLiteSessionStore` respaldado por archivo mantiene en memoria los mensajes nuevos, el agente activo, los metadatos, `clear_history()` y el recorte por `max_turns`, y `commit_turn()` los escribe en una sola transacción `BEGIN IMMEDIATE` al terminar el turno. Si el proceso se cae a mitad de un turno, la base conserva el último turno completo, así que la siguiente petición nunca recibe una transcripción que termine en un mensaje de usuario suelto o en una llamada a herramienta sin su resultado. Los mensajes que ya existían conservan su `id` y su `created_at`. Las llamadas a `add_message()`, `update_metadata()`, `set_active_agent()` o `clear_history()` hechas fuera de un turno siguen escribiendo de inmediato. El esquema no cambia.
 * <VersionBadge version="0.4.1" status="stable" /> **`SessionDeletedError` en Escrituras Directas:** En `SQLiteSessionStore`, `update_metadata()` y `set_active_agent()` llamados fuera de un turno del `Runner` lanzan `SessionDeletedError` cuando la sesión fue eliminada, antes de que cambien la memoria o la base de datos. `update_metadata({})` sigue retornando sin tocar la base de datos.
+
+### Cambios en `v0.5.0`
+* <VersionBadge version="0.5.0" status="beta" /> **Números No Finitos en los Metadatos de SQLite:** `NaN`, `Infinity` y `-Infinity` en los metadatos de `SQLiteSessionStore` lanzan `JsonCodecError`; dentro de un turno, la comprobación se hace al confirmarlo y el turno se revierte. Consulta [Números Finitos en los Metadatos de SQLite](#números-finitos-en-los-metadatos-de-sqlite).
+* <VersionBadge version="0.5.0" status="beta" /> **Deduplicación en Almacenes Personalizados:** `BaseSessionStore` ya no acepta todos los IDs de mensaje: sus métodos heredados lanzan `MessageDedupNotSupportedError` hasta que una subclase los implementa y define `supports_message_dedup = True`. Consulta [Almacenes Personalizados y Deduplicación](#almacenes-personalizados-y-deduplicación).
+* Por lo demás, `SessionStore`, `SQLiteSessionStore`, el esquema de SQLite y los TTL de deduplicación no cambian.
 
 ---
 

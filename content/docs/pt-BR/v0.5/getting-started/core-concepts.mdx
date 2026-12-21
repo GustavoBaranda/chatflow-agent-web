@@ -1,8 +1,8 @@
 ---
 title: Conceitos Fundamentais
 description: Mergulho profundo nas cinco abstrações fundamentais do chatflow-agent — Agents, Runners, Engines, Tools e Sessions.
-sourceRevision: "4dd5b6e"
-sourceHash: "0bf0e227d68d2d590bd3683c81f4a4f304ebb5315fe12b0a95c85bc85859ac77"
+sourceRevision: "cd0e7b8"
+sourceHash: "d02a29cbfe7ac7ac1b0e5bc503a92a90acc2cd6da2ec9ab2bdb33249f9351d82"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -89,7 +89,7 @@ O estado conversacional é encapsulado em `SessionContext`:
 * **`session_id`** (`str`): Chave única de conversa (ex.: telefone do WhatsApp, chat ID do Telegram ou UUID).
 * **`history`** (`list[Message]`): Sequência ordenada de mensagens `USER`, `ASSISTANT`, `TOOL` e `SYSTEM`, limitada por janela deslizante (`max_turns`, padrão `40` turnos de usuário completos). Durante o recorte (`_prune_history()`), todas as mensagens `Role.SYSTEM` são preservadas no início de `history` enquanto turnos antigos não-sistema são descartados para que a janela retida comece em uma mensagem `Role.USER` e nunca separe pares `tool_call` / `tool_result`.
 * **`active_agent`** (`Agent`): Agente atendendo a sessão atualmente; atualizado e persistido após cada handoff.
-* **`metadata`** (`dict[str, Any]`): Dicionário JSON-serializável persistido junto à sessão (com isolamento por cópia profunda em `SessionStore`, serialização ISO-8601 para `datetime`/`date`/`time` e `JsonCodecError` para objetos não serializáveis).
+* **`metadata`** (`dict[str, Any]`): Dicionário JSON-serializável persistido junto à sessão (com isolamento por cópia profunda em `SessionStore`, serialização ISO-8601 para `datetime`/`date`/`time` e `JsonCodecError` para objetos não serializáveis e, desde a `0.5.0`, para números não finitos no `SQLiteSessionStore`).
 
 ```python
 # [min-version: 0.4.0]

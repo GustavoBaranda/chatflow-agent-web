@@ -87,7 +87,7 @@ Conversation state is encapsulated in `SessionContext`:
 * **`session_id`** (`str`): Unique conversation key (e.g., a WhatsApp phone number, Telegram chat ID, or UUID).
 * **`history`** (`list[Message]`): Ordered sequence of `USER`, `ASSISTANT`, `TOOL`, and `SYSTEM` messages, bounded by a sliding window (`max_turns`, default `40` complete user turns). During pruning (`_prune_history()`), all `Role.SYSTEM` messages are preserved at the beginning of `history` while older non-system turns are discarded forward so the retained window starts on a `Role.USER` message and never severs tool-call / tool-result pairs.
 * **`active_agent`** (`Agent`): The agent currently handling the session. When a handoff occurs, `active_agent` updates and persists across future turns.
-* **`metadata`** (`dict[str, Any]`): Arbitrary JSON-serializable key-value dictionary persisted alongside the session (with deep-copy isolation in `SessionStore`, ISO-8601 serialization for `datetime`/`date`/`time` values, and `JsonCodecError` for non-serializable objects).
+* **`metadata`** (`dict[str, Any]`): Arbitrary JSON-serializable key-value dictionary persisted alongside the session (with deep-copy isolation in `SessionStore`, ISO-8601 serialization for `datetime`/`date`/`time` values, and `JsonCodecError` for non-serializable objects and, since `0.5.0`, for non-finite numbers in `SQLiteSessionStore`).
 
 ```python
 # [min-version: 0.4.0]

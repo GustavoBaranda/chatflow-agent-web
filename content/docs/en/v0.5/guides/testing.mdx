@@ -1,0 +1,142 @@
+---
+title: "Testing with ScriptedEngine"
+description: "Test agents, tools, handoffs, and error handling through a real Runner without calling a model provider, using chatflow_agent.testing.ScriptedEngine."
+---
+
+import { VersionBadge } from '@/components/docs/VersionBadge';
+import { Callout } from 'fumadocs-ui/components/callout';
+
+<VersionBadge version="0.5.0" status="beta" />
+
+`chatflow_agent.testing` provides `ScriptedEngine`, an engine that replays a fixed script of model turns. Your agents, tools, handoffs, sessions, and `Runner` run for real; only the model is replaced, so tests are deterministic, need no API key, and make no network request.
+
+The module is part of the core install and has no extra dependency. It does not import a test framework, so it works with `pytest`, `unittest`, or plain scripts.
+
+---
+
+## Script Steps
+
+A script is a list of steps. Each call the runner makes to the engine uses the next step, in order:
+
+| Step | The model turn it produces |
+| :--- | :--- |
+| `reply(text)` | A final answer with `text` and no tool call. |
+| `call_tool(tool_name, **args)` | One call to `tool_name` with `args`. The tool runs for real through `Runner`, including argument validation. `tool_name` is positional-only, so a tool parameter can itself be called `tool_name`. |
+| `handoff_to(agent_name, reason=None)` | A call to the active agent's handoff tool for `agent_name`. The tool name is resolved when the step runs, so names that `Agent` had to disambiguate are handled. |
+| `call_tools(*calls)` | Several calls in one model turn, in order. Each argument is a `call_tool(...)` or `handoff_to(...)` step. |
+| `fail(error)` | Raises `error` from the engine, for example `fail(ProviderError("quota"))`. |
+| A callable `(agent, history)` | Any `EngineTurnResult` you build, for example one with `usage=TurnUsage(...)`. |
+
+Tool call IDs are `call_1`, `call_2`, and so on, counted per engine.
+
+## Testing a Conversation Flow
+
+`attach(*agents)` sets the engine on each agent and returns it. An engine attached to an agent takes precedence over the agent's `provider` and `base_url` and over `Runner(engine=...)`, so no request reaches a provider. Passing the engine only to `Runner(engine=...)` is not enough when an agent sets `provider` or `base_url`.
+
+```python
+# [min-version: 0.5.0]
+# [executable]
+from chatflow_agent import Agent, Runner, SessionStore, tool
+from chatflow_agent.testing import ScriptedEngine, call_tool, handoff_to, reply
+
+
+@tool
+def get_order(order_id: str) -> str:
+    """Return the status of an order."""
+    return f"Order {order_id}: delivered, refund requested"
+
+
+billing = Agent(name="Billing", instructions="Handle refunds.")
+triage = Agent(
+    name="Triage",
+    instructions="Route customers.",
+    tools=[get_order],
+    handoffs=[billing],
+)
+
+engine = ScriptedEngine([
+    call_tool("get_order", order_id="A-17"),
+    handoff_to("Billing", reason="Refund request"),
+    reply("Your refund is on its way."),
+]).attach(triage, billing)
+
+runner = Runner(starting_agent=triage, session_store=SessionStore())
+response = runner.run("customer-1", "Where is my refund for order A-17?")
+
+assert response.content == "Your refund is on its way."
+assert response.active_agent_name == "Billing"
+assert response.tool_calls_executed == ["get_order", "transfer_to_billing"]
+assert response.handoff is not None
+assert response.handoff.target_agent_name == "Billing"
+```
+
+## Inspecting Engine Calls
+
+After a turn, the engine tells you what the model would have seen:
+
+* `calls` is a list of `ScriptedCall` records, one per engine call. Each has the `agent_name` that was active and a deep copy of the `history` it received, so later turns do not change it.
+* `remaining` is the number of steps not used yet.
+
+Continuing the example above:
+
+```python
+# [min-version: 0.5.0]
+# [no-exec: continues the previous example]
+assert engine.remaining == 0
+assert [call.agent_name for call in engine.calls] == ["Triage", "Triage", "Billing"]
+
+# The tool result the model received before handing off.
+tool_message = engine.calls[1].history[-1]
+assert tool_message.tool_results[0].tool_call_id == "call_1"
+assert tool_message.tool_results[0].content == "Order A-17: delivered, refund requested"
+```
+
+## Testing Failures
+
+`fail(error)` raises from the engine, so you can check how your code handles provider errors and the turn rollback. When the script runs out, the next call raises `ScriptExhaustedError`. It subclasses `AssertionError`, so test runners report it as a failed test; it exposes `agent_name` and `step_count`.
+
+```python
+# [min-version: 0.5.0]
+# [executable]
+from chatflow_agent import Agent, ProviderError, Runner, SessionStore
+from chatflow_agent.testing import ScriptedEngine, ScriptExhaustedError, fail, reply
+
+agent = Agent(name="Support", instructions="Help customers.")
+ScriptedEngine([
+    fail(ProviderError("quota exceeded")),
+    reply("Back online."),
+]).attach(agent)
+
+store = SessionStore()
+runner = Runner(starting_agent=agent, session_store=store)
+
+try:
+    runner.run("customer-2", "Hello?")
+    raise AssertionError("Expected ProviderError")
+except ProviderError:
+    pass
+# The failed turn was rolled back.
+assert store.get("customer-2").history == []
+
+assert runner.run("customer-2", "Hello?").content == "Back online."
+
+# Both steps are used: the next model call fails the test.
+try:
+    runner.run("customer-2", "Are you there?")
+    raise AssertionError("Expected ScriptExhaustedError")
+except ScriptExhaustedError as err:
+    assert err.agent_name == "Support"
+    assert err.step_count == 2
+```
+
+To test the tool iteration limit, script more tool calls than `max_tool_iterations` allows; see [`MaxIterationsError`](/docs/v0.5/production/error-handling#tool-iteration-limit-maxiterationserror).
+
+<Callout type="warn" title="One engine per concurrent session">
+Steps are consumed in call order, across every agent and session that shares the engine. When turns of different sessions run concurrently, give each session its own engine and agents, or the steps can interleave.
+</Callout>
+
+## Related Pages
+
+* [Runner & Execution Lifecycle](/docs/v0.5/guides/runner-lifecycle): what `Runner` does with each model turn.
+* [Token Usage](/docs/v0.5/providers#token-usage-turnusage): build a callable step that reports `TurnUsage`.
+* [Observability](/docs/v0.5/production/observability#turn-logs-with-turn_id): check the turn events your tests produce.

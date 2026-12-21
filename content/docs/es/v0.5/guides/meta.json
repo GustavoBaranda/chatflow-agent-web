@@ -5,6 +5,7 @@
     "tools",
     "multi-agent-handoffs",
     "runner-lifecycle",
-    "sessions-state"
+    "sessions-state",
+    "testing"
   ]
 }

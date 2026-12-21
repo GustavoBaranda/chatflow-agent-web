@@ -6,7 +6,8 @@ import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { ChevronDown, Check, GitBranch, Sparkles, CheckCircle2 } from 'lucide-react';
 import {
-  ALL_DOC_TRACKS,
+  PUBLIC_DOC_TRACKS,
+  detectTrackFromPathname,
   getVersionConfig,
   resolveVersionSwitchUrl,
   type DocVersionTrack,
@@ -27,8 +28,7 @@ export function VersionSelector({ className = '', currentTrack }: VersionSelecto
   const listboxId = useId();
 
   // Detect active version track from explicit prop or current pathname
-  const activeTrack: DocVersionTrack =
-    currentTrack ?? (pathname.includes('/docs/v0.3') ? 'v0.3' : 'v0.4');
+  const activeTrack: DocVersionTrack = currentTrack ?? detectTrackFromPathname(pathname);
   const activeConfig = getVersionConfig(activeTrack);
 
   // Close dropdown on click outside
@@ -107,7 +107,7 @@ export function VersionSelector({ className = '', currentTrack }: VersionSelecto
           className="absolute left-0 right-0 z-50 mt-1 min-w-[220px] rounded-lg border border-border bg-card p-1 shadow-xl ring-1 ring-black/5 focus:outline-hidden backdrop-blur-md"
           data-testid="version-selector-listbox"
         >
-          {ALL_DOC_TRACKS.map((track) => {
+          {PUBLIC_DOC_TRACKS.map((track) => {
             const config = getVersionConfig(track);
             const isSelected = track === activeTrack;
             const targetUrl = resolveVersionSwitchUrl({

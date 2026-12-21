@@ -6,8 +6,8 @@
  * version registry, so entries never hardcode routes.
  */
 import {
-  ALL_DOC_TRACKS,
   DOC_VERSIONS,
+  PUBLIC_DOC_TRACKS,
   type DocVersionTrack,
 } from '@/config/docs-versions';
 
@@ -36,14 +36,14 @@ export function isStableVersion(version: string): boolean {
 }
 
 /**
- * Resolve the documentation track for a release line ('0.4.1' -> 'v0.4').
- * Returns null when the site has no documentation for that line.
+ * Resolve the published documentation track for a release line ('0.4.1' -> 'v0.4').
+ * Returns null when the site publishes no documentation for that line.
  */
 export function resolveReleaseTrack(version: string): DocVersionTrack | null {
   const match = STABLE_VERSION_RE.exec(version);
   if (!match) return null;
   const candidate = `v${match[1]}.${match[2]}`;
-  return (ALL_DOC_TRACKS as readonly string[]).includes(candidate)
+  return (PUBLIC_DOC_TRACKS as readonly string[]).includes(candidate)
     ? (candidate as DocVersionTrack)
     : null;
 }

@@ -5,16 +5,16 @@
  * release statuses, route prefixes, and resolution utilities.
  */
 
-export type DocVersionTrack = 'v0.4' | 'v0.3';
+export type DocVersionTrack = 'v0.5' | 'v0.4' | 'v0.3';
 
-export type DocReleaseStatus = 'stable' | 'prerelease' | 'legacy';
+export type DocReleaseStatus = 'stable' | 'beta' | 'prerelease' | 'legacy';
 
 export interface DocVersionConfig {
   /** Identifier used in URLs and file trees (e.g., 'v0.4') */
   track: DocVersionTrack;
   /** Exact published release of chatflow-agent on PyPI */
   sdkVersion: string;
-  /** Release classification: 'stable' for latest production, 'legacy' for previous stable */
+  /** Release classification: 'stable' for latest production, 'beta' for a release the SDK labels Beta, 'legacy' for previous stable */
   status: DocReleaseStatus;
   /** Human-readable display label */
   label: string;
@@ -22,6 +22,12 @@ export interface DocVersionConfig {
   badgeLabel: string;
   /** Whether this track is the default active stable track */
   isDefault: boolean;
+  /**
+   * Whether the track is published on the site. A non-public track keeps its content in
+   * the repository (and in parity and translation checks) but has no routes, no selector
+   * entry, no sitemap entries, no search results and no changelog links.
+   */
+  isPublic: boolean;
   /** Route prefix under /[locale]/docs/ (e.g., 'v0.4') */
   routePrefix: string;
   /** Installation command for this track */
@@ -37,6 +43,19 @@ export const PREVIOUS_STABLE_TRACK: DocVersionTrack = 'v0.3';
 export const DEFAULT_PRERELEASE_TRACK: DocVersionTrack = 'v0.4';
 
 export const DOC_VERSIONS: Record<DocVersionTrack, DocVersionConfig> = {
+  'v0.5': {
+    track: 'v0.5',
+    sdkVersion: '0.5.0',
+    status: 'beta',
+    label: 'v0.5.0 — Beta',
+    badgeLabel: 'Beta',
+    isDefault: false,
+    isPublic: false,
+    routePrefix: 'v0.5',
+    installCommand: 'pip install chatflow-agent==0.5.0',
+    supportedLocales: ['en', 'es', 'pt-BR'] as const,
+    description: 'Release labeled Beta by the SDK, targeting published SDK v0.5.0. Not published on the site yet.',
+  },
   'v0.4': {
     track: 'v0.4',
     sdkVersion: '0.4.1',
@@ -44,6 +63,7 @@ export const DOC_VERSIONS: Record<DocVersionTrack, DocVersionConfig> = {
     label: 'v0.4.1 — Latest / Stable',
     badgeLabel: 'Latest / Stable',
     isDefault: true,
+    isPublic: true,
     routePrefix: 'v0.4',
     installCommand: 'pip install chatflow-agent==0.4.1',
     supportedLocales: ['en', 'es', 'pt-BR'] as const,
@@ -56,6 +76,7 @@ export const DOC_VERSIONS: Record<DocVersionTrack, DocVersionConfig> = {
     label: 'v0.3.4 — Previous Stable',
     badgeLabel: 'Previous Stable',
     isDefault: false,
+    isPublic: true,
     routePrefix: 'v0.3',
     installCommand: 'pip install chatflow-agent==0.3.4',
     supportedLocales: ['en', 'es', 'pt-BR'] as const,
@@ -63,7 +84,25 @@ export const DOC_VERSIONS: Record<DocVersionTrack, DocVersionConfig> = {
   },
 } as const;
 
-export const ALL_DOC_TRACKS: readonly DocVersionTrack[] = ['v0.4', 'v0.3'] as const;
+export const ALL_DOC_TRACKS: readonly DocVersionTrack[] = ['v0.5', 'v0.4', 'v0.3'] as const;
+
+/** Tracks published on the site, newest first. */
+export const PUBLIC_DOC_TRACKS: readonly DocVersionTrack[] = ALL_DOC_TRACKS.filter(
+  (track) => DOC_VERSIONS[track].isPublic,
+);
+
+/** Whether a track is published on the site. */
+export function isPublicTrack(track: DocVersionTrack): boolean {
+  return DOC_VERSIONS[track].isPublic;
+}
+
+/**
+ * Detect the public track a pathname belongs to (`/en/docs/v0.3/...` -> 'v0.3').
+ * Paths outside a public track resolve to the default track.
+ */
+export function detectTrackFromPathname(pathname: string): DocVersionTrack {
+  return PUBLIC_DOC_TRACKS.find((track) => new RegExp(`/docs/${track.replace('.', '\\.')}(?:/|$)`).test(pathname)) ?? DEFAULT_STABLE_TRACK;
+}
 
 import { TRACK_AVAILABLE_TOPICS } from './docs-topics-manifest';
 export { TRACK_AVAILABLE_TOPICS };

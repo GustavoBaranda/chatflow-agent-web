@@ -5,33 +5,24 @@ import { usePathname } from 'next/navigation';
 import { DocsLayout } from 'fumadocs-ui/layouts/docs';
 import type * as PageTree from 'fumadocs-core/page-tree';
 import { VersionSelector } from './VersionSelector';
+import { PUBLIC_DOC_TRACKS, type DocVersionTrack } from '@/config/docs-versions';
 
 export interface DocsLayoutClientProps {
-  v03Tree: PageTree.Root;
-  v04Tree: PageTree.Root;
-  v03UnversionedTree: PageTree.Root;
+  /** Sidebar tree of every public track. */
+  trees: Partial<Record<DocVersionTrack, PageTree.Root>>;
+  /** Default track tree with unversioned URLs, for /docs/... routes. */
+  unversionedTree: PageTree.Root;
   children: ReactNode;
 }
 
-export function DocsLayoutClient({
-  v03Tree,
-  v04Tree,
-  v03UnversionedTree,
-  children,
-}: DocsLayoutClientProps) {
+export function DocsLayoutClient({ trees, unversionedTree, children }: DocsLayoutClientProps) {
   const pathname = usePathname() || '';
 
-  // Select isolated active tree based on current pathname
+  // Select the isolated tree of the track in the pathname; unversioned routes use the default track
   const activeTree = useMemo(() => {
-    if (pathname.includes('/docs/v0.4')) {
-      return v04Tree;
-    }
-    if (pathname.includes('/docs/v0.3')) {
-      return v03Tree;
-    }
-    // Unversioned legacy routes (/docs/...) display v0.3 tree with unversioned URLs
-    return v03UnversionedTree;
-  }, [pathname, v03Tree, v04Tree, v03UnversionedTree]);
+    const track = PUBLIC_DOC_TRACKS.find((t) => pathname.includes(`/docs/${t}`));
+    return (track && trees[track]) || unversionedTree;
+  }, [pathname, trees, unversionedTree]);
 
   return (
     <DocsLayout

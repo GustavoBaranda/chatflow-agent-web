@@ -195,6 +195,8 @@ whatsapp = WhatsAppChannel(
 
 Meta webhooks frequently resend duplicate HTTP deliveries if network latency delays acknowledgement. `WhatsAppChannel` records each message ID in the attached session store (`SessionStore` or `SQLiteSessionStore`) before queuing the turn. The TTL is configured exclusively on the session store via `dedup_ttl_hours` (default 192 hours, 8 days), for example `SQLiteSessionStore(..., dedup_ttl_hours=192)`. <VersionBadge version="0.4.1" status="stable" /> Since `v0.4.1`, the value must be a finite number of hours greater than `0` and at most `1000000`; anything else, including `0` and numeric strings read from environment variables, raises `ConfigurationError`, so convert such values with `float(...)` first. (The unused `dedup_ttl_hours` constructor parameter on `WhatsAppChannel` was removed in `v0.4.0`.) With SQLite, the check and the record are a single atomic statement (requires SQLite 3.24 or later). Duplicate webhook payloads receive immediate `HTTP 200` responses without re-executing agent turns.
 
+<VersionBadge version="0.5.0" status="beta" /> A custom session store must implement deduplication to be used with `WhatsAppChannel`. Since `0.5.0`, if it does not, the webhook returns `HTTP 500` with `detail` `Message deduplication is not available`, does not queue the message, and does not record the ID. See [Custom Stores and Deduplication](/docs/v0.5/guides/sessions-state#custom-stores-and-deduplication).
+
 <Callout type="warn" title="At-most-once delivery">
 The message ID is recorded <em>before</em> the background turn runs. If the process crashes or restarts while that turn is running, the message is lost: Meta's retries of it are then discarded as duplicates.
 </Callout>

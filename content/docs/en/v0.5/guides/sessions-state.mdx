@@ -101,6 +101,49 @@ sqlite_store = SQLiteSessionStore(
 <code>SQLiteSessionStore</code> accepts <code>db_path</code> (default <code>"chatflow.db"</code>; <code>":memory:"</code> keeps data for the store's lifetime), <code>default_max_turns</code> (default <code>40</code>), and <code>dedup_ttl_hours</code> (default <code>192</code>; since v0.4.1 it must be a finite number of hours greater than <code>0</code> and at most <code>1000000</code>). Release its resources with <code>store.close()</code> or <code>with SQLiteSessionStore(...) as store:</code>. It does not accept parameters like <code>busy_timeout</code>; database connection concurrency and WAL journaling are managed internally by the framework.
 </Callout>
 
+### Finite Numbers in SQLite Metadata
+
+<VersionBadge version="0.5.0" status="beta" />
+
+`SQLiteSessionStore` stores metadata as strict JSON. Since `0.5.0`, writing `NaN`, `Infinity`, or `-Infinity` to it, at the top level or nested in lists and dicts, raises `JsonCodecError` instead of storing text that strict JSON parsers reject:
+
+* `store.get_or_create(..., metadata=...)` raises before the session is created.
+* `session.update_metadata(...)` and `session.set_active_agent(agent, context_updates)` called outside a turn raise and leave memory and the database unchanged.
+* During a `Runner` turn, the `metadata` argument of `run_async()` / `run()`, handoff `context_updates`, and direct changes to `session.metadata` are checked when the turn commits. The turn raises `JsonCodecError` and is rolled back.
+
+Rows written by earlier releases keep loading, and a stored non-finite value is kept until its top-level key is written again. The in-memory `SessionStore` does not encode metadata as JSON and still accepts these values. Store a finite number, `None`, or a string instead:
+
+```python
+# [min-version: 0.5.0]
+# [executable]
+import math
+
+from chatflow_agent import Agent, JsonCodecError, Runner, SQLiteSessionStore
+from chatflow_agent.testing import ScriptedEngine, reply
+
+agent = Agent(name="Support", instructions="Help customers.")
+ScriptedEngine([reply("Thanks, noted."), reply("Thanks, noted.")]).attach(agent)
+
+with SQLiteSessionStore(db_path=":memory:") as store:
+    runner = Runner(starting_agent=agent, session_store=store)
+
+    try:
+        runner.run("customer-3", "Rate my order", metadata={"score": float("nan")})
+        raise AssertionError("Expected JsonCodecError")
+    except JsonCodecError:
+        pass
+    # The turn was rolled back, so the session was not stored.
+    assert store.get("customer-3") is None
+
+    score = float("nan")
+    runner.run(
+        "customer-3",
+        "Rate my order",
+        metadata={"score": score if math.isfinite(score) else None},
+    )
+    assert store.get("customer-3").metadata == {"score": None}
+```
+
 ### Relational Database Schema
 When initialized, `SQLiteSessionStore` automatically creates and indexes three tables:
 
@@ -164,11 +207,98 @@ else:
     print(f"Skipping duplicate message: {msg_id}")
 ```
 
+### Custom Stores and Deduplication
+
+<VersionBadge version="0.5.0" status="beta" />
+
+`SessionStore` and `SQLiteSessionStore` implement deduplication, and their `supports_message_dedup` class attribute is `True`. A custom store built on `BaseSessionStore` does not: since `0.5.0`, its inherited `is_message_processed()` and `record_processed_message()` raise `MessageDedupNotSupportedError` and do not store the ID, and `supports_message_dedup` is `False`. In `0.4.x` they treated every ID as new.
+
+A custom store that never calls these methods, for example one used only with `CLIChannel` or `TelegramChannel`, needs no change. A custom store used with `WhatsAppChannel` must implement them; otherwise the webhook answers HTTP 500. To implement deduplication, override both methods and set `supports_message_dedup = True`. Setting the flag without the overrides still raises, and overriding only one method leaves the other one raising. `record_processed_message()` must check and record the ID atomically and return `True` only for a new ID:
+
+```python
+# [min-version: 0.5.0]
+# [executable]
+import threading
+from typing import Any, ClassVar
+
+from chatflow_agent import (
+    Agent,
+    BaseSessionStore,
+    MessageDedupNotSupportedError,
+    SessionStore,
+)
+from chatflow_agent.core.memory import SessionContext
+
+
+class InMemoryDedupStore(BaseSessionStore):
+    """Custom store that keeps sessions in a SessionStore and records message IDs."""
+
+    supports_message_dedup: ClassVar[bool] = True
+
+    def __init__(self) -> None:
+        self._sessions = SessionStore()
+        self._seen: set[str] = set()
+        self._seen_lock = threading.Lock()
+
+    def get_or_create(
+        self,
+        session_id: str,
+        default_agent: Agent,
+        metadata: dict[str, Any] | None = None,
+    ) -> SessionContext:
+        return self._sessions.get_or_create(session_id, default_agent, metadata)
+
+    def get(self, session_id: str) -> SessionContext | None:
+        return self._sessions.get(session_id)
+
+    def delete(self, session_id: str) -> bool:
+        return self._sessions.delete(session_id)
+
+    def list_sessions(self) -> list[str]:
+        return self._sessions.list_sessions()
+
+    def clear(self) -> None:
+        self._sessions.clear()
+
+    def is_message_processed(self, message_id: str) -> bool:
+        with self._seen_lock:
+            return message_id in self._seen
+
+    def record_processed_message(self, message_id: str) -> bool:
+        with self._seen_lock:
+            if message_id in self._seen:
+                return False
+            self._seen.add(message_id)
+            return True
+
+
+store = InMemoryDedupStore()
+assert store.record_processed_message("wamid.A1") is True
+assert store.record_processed_message("wamid.A1") is False
+
+
+class SessionsOnlyStore(InMemoryDedupStore):
+    """A store that does not record message IDs."""
+
+    supports_message_dedup: ClassVar[bool] = False
+    is_message_processed = BaseSessionStore.is_message_processed
+    record_processed_message = BaseSessionStore.record_processed_message
+
+
+try:
+    SessionsOnlyStore().record_processed_message("wamid.A1")
+    raise AssertionError("Expected MessageDedupNotSupportedError")
+except MessageDedupNotSupportedError:
+    pass
+```
+
+This example keeps IDs in one process without expiry. A store shared by several processes needs an atomic check-and-record in its backend, such as a unique key with insert-if-absent, and a retention policy for old IDs.
+
 ---
 
-## Version Evolution (`v0.3.4` → `v0.4.0`)
+## Version Evolution (`v0.3.4` → `v0.5.0`)
 
-Session management introduces high-concurrency and data-integrity enhancements in `v0.4.0`:
+Session management introduced high-concurrency and data-integrity enhancements in `v0.4.0`, and stricter metadata and deduplication rules in `v0.5.0`:
 
 ### Previous Stable Baseline (`v0.3.4`)
 * <VersionBadge version="0.3.4" status="stable" /> `SessionContext` with turn-grouping pruning and history-only rollback for ordinary exceptions.
@@ -212,6 +342,11 @@ with SQLiteSessionStore(db_path=":memory:", dedup_ttl_hours=ttl_hours) as store:
 
 * <VersionBadge version="0.4.1" status="stable" /> **One Write per Turn for File-Backed SQLite:** During a `Runner` turn, a file-backed `SQLiteSessionStore` keeps new messages, the active agent, metadata, `clear_history()`, and `max_turns` pruning in memory, and `commit_turn()` writes them in a single `BEGIN IMMEDIATE` transaction when the turn ends. If the process crashes mid-turn, the database keeps the previous complete turn, so the next request never receives a transcript that ends on a bare user message or a tool call without its result. Messages that already existed keep their `id` and `created_at`. Calls to `add_message()`, `update_metadata()`, `set_active_agent()`, or `clear_history()` made outside a turn still write immediately. The schema does not change.
 * <VersionBadge version="0.4.1" status="stable" /> **`SessionDeletedError` on Direct Writes:** On `SQLiteSessionStore`, `update_metadata()` and `set_active_agent()` called outside a `Runner` turn raise `SessionDeletedError` when the session was deleted, before memory or the database change. `update_metadata({})` still returns without touching the database.
+
+### Changes in `v0.5.0`
+* <VersionBadge version="0.5.0" status="beta" /> **Non-Finite Numbers in SQLite Metadata:** `NaN`, `Infinity`, and `-Infinity` in `SQLiteSessionStore` metadata raise `JsonCodecError`; inside a turn the check runs at commit and the turn is rolled back. See [Finite Numbers in SQLite Metadata](#finite-numbers-in-sqlite-metadata).
+* <VersionBadge version="0.5.0" status="beta" /> **Deduplication in Custom Stores:** `BaseSessionStore` no longer accepts every message ID: its inherited methods raise `MessageDedupNotSupportedError` until a subclass implements them and sets `supports_message_dedup = True`. See [Custom Stores and Deduplication](#custom-stores-and-deduplication).
+* `SessionStore`, `SQLiteSessionStore`, the SQLite schema, and deduplication TTLs are otherwise unchanged.
 
 ---
 

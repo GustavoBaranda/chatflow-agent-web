@@ -1,8 +1,8 @@
 ---
 title: "WhatsApp Business Cloud API"
 description: "Integração do WhatsApp para ambientes de produção com Meta Cloud API, webhooks FastAPI, validação de assinatura HMAC e gerenciamento de janela de 24 horas."
-sourceRevision: "5510264"
-sourceHash: "6e9775ca1ede1d30493b68c4a478cd8e3d41d467419bc2bae278a2b4168b1210"
+sourceRevision: "cd0e7b8"
+sourceHash: "13e9aaad9beddcaf157084311060a25a5ee84375ef73ec101407c3537fe8226e"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -196,6 +196,8 @@ whatsapp = WhatsAppChannel(
 ## Deduplicação de Mensagens (TTL)
 
 Os webhooks da Meta frequentemente reenviam requisições HTTP duplicadas caso a latência da rede atrase a confirmação de recebimento. O `WhatsAppChannel` registra cada ID de mensagem no armazenamento de sessões vinculado (`SessionStore` ou `SQLiteSessionStore`) antes de enfileirar o turno. O TTL é o `dedup_ttl_hours` do store (padrão de 192 horas, 8 dias), por exemplo `SQLiteSessionStore(..., dedup_ttl_hours=192)`. <VersionBadge version="0.4.1" status="stable" /> Desde a `v0.4.1`, o valor deve ser um número finito de horas maior que `0` e no máximo `1000000`; qualquer outro, incluindo `0` e strings numéricas lidas de variáveis de ambiente, lança `ConfigurationError`, então converta esses valores antes com `float(...)`. Com SQLite, a verificação e o registro são uma única instrução atômica (requer SQLite 3.24 ou posterior). Cargas úteis duplicadas recebem respostas imediatas de `HTTP 200` sem reexecutar turnos dos agentes.
+
+<VersionBadge version="0.5.0" status="beta" /> Um armazenamento de sessões customizado precisa implementar a deduplicação para ser usado com o `WhatsAppChannel`. Desde a `0.5.0`, se não a implementar, o webhook retorna `HTTP 500` com `detail` `Message deduplication is not available`, não enfileira a mensagem e não registra o ID. Veja [Stores Customizados e Deduplicação](/docs/v0.5/guides/sessions-state#stores-customizados-e-deduplicação).
 
 <Callout type="warn" title="Entrega no máximo uma vez (at-most-once)">
 O ID da mensagem é registrado <em>antes</em> de o turno em segundo plano ser executado. Se o processo falhar ou reiniciar enquanto esse turno está em execução, a mensagem é perdida: as novas tentativas da Meta para ela são então descartadas como duplicatas.

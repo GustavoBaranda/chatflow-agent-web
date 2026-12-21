@@ -113,7 +113,22 @@ describe('changelog content', () => {
   it('does not mention unreleased work', () => {
     for (const locale of LOCALES) {
       expect(sources[locale]).not.toMatch(/unreleased|no publicad|não publicad|\[Unreleased\]/i);
-      expect(sources[locale]).not.toMatch(/\b0\.5\.\d|MIGRATION_0\.5|MaxIterationsError|TurnUsage|ScriptedEngine/);
+    }
+  });
+
+  it('never installs or links an SDK version newer than its newest entry', () => {
+    // Announced removals (for example "scheduled for removal in 0.6.0") may name a
+    // future version; install commands and SDK links must not.
+    const newest = releasesOf(sources.en)[0].version;
+    for (const locale of LOCALES) {
+      const pinned = Array.from(
+        sources[locale].matchAll(/chatflow-agent(?:\[[^\]]+\])?==(\d+\.\d+\.\d+)|\/(?:blob|tag)\/v(\d+\.\d+\.\d+)/g),
+        (m) => m[1] ?? m[2],
+      );
+      expect(pinned.length).toBeGreaterThan(0);
+      for (const version of pinned) {
+        expect(compareVersions(version, newest), `${locale} pins or links ${version}`).toBeLessThanOrEqual(0);
+      }
     }
   });
 

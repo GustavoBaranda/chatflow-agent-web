@@ -21,12 +21,13 @@ All exceptions in `chatflow-agent` inherit from `ChatFlowError`. This allows you
 ChatFlowError (Base)
 ├── ConfigurationError (Invalid provider, endpoint, engine, channel, or Runner limit) [v0.4.0]
 ├── DependencyError (Missing optional extra dependencies)
-├── JsonCodecError (Non-JSON-serializable object in session metadata or strict JSON codec) [v0.4.0]
+├── JsonCodecError (Non-JSON-serializable object or, in SQLite, non-finite number in session metadata) [v0.4.0]
 ├── MaxIterationsError (Turn reached max_tool_iterations without a final reply) [v0.5.0]
 ├── ToolExecutionError (Uncaught error during tool execution)
 │   └── ToolArgumentValidationError (Runtime Pydantic tool argument failure) [v0.4.0]
 ├── ToolSchemaError (Union annotation with an unmappable member) [v0.4.0]
 ├── AgentHandoffError (Unknown or unauthorized handoff target)
+├── MessageDedupNotSupportedError (Session store does not implement message deduplication) [v0.5.0]
 ├── ProviderError (Sanitized LLM API status error, network failure, or timeout)
 ├── CrossLoopTurnError (SessionStore session already in use on another event loop) [v0.4.1]
 ├── ReentrantTurnError (Nested same-session turn or reset from an active turn) [v0.4.0]
@@ -40,12 +41,13 @@ ChatFlowError (Base)
 | `ChatFlowError` | `Exception` | Base class for all SDK exceptions. | Catch at top-level request boundaries. |
 | `ConfigurationError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError`, `ValueError` | Invalid provider/engine setup, missing `api_key` on custom remote `base_url`, invalid `AnthropicEngine(max_tokens=...)`, invalid channel limits, or, since `0.5.0`, a `Runner` limit that is a boolean, not an integer, or out of range. | Fix configuration parameters at startup. |
 | `DependencyError` | `ChatFlowError` | An optional channel extra (e.g. `[telegram]`, `[whatsapp]`) is not installed. | Install the required extra via `pip install "chatflow-agent[extra]==0.5.0"`. |
-| `JsonCodecError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError` | Session `metadata` contains an object that cannot be serialized to JSON (`datetime`, `date`, and `time` are supported automatically as ISO-8601). | Store only JSON-serializable values in `metadata`. |
+| `JsonCodecError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError` | Session `metadata` contains an object that cannot be serialized to JSON (`datetime`, `date`, and `time` are supported automatically as ISO-8601). Since `0.5.0`, `SQLiteSessionStore` also rejects `NaN`, `Infinity`, and `-Infinity`; inside a turn the check runs at commit and the turn is rolled back. | Store only JSON-serializable values and finite numbers in `metadata`. |
 | `MaxIterationsError` <VersionBadge version="0.5.0" status="beta" /> | `ChatFlowError` | A turn runs `max_tool_iterations` model/tool rounds without a final reply. The turn is rolled back. Exposes `agent_name`, `max_tool_iterations`, and `tool_calls_executed`. | Catch it and send the user your own message; raise the limit only if longer tool chains are expected. |
 | `ToolExecutionError` | `ChatFlowError` | A tool function raises an uncaught exception during execution. | Inside a turn, `Runner` logs it with a `trace_id` and returns a sanitized `ToolResult(is_error=True)` to the model. |
 | `ToolArgumentValidationError` <VersionBadge version="0.4.0" status="stable" /> | `ToolExecutionError` | Model-supplied or caller-supplied tool arguments fail runtime Pydantic validation (`validate_args=True`). | Caught by `Runner` during turns and reported as a tool error so the LLM can self-correct; or pass `validate_args=False` to opt out. |
 | `ToolSchemaError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError` | A tool is created with a union annotation containing a member with no concrete schema mapping (e.g., `CustomClass \| None` or `int \| datetime`). Non-union unknown types retain the `"STRING"` / `"string"` fallback. | Replace unmappable union members with supported primitives or collections at development time. |
 | `AgentHandoffError` | `ChatFlowError` | The handoff target does not exist or is not declared in the current agent's `handoffs`. Exceeding `max_handoffs_per_turn` does not raise: it adds an error tool result instead. | Verify handoff targets. |
+| `MessageDedupNotSupportedError` <VersionBadge version="0.5.0" status="beta" /> | `ChatFlowError` | `is_message_processed()` or `record_processed_message()` is called on a custom store that does not implement deduplication. `WhatsAppChannel` answers the webhook with HTTP 500. | Implement both methods and set `supports_message_dedup = True`, or do not use the store with `WhatsAppChannel`. |
 | `ProviderError` | `ChatFlowError` | Upstream model provider returns an HTTP error code (e.g. 429, 500, 503). Secrets are redacted and raw `httpx`/`JSONDecodeError` `__cause__` chains are suppressed. | Implement exponential backoff or failover to a fallback engine. |
 | `CrossLoopTurnError` <VersionBadge version="0.4.1" status="stable" /> | `ChatFlowError`, `RuntimeError` | A turn or reset on a `SessionStore` session starts on one event loop while that session is already in use on another loop. `SQLiteSessionStore` does not raise it. `turn_timeout` does not cover this check. | Run all turns of a session on one event loop, or wait until the other loop's turn finishes. |
 | `ReentrantTurnError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError`, `RuntimeError` | Code started by a running turn starts another turn or reset for the same session. | Use `Runner.spawn_turn()` to queue a follow-up turn. |

@@ -1,6 +1,6 @@
 ---
 title: Observability & Debugging
-description: Production logging, telemetry, correlation IDs, tool tracing, and inspection strategies in chatflow-agent systems.
+description: Turn-level logging with turn_id, structured log fields, tool error correlation, and inspection strategies in chatflow-agent 0.5.
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -11,7 +11,7 @@ import { VersionBadge } from '@/components/docs/VersionBadge';
 
 Operating multi-agent swarms in production requires comprehensive visibility. When an agent hands off a conversation, invokes external APIs, or triggers fallbacks, operators need structured logs and correlation IDs to diagnose latency, investigate anomalies, and audit decisions.
 
-`chatflow-agent` v0.4.0 uses Python standard-library loggers for the runner, tools, session stores, provider engines, and channel integrations. Applications can attach their own structured formatter.
+`chatflow-agent` uses Python standard-library loggers for the runner, tools, session stores, provider engines, and channel integrations. Since `0.5.0`, every turn also logs its start, its end, and the steps in between under a single `turn_id`. Applications attach their own handlers and formatters; the SDK adds no logging dependency.
 
 ## Logger Hierarchy
 
@@ -19,7 +19,7 @@ All loggers are arranged under the `chatflow_agent` namespace. You can configure
 
 ```text
 chatflow_agent
-├── chatflow_agent.runner      (Tool execution failures with trace_id; failed rollbacks)
+├── chatflow_agent.runner      (Turn events with turn_id, tool failures, failed rollbacks)
 ├── chatflow_agent.tools       (Tool schema warnings, e.g. unresolved annotations)
 ├── chatflow_agent.memory      (Session deleted or modified during a turn)
 ├── chatflow_agent.engine
@@ -30,7 +30,7 @@ chatflow_agent
 └── chatflow_agent.whatsapp    (Signature rejections, duplicates, timeouts, outbound delivery)
 ```
 
-The SDK does not emit metrics or traces, and the engine loggers do not record request payloads, latency, or token counts. Add that instrumentation in your application if you need it.
+The SDK does not emit metrics or distributed traces, and the engine loggers do not record request payloads. Turn duration and the token counts a provider reports are available as log fields of the turn events below; export them to your metrics system from a logging handler if you need them.
 
 ## Configuring Structured Logging
 
@@ -53,6 +53,10 @@ class JSONLogFormatter(logging.Formatter):
             "module": record.module,
             "lineno": record.lineno,
         }
+        # Structured fields that chatflow_agent.runner adds to turn events (0.5.0+).
+        for field in ("event", "turn_id", "session_id", "agent_name", "outcome", "duration_ms"):
+            if hasattr(record, field):
+                log_entry[field] = getattr(record, field)
         if record.exc_info:
             log_entry["exception"] = self.formatException(record.exc_info)
         return json.dumps(log_entry)
@@ -76,20 +80,112 @@ if __name__ == "__main__":
     print("Structured logging configured.")
 ```
 
-## Trace Correlation with `trace_id`
+## Turn Logs with `turn_id`
 
-When a tool fails during execution, `Runner` automatically generates a random UUID `trace_id` and attaches it both to the internal log record and to the message delivered to the agent:
+<VersionBadge version="0.5.0" status="beta" />
 
-```text
-[ERROR] 2026-10-30T18:22:15Z chatflow_agent.runner: Tool execution failed [trace_id: 3c9b7e41-0f2d-4e92-bc12-f71e549d8802] - Tool: 'query_database' on agent 'BillingAgent': Error executing tool 'query_database': Connection timed out to db.internal.corp:5432
+Every turn that `Runner` executes receives a UUIDv4 `turn_id` once it holds the session lock. The `chatflow_agent.runner` logger then emits one record per step of that turn, and every record carries the same structured `extra` fields, so a log pipeline can group them without parsing the message text:
+
+| Field | Present on | Content |
+| :--- | :--- | :--- |
+| `event` | Every turn event | Event name, such as `turn.start` or `turn.end`. |
+| `turn_id` | Every turn event | UUIDv4 shared by all the records of one turn. |
+| `session_id` | Every turn event | The session ID. IDs that look like phone numbers (7 to 15 digits, optional leading `+`) are masked as their first four and last three characters, for example `5491***455`. |
+| `agent_name` | Every turn event | The agent active when the record is written. |
+| `outcome`, `duration_ms` | `turn.end` | `success`, `timeout`, `cancelled`, or `error`, and the turn's duration in milliseconds. |
+| `error_type` | Failed `turn.end`, tool errors, `turn.rollback_error` | Exception class name only. |
+
+### Turn Events
+
+| Event | Level | Extra fields | Emitted when |
+| :--- | :--- | :--- | :--- |
+| `turn.start` | `INFO` | — | The turn holds the session lock and starts. |
+| `turn.llm_call` | `DEBUG` | `provider`, `model` when known; `input_tokens`, `output_tokens`, `total_tokens`, `reasoning_tokens` only when the provider reports them | A model call returns. |
+| `turn.tool_call` | `DEBUG` | `tool_name` | A tool is about to run. |
+| `turn.tool_validation_error` | `WARNING` | `tool_name`, `error_type` | The model's tool arguments fail validation. |
+| `turn.tool_error` | `ERROR` | `trace_id`, `tool_name`, `error_type`, `original_error_type` | A tool raises an exception. |
+| `turn.handoff` | `INFO` | `target_agent_name` | A handoff to another agent completes. |
+| `turn.end` | `INFO` on success; `WARNING` on timeout or cancellation; `ERROR` on error | `outcome`, `duration_ms`, `error_type` (not on success) | The turn finishes, whatever the outcome. |
+| `turn.rollback_error` | `ERROR` | `error_type` | Restoring a failed turn's state fails; the stored session may still contain changes from that turn. |
+
+`duration_ms` is measured with `time.monotonic()` around the turn itself: time spent waiting for the session lock behind earlier turns is not included. Token counts are logged per model call as the provider reports them; the SDK does not add them up across calls or fill in missing values. A failure inside a logging handler never fails the turn, and `AgentResponse` and the stored session history do not change.
+
+If your application configures no logging at all, Python's last-resort handler still prints `WARNING` and `ERROR` records to standard error, so failed turns appear there by default.
+
+The following example collects the records of one turn whose tool fails:
+
+```python
+# [min-version: 0.5.0]
+# [executable]
+import logging
+
+from chatflow_agent import Agent, Runner, SessionStore, tool
+from chatflow_agent.testing import ScriptedEngine, call_tool, reply
+
+
+class TurnEventCollector(logging.Handler):
+    """Keep the turn events emitted by chatflow_agent.runner."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.records: list[logging.LogRecord] = []
+
+    def emit(self, record: logging.LogRecord) -> None:
+        self.records.append(record)
+
+
+@tool
+def lookup_order(order_id: str) -> str:
+    """Look up the status of an order."""
+    raise RuntimeError("database unavailable")
+
+
+collector = TurnEventCollector()
+runner_logger = logging.getLogger("chatflow_agent.runner")
+runner_logger.setLevel(logging.DEBUG)
+runner_logger.addHandler(collector)
+
+agent = Agent(name="Support", instructions="Help customers.", tools=[lookup_order])
+ScriptedEngine([
+    call_tool("lookup_order", order_id="A-17"),
+    reply("I could not check that order right now."),
+]).attach(agent)
+runner = Runner(starting_agent=agent, session_store=SessionStore())
+runner.run("customer-42", "Where is order A-17?")
+
+events = [record.event for record in collector.records]
+assert events == [
+    "turn.start",
+    "turn.llm_call",
+    "turn.tool_call",
+    "turn.tool_error",
+    "turn.llm_call",
+    "turn.end",
+]
+assert len({record.turn_id for record in collector.records}) == 1
+
+tool_error = collector.records[3]
+assert tool_error.trace_id == tool_error.turn_id
+assert tool_error.original_error_type == "RuntimeError"
+assert collector.records[-1].outcome == "success"
 ```
 
-The record is logged with `exc_info=True`, so your handler also receives the stack trace.
+`ScriptedEngine`, from `chatflow_agent.testing`, replays fixed model turns without calling a provider.
+
+## Trace Correlation with `trace_id`
+
+When a tool raises, `Runner` returns a generic error result to the model that contains a `trace_id`, and logs a `turn.tool_error` record with the same value. Since `0.5.0`, `trace_id` is the turn's `turn_id`, so the error result, the tool failure, and every other record of that turn share one identifier:
+
+```text
+[ERROR] chatflow_agent.runner: Tool execution failed [trace_id: c9a2f53e-3ace-4778-a700-2e3068a93066] [turn_id: c9a2f53e-3ace-4778-a700-2e3068a93066] - Tool: 'lookup_order' on agent 'Support' (error_type=ToolExecutionError, original_error_type=RuntimeError)
+```
+
+The record names the exception classes but not the exception text, and it has no stack trace: an exception message can contain secrets or personal data, so the SDK does not log it. Log the details you need inside the tool, under your own logger, before raising.
 
 ### Why Correlation Matters
 
 1. **User Privacy:** The model, and therefore the end user, receives only the generic message with the `trace_id`, not the exception text or internal addresses.
-2. **Deterministic Triage:** When a user reports *"My query failed at 18:22"*, support engineers can search directly for `trace_id: 3c9b7e41...` in logs to inspect the exception and its stack trace. The tool's arguments are not logged.
+2. **Deterministic Triage:** When a user reports a failed request, support engineers can search for its `trace_id` and find every record of that turn: the model calls, the tools that ran, the failure, and how the turn ended. The tool's arguments are not logged.
 
 ## Inspecting Response Telemetry
 
@@ -145,6 +241,6 @@ if session:
 ```
 
 <Callout type="warn" title="Sensitive Data in Logs">
-<code>chatflow-agent</code> does not install a global log filter, but in <code>v0.4.0</code> all provider engines (<code>OpenAIEngine</code>, <code>AnthropicEngine</code>, <code>GeminiEngine</code>) and <code>WhatsAppChannel</code> outbound requests share an automatic secret-redaction pipeline (covering plain, JSON-escaped, and percent-encoded credentials), never log request headers, and mask phone numbers in <code>WhatsAppChannel</code> logs and webhook JSON responses. Other content can still reach your logs, such as exception messages raised inside custom tools. Logging alone does not make a deployment compliant with SOC 2, GDPR, or similar frameworks; add redaction filters and retention policies that match your requirements.
+<code>chatflow-agent</code> does not install a global log filter, but all provider engines (<code>OpenAIEngine</code>, <code>AnthropicEngine</code>, <code>GeminiEngine</code>) and <code>WhatsAppChannel</code> outbound requests share an automatic secret-redaction pipeline (covering plain, JSON-escaped, and percent-encoded credentials), never log request headers, and mask phone numbers in <code>WhatsAppChannel</code> logs and webhook JSON responses. Runner turn events log exception class names, not exception messages. Other content can still reach your logs, such as what your own tools and handlers log. Logging alone does not make a deployment compliant with SOC 2, GDPR, or similar frameworks; add redaction filters and retention policies that match your requirements.
 </Callout>
 

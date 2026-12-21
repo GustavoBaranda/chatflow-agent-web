@@ -6,11 +6,12 @@ This policy covers the `chatflow-agent-web` website and the documentation tracks
 
 | Documentation Track | Associated SDK Release | Maintained | Notes |
 | :--- | :--- | :---: | :--- |
-| **`v0.4` (Latest / Stable)** | `0.4.1` | :white_check_mark: Yes | Default documentation track |
-| **`v0.3` (Previous Stable)** | `0.3.4` | :white_check_mark: Yes | Historical track for existing `0.3.x` deployments |
+| **`v0.5` (Latest / Beta)** | `0.5.0` | :white_check_mark: Yes | Default documentation track; the SDK labels this release Beta |
+| **`v0.4` (Previous Stable)** | `0.4.1` | :white_check_mark: Yes | Previous track for existing `0.4.x` deployments |
+| **`v0.3` (Legacy)** | `0.3.4` | :white_check_mark: Yes | Historical track for existing `0.3.x` deployments |
 | `< 0.3.0` | Legacy releases | :x: No | Not documented |
 
-Only releases published on PyPI are documented; builds published before a final release are not. `0.5.0`, published on 2026-12-21 and labeled Beta by the SDK, is listed in the changelog but is not documented by a track yet.
+Only releases published on PyPI are documented; builds published before a final release are not. `0.5.0` was published on 2026-12-21 as a final release that the SDK labels Beta, and is documented by the `v0.5` track.
 
 ---
 

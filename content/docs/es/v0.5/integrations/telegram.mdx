@@ -1,0 +1,171 @@
+---
+title: "Integración con Bots de Telegram"
+description: "Despliega asistentes de IA multi-agente en Telegram con python-telegram-bot, memoria de sesión, división de mensajes y controles de administración para grupos."
+sourceRevision: "5510264"
+sourceHash: "7ba8875283e88a9e63317ff61910ea95b0b05a4f5fbe80091bf86504c79a551e"
+---
+
+import { Callout } from 'fumadocs-ui/components/callout';
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
+import { Step, Steps } from 'fumadocs-ui/components/steps';
+import { Card, Cards } from 'fumadocs-ui/components/card';
+import { VersionBadge } from '@/components/docs/VersionBadge';
+
+`TelegramChannel` conecta enjambres de `chatflow-agent` con bots de Telegram. Impulsado por la biblioteca asíncrona `python-telegram-bot`, gestiona polling, aislamiento de sesiones por ID de chat, fragmentación automática de mensajes y políticas de seguridad para chats grupales.
+
+## Instalación
+
+Instala `chatflow-agent` con el extra `telegram` para incluir las dependencias requeridas (`python-telegram-bot>=21.0`):
+
+```bash
+pip install "chatflow-agent[telegram]==0.4.1"
+```
+
+## Configuración Rápida del Bot
+
+<Steps>
+  <Step>
+    ### Crear un Bot vía BotFather
+
+    1. Abre Telegram y busca [@BotFather](https://t.me/BotFather).
+    2. Envía `/newbot` y sigue las indicaciones para elegir un nombre público y un nombre de usuario.
+    3. Copia el token de API HTTP del bot generado.
+  </Step>
+
+  <Step>
+    ### Implementar el Script del Canal
+
+    Crea un script vinculando un `Runner` a `TelegramChannel`:
+
+```python
+import os
+from chatflow_agent import Agent, Runner
+from chatflow_agent.channels import TelegramChannel
+from chatflow_agent.core.memory import SQLiteSessionStore
+
+# Definir tu agente
+support_agent = Agent(
+    name="SupportBot",
+    instructions="You are a helpful customer support representative.",
+)
+
+# Configurar almacenamiento persistente de sesiones
+store = SQLiteSessionStore("telegram_sessions.db")
+runner = Runner(starting_agent=support_agent, session_store=store)
+
+# Inicializar el canal de Telegram
+telegram = TelegramChannel(
+    token=os.environ.get("TELEGRAM_BOT_TOKEN", "your-bot-token"),
+    start_message="Welcome! How can I assist you today?",
+)
+
+# Vincular runner y ejecutar bucle de sondeo (polling)
+telegram.attach(runner)
+
+if __name__ == "__main__":
+    print("Starting Telegram bot polling...")
+    telegram.run()
+```
+  </Step>
+</Steps>
+
+## Parámetros de Configuración del Canal
+
+El constructor de `TelegramChannel` acepta las siguientes opciones:
+
+| Parámetro | Tipo | Por Defecto | Descripción |
+| :--- | :--- | :--- | :--- |
+| `token` | `str` | *Requerido* | Token de Telegram Bot API emitido por @BotFather. |
+| `start_message` | `str` | `"Hello! I am your AI..."` | Mensaje de bienvenida enviado cuando un usuario ejecuta `/start`. |
+| `fallback_message` | `str` | `"Disculpa, ocurrió un..."` | Mensaje de cara al usuario enviado si falla la ejecución del modelo. |
+| `allowed_updates` | `list[str] \| None` | `None` | Restringe tipos de actualizaciones (ej. `["message"]`). Por defecto todas. |
+| `concurrent_updates` | `bool \| int \| BaseUpdateProcessor` | `False` | Keyword-only (`v0.4.0`). Habilita el procesamiento concurrente entre distintos chats (validado con `ConfigurationError`). |
+| `max_retry_after_seconds` | `float` | `60.0` | Keyword-only (`v0.4.0`). Tiempo máximo de espera (en segundos) ante `RetryAfter` por bloque saliente (validado con `ConfigurationError`). |
+| `turn_timeout` | `float \| None` | `None` | Keyword-only <VersionBadge version="0.4.1" status="stable" />. Duración máxima de cada turno, en segundos, que se pasa a `Runner.run_async()`. `None` deja los turnos sin límite. Ver [Tiempo límite del turno](#tiempo-límite-del-turno). |
+
+## Tiempo Límite del Turno
+
+<VersionBadge version="0.4.1" status="stable" />
+
+Desde `v0.4.1`, `TelegramChannel(..., turn_timeout=...)` limita cuánto puede durar cada turno. El canal pasa el valor a `Runner.run_async()` mediante `BaseChannel.dispatch_async(..., *, turn_timeout=None)`, así que el límite empieza a contar cuando el turno tiene el bloqueo de la sesión. El valor predeterminado, `None`, mantiene el comportamiento anterior, sin límite.
+
+```python
+# [min-version: 0.4.1]
+# [no-exec: requiere un token de bot de Telegram y el extra telegram]
+import os
+
+from chatflow_agent import TelegramChannel
+
+telegram = TelegramChannel(
+    os.environ["TELEGRAM_BOT_TOKEN"],
+    concurrent_updates=True,
+    turn_timeout=60.0,
+)
+```
+
+* **Validación:** El valor debe ser un número de segundos positivo y finito, y se guarda como `float`. Los booleanos, `0`, los números negativos, `nan`, `inf` y los valores no numéricos lanzan `ConfigurationError` al crear el canal.
+* **Al vencer:** El runner revierte la sesión, el bot envía `fallback_message` (si todavía no se envió ninguna parte de la respuesta) y el handler retorna, así que la siguiente actualización se procesa aunque `concurrent_updates` sea `False`. La línea de log indica `turn_timeout` y el `chat_id`, sin el texto del usuario ni el token del bot.
+* **Límites:** Una herramienta síncrona que ya empezó no se detiene; ese chat queda bloqueado hasta que termine, mientras los demás chats siguen recibiendo respuestas.
+
+Se recomienda un límite positivo en producción, sobre todo con `concurrent_updates=False` o con herramientas síncronas, donde un turno trabado retendría todas las actualizaciones siguientes.
+
+## Comandos Integrados y Seguridad en Grupos
+
+`TelegramChannel` incluye manejadores de comandos preconfigurados:
+
+### Comando `/start`
+Responde con `start_message` para incorporar a nuevos usuarios.
+
+### Comando `/reset`
+Delega en `await runner.reset_session_async(session_id)` (`v0.4.0`), limpiando el historial bajo el bloqueo de turno de la sesión, esperando cualquier trabajo síncrono pendiente y descargando escrituras SQLite en archivo al `ThreadPoolExecutor` dedicado de 4 workers (`_run_blocking`).
+
+<Callout type="warn" title="Seguridad en Chats Grupales y Supergrupos">
+En chats grupales y supergrupos, permitir que cualquier participante borre la conversación podría afectar a otros miembros. `TelegramChannel` impone verificación de roles:
+* **Creadores y Administradores:** Autorizados a ejecutar `/reset`.
+* **Miembros Estándar:** Ejecución denegada con la respuesta: `"Only group admins can reset the conversation."`.
+</Callout>
+
+```python
+# Lógica de seguridad aplicada internamente por TelegramChannel._handle_reset:
+# member = await context.bot.get_chat_member(chat_id=chat.id, user_id=user.id)
+# if member.status not in ("creator", "administrator"):
+#     await update.message.reply_text("Only group admins can reset the conversation.")
+#     return
+```
+
+## Fragmentación de Mensajes Salientes (`split_message`)
+
+Telegram impone un límite máximo estricto de **4096 caracteres por mensaje de texto**. Cuando un agente genera análisis extensos con formato, bloques de código o tablas, enviar el texto completo directamente provoca que la API de Telegram devuelva un error HTTP 400.
+
+`TelegramChannel` canaliza automáticamente las respuestas a través de `split_message`:
+
+```python
+# [min-version: 0.3.2]
+# [executable]
+from chatflow_agent.channels import split_message
+
+long_text = "Detailed agent analysis..." * 200
+chunks = split_message(long_text, max_len=4096)
+# Divide progresivamente por \n\n, \n, . , o espacios para preservar legibilidad
+```
+
+El canal entrega los fragmentos secuencialmente. `split_message` prioriza los límites de párrafo, de línea, de oración y, después, de palabra; cuando un fragmento no contiene ningún separador (por ejemplo, una URL muy larga), recurre a un corte forzado en `max_len`. Las longitudes se cuentan en caracteres de Python, y `max_len` debe ser positivo.
+
+En `v0.4.0`, si Telegram lanza `telegram.error.RetryAfter` al enviar un fragmento, `TelegramChannel` compara `retry_after` contra `max_retry_after_seconds` (por defecto `60.0`):
+* Si `retry_after <= max_retry_after_seconds`, espera `retry_after` segundos y reintenta **solo el fragmento no enviado** (hasta 3 reintentos) sin duplicar los ya entregados.
+* Si `retry_after > max_retry_after_seconds`, registra un error y **aborta el envío inmediatamente** sin esperar.
+* Si ocurre un fallo después de haber entregado al menos un fragmento, no envía un `fallback_message` contradictorio.
+
+## Indicadores de Escritura y Experiencia de Usuario
+
+Cuando llega un mensaje, `TelegramChannel` envía un único indicador `ChatAction.TYPING` antes de despachar el turno (los errores de esa llamada se ignoran). No se repite mientras el turno se ejecuta, por lo que en turnos largos el estado de escritura de Telegram puede desaparecer antes de que llegue la respuesta.
+
+## Gestión del Bucle de Eventos
+
+`run()` inicia el long polling y bloquea: controla el bucle de eventos por sí mismo mediante `run_polling()` de python-telegram-bot. En v0.4.0 también abre el ámbito `async with runner:` del runner asociado durante la vida de la aplicación (se abre en `post_init` y se cierra en `post_shutdown`), de modo que los turnos reutilizan conexiones agrupadas de Gemini. Pasar `close_loop=False` mantiene abierto el bucle de eventos después de que `run()` retorne:
+
+```python
+telegram.run(drop_pending_updates=True, close_loop=False)
+```
+
+`close_loop=False` no hace que `run()` pueda usarse dentro de un bucle de eventos que ya está en ejecución, como el de una aplicación FastAPI. `TelegramChannel` no ofrece un método de inicio no bloqueante.

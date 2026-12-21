@@ -1,0 +1,309 @@
+---
+title: "Runner y Ciclo de Vida de Ejecución"
+description: "Guía detallada del bucle conversacional multi-turno, resolución de motores, flujo de ejecución de herramientas, tiempos límite y reversión transaccional en chatflow-agent."
+sourceRevision: "5510264"
+sourceHash: "2da075cfffcfd5a9646b22a882de2a6789f93cb4d21e10374c3d8c7129d89a45"
+---
+
+import { VersionBadge } from '@/components/docs/VersionBadge';
+import { Callout } from 'fumadocs-ui/components/callout';
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
+
+El `Runner` es el motor de ejecución central de **chatflow-agent**. Impulsa el bucle conversacional de múltiples turnos, resuelve los motores de LLM, coordina la ejecución de herramientas, orquesta las transferencias autónomas (*handoffs*) y garantiza la seguridad transaccional del estado.
+
+Las aplicaciones interactúan con el `Runner` como su interfaz principal: tu código envía un `session_id` y un mensaje de usuario, y el `Runner` ejecuta el turno del diálogo hasta completarlo, retornando un `AgentResponse` fuertemente tipado.
+
+---
+
+## Constructor y Parámetros
+
+```python
+from chatflow_agent import Agent, OpenAIEngine, Runner
+from chatflow_agent.core.memory import SessionStore
+
+starting_agent = Agent(name="Greeter", instructions="Greet users warmly.", model="gpt-4o")
+memory_store = SessionStore()
+engine = OpenAIEngine()
+
+runner = Runner(
+    starting_agent=starting_agent,
+    session_store=memory_store,
+    engine=engine,
+    max_handoffs_per_turn=5,
+    max_tool_iterations=10,
+)
+```
+
+### Referencia Completa de Parámetros
+
+| Parámetro | Tipo | Predeterminado | Descripción |
+| :--- | :--- | :--- | :--- |
+| `starting_agent` | `Agent` | *Obligatorio* | Agente raíz asignado para gestionar turnos iniciales en sesiones nuevas. |
+| `session_store` | `BaseSessionStore \| SessionStore \| None` | `SessionStore()` | Backend de almacenamiento para el historial y los punteros del agente activo. |
+| `engine` | `BaseEngine \| None` | `GeminiEngine(...)` | Motor de LLM predeterminado cuando un agente no define el suyo propio. |
+| `api_key` | `str \| None` | `None` | Clave de API por defecto pasada al motor de respaldo si se omite `engine`. |
+| `max_handoffs_per_turn` | `int` | `5` | Número máximo de transferencias entre agentes permitidas en un único turno. |
+| `max_tool_iterations` | `int` | `10` | Número máximo de ciclos de razonamiento modelo-herramienta antes de forzar la terminación. |
+
+---
+
+## Indexación del Árbol de Agentes
+
+Al inicializarse, el `Runner` recorre recursivamente el `starting_agent` y cada compañero en su lista `handoffs`, construyendo un registro interno (`_agents_registry`). Esto asegura que cualquier agente destino pueda resolverse de forma instantánea durante las transferencias:
+
+```python
+# [min-version: 0.3.0]
+# [executable]
+from chatflow_agent import Agent, Runner
+
+billing = Agent(name="Billing", instructions="Billing", model="gpt-4o")
+support = Agent(name="Support", instructions="Support", handoffs=[billing], model="gpt-4o")
+
+runner = Runner(starting_agent=support)
+# Tanto Support como Billing quedan indexados automáticamente
+assert "Billing" in runner._agents_registry
+```
+
+Si un agente se instancia fuera del grafo de handoffs inicial, puedes registrarlo con `runner.register_agent(agent)`, pero en v0.4.0 eso no lo convierte en destino de transferencia: un agente solo puede transferir a los pares de sus propios `handoffs`. Los pares añadidos posteriormente con `add_handoff()` se registran automáticamente en su primer uso.
+
+La indexación también valida los nombres. En v0.4.0, dos instancias distintas de `Agent` con el mismo `name` en cualquier punto del grafo de handoffs lanzan `ValueError` al crear el `Runner` (un cambio incompatible respecto a v0.3.4, que conservaba silenciosamente la primera).
+
+---
+
+## Ciclo de Vida de Ejecución del Turno
+
+Cada invocación a `runner.run_async()` sigue una secuencia determinista protegida transaccionalmente en v0.4.0:
+
+```
+1. Adquisición del Bloqueo de Sesión y Actualización
+   ├── Rechaza turnos anidados de la misma sesión (ReentrantTurnError).
+   ├── Adquiere el bloqueo de la sesión (compartido por almacén, ID de sesión y
+   │   bucle de eventos, tanto para SessionStore como para SQLiteSessionStore).
+   │   La espera aquí no cuenta para turn_timeout.
+   └── session.refresh() recarga el historial, el agente activo y los metadatos
+       confirmados por turnos anteriores.
+
+2. Creación del Punto de Control (Checkpoint) y Fusión de Metadatos
+   ├── Guarda como punto de control una copia del historial, el agente activo
+   │   y una copia profunda de los metadatos.
+   └── Fusiona en la sesión los metadatos pasados a run_async().
+
+3. Ingestión del Mensaje Entrante
+   └── Añade Message(role=Role.USER, content=user_message) al historial.
+
+4. Bucle de Ejecución (Hasta max_tool_iterations)
+   ├── A. Resuelve el agente activo (desde session.active_agent)
+   ├── B. Resuelve el motor: agent.engine → agent.provider → agent.base_url
+   │      → Runner(engine=...) explícito → prefijo del nombre del modelo
+   │      → GeminiEngine predeterminado del Runner
+   ├── C. Genera el turno del modelo mediante engine.generate_turn_async()
+   ├── D. Si el Modelo Solicita Herramientas:
+   │      ├── Añade Message(role=Role.MODEL, tool_calls=[...])
+   │      ├── Ejecuta herramientas / evalúa transferencias sintéticas
+   │      ├── Si es Handoff: verifica max_handoffs_per_turn y luego intercambia el agente activo
+   │      └── Añade Message(role=Role.TOOL, tool_results=[...])
+   │      └── Continúa el bucle para la siguiente evaluación del modelo
+   └── E. Si se Genera Texto Final:
+          └── Añade Message(role=Role.MODEL, content=final_text)
+          └── Retorna AgentResponse
+
+5. Gestión de Excepciones / Cancelaciones / Tiempos Límite
+   └── Ante una excepción, una cancelación o turn_timeout, el punto de control
+       se restaura (session.restore_history) antes de propagar el error.
+```
+
+---
+
+## Seguridad Transaccional de Estado y Reversión (Rollback)
+
+Las interrupciones de red, los límites de cuota y las excepciones en herramientas pueden dejar el estado conversacional corrupto (como una llamada a herramienta huérfana sin su resultado correspondiente). En v0.4.0, el `Runner` hace que cada turno sea de todo o nada:
+
+* **Punto de Control Previo al Turno:** Tras adquirir el bloqueo y actualizar la sesión, el `Runner` guarda como punto de control una copia del historial, el agente activo y una copia profunda de los metadatos.
+* **Reversión Automática:** Si una excepción escapa del turno (por ejemplo, un `ProviderError` o un error inesperado de una herramienta), el turno se cancela (`asyncio.CancelledError`) o expira `turn_timeout`, el `Runner` restaura los tres mediante `session.restore_history(...)` y luego vuelve a lanzar la excepción. Con SQLite, se permite que una escritura ya en curso termine primero, de modo que la reversión nunca se solapa con ella.
+* **Garantía de Integridad:** El historial, el agente activo y los metadatos vuelven a su estado previo al turno, por lo que las llamadas huérfanas a herramientas nunca llegan a solicitudes posteriores al proveedor. Una reversión que falla se notifica como error, nunca como éxito.
+* **Límites:** Una reversión no puede deshacer los efectos secundarios externos de una herramienta (pagos, correos electrónicos, llamadas a APIs). Una herramienta síncrona que sigue ejecutándose en un hilo de trabajo tras un tiempo límite continúa ejecutándose; los turnos posteriores de la misma sesión esperan a que termine.
+* **Primer Turno de una Sesión Nueva:** `get_or_create()` crea la sesión y guarda los `metadata` de esa primera llamada antes de tomar el punto de control. Si el primer turno falla, se cancela o supera `turn_timeout`, la sesión queda con esos metadatos, el agente inicial y un historial vacío (también en un `SQLiteSessionStore` respaldado por archivo después de cerrarlo y volver a abrirlo). Los metadatos que se fusionan después del punto de control, como los de un turno posterior o los `context_updates` de un handoff, se revierten. Usa `store.delete(session_id)` para eliminar una sesión así.
+
+```python
+# [min-version: 0.4.0]
+# [executable]
+from chatflow_agent import Agent, ProviderError, Runner, SessionStore
+from chatflow_agent.core.engines.base import BaseEngine
+
+
+class FailingEngine(BaseEngine):
+    async def generate_turn_async(self, agent, history):
+        raise ProviderError("Upstream unavailable")
+
+
+store = SessionStore()
+agent = Agent(name="Support", instructions="Be concise.", engine=FailingEngine())
+runner = Runner(starting_agent=agent, session_store=store)
+
+try:
+    runner.run("chat-77", "Hello", metadata={"channel": "telegram"})
+    raise AssertionError("Expected ProviderError")
+except ProviderError:
+    pass
+
+session = store.get("chat-77")
+# El primer turno falló: su mensaje se revirtió, pero la sesión y los
+# metadatos guardados al crearla se conservan.
+assert session.history == []
+assert session.metadata == {"channel": "telegram"}
+assert session.active_agent.name == "Support"
+```
+
+### Parámetros de `run_async()`, `spawn_turn()` y `reset_session_async()`
+
+| Método | Firma | Notas |
+| :--- | :--- | :--- |
+| `run_async` | `run_async(session_id, user_message, metadata=None, *, turn_timeout=None) -> AgentResponse` | `turn_timeout` solo se acepta como argumento con nombre (*keyword-only*) y debe ser un número finito positivo (los booleanos se rechazan con `ValueError`). Empieza a contar cuando el turno obtiene el bloqueo de la sesión. Al expirar, el turno se revierte y se lanza `TimeoutError` (`asyncio.TimeoutError`). |
+| `run` | `run(session_id, user_message, metadata=None, *, turn_timeout=None) -> AgentResponse` | Envoltorio síncrono; lanza `RuntimeError` si se invoca desde un bucle de eventos en ejecución. <VersionBadge version="0.4.1" status="stable" /> `turn_timeout` es *keyword-only* y se pasa sin cambios a `run_async()`; `v0.4.0` no lo acepta. |
+| `spawn_turn` | `spawn_turn(session_id, user_message, metadata=None) -> asyncio.Task[AgentResponse]` | Inicia un turno como tarea independiente, por ejemplo un turno posterior encolado por una herramienta para su propia sesión. Se ejecuta después de que termine el turno actual; no lo esperes con `await` dentro de ese turno (provocaría un interbloqueo). |
+| `reset_session_async` | `reset_session_async(session_id) -> bool` | Limpia el historial bajo el bloqueo de turno de la sesión, espera trabajo síncrono pendiente, rechaza llamadas reentrantes con `ReentrantTurnError` y delega escrituras SQLite en archivo al `ThreadPoolExecutor` dedicado de 4 workers (`_run_blocking`). Devuelve `True` si existía una sesión y fue limpiada, o `False` si no existía sesión para `session_id`. |
+| `reset_session` | `reset_session(session_id) -> bool` | Envoltorio síncrono de `reset_session_async()`; devuelve `True` si limpió una sesión existente o `False` si no existía, y lanza `RuntimeError` dentro de un bucle de eventos activo. |
+
+```python
+# [min-version: 0.4.0]
+# [no-exec: requires a live model provider]
+import asyncio
+
+from chatflow_agent import Agent, Runner
+
+agent = Agent(name="Bot", instructions="Concise assistant", model="gemini-2.5-flash")
+
+async def main() -> None:
+    async with Runner(starting_agent=agent) as runner:
+        try:
+            response = await runner.run_async(
+                session_id="user-1",
+                user_message="Summarize the latest report.",
+                turn_timeout=45.0,
+            )
+            print(response.content)
+        except asyncio.TimeoutError:
+            # El turno se revirtió; la sesión está como antes.
+            print("The turn took too long.")
+
+asyncio.run(main())
+```
+
+---
+
+## Enfoque Asíncrono Nivel Base vs. Envoltorio Síncrono
+
+`chatflow-agent` está construido nativamente sobre `asyncio`.
+
+### Ejecución Asíncrona (`run_async`)
+La interfaz estándar y no bloqueante recomendada para backends web, workers en segundo plano y webhooks de mensajería:
+
+```python
+import asyncio
+from chatflow_agent import Agent, Runner
+
+async def main():
+    agent = Agent(name="Bot", instructions="Concise assistant", model="gpt-4o")
+    runner = Runner(starting_agent=agent)
+
+    # Procesar turno de forma asíncrona
+    response = await runner.run_async(
+        session_id="user-session-1",
+        user_message="Hello!",
+        metadata={"channel": "web"},
+    )
+    print(response.content)
+
+asyncio.run(main())
+```
+
+### Envoltorio Síncrono (`run`)
+Una utilidad de conveniencia para scripts, terminales interactivos (REPL) y pruebas unitarias:
+
+```python
+# [min-version: 0.3.0]
+# [no-exec: requires LLM engine for turn response]
+from chatflow_agent import Agent, Runner
+
+agent = Agent(name="Bot", instructions="Concise assistant", model="gpt-4o")
+runner = Runner(starting_agent=agent)
+
+# Ejecuta el bucle de eventos internamente
+response = runner.run(session_id="repl-1", user_message="Tell me a joke")
+print(response.content)
+```
+
+<Callout type="warn" title="Uso de run() Síncrono en Bucles Activos">
+No invoques <code>runner.run()</code> dentro de un bucle de eventos activo de asyncio (como dentro de un endpoint asíncrono de FastAPI o una tarea asíncrona). Python prohíbe la ejecución de bucles anidados. En entornos asíncronos, utiliza siempre <code>await runner.run_async()</code>.
+</Callout>
+
+---
+
+## Diferencias de Versión (v0.3.4 vs v0.4.0)
+
+El motor de ejecución `Runner` incorpora mejoras críticas de concurrencia y rendimiento entre versiones:
+
+### Versión Estable (`v0.3.4`)
+* <VersionBadge version="0.3.4" status="stable" /> Bucle multi-agente central con `max_handoffs_per_turn` y `max_tool_iterations`.
+* Bloqueo de sesión mediante `session.lock` serializando los mensajes por sesión.
+* Reversión transaccional basada en puntos de control ante excepciones del turno.
+
+### Mejoras en `v0.4.0`
+* <VersionBadge version="0.4.0" status="stable" /> **Grupo de Conexiones (`async with runner:`):** Dentro del ámbito, las peticiones a Gemini que el runner realiza en ese bucle de eventos comparten un único cliente `httpx` agrupado, que se cierra al salir del ámbito. `OpenAIEngine` y `AnthropicEngine` siguen abriendo un cliente por cada intento de petición. `Runner.run()`, `TelegramChannel.run()` y la aplicación de `WhatsAppChannel` abren este ámbito automáticamente:
+```python
+# [min-version: 0.4.0]
+# [no-exec: illustrative async connection pool pattern]
+from chatflow_agent import Agent, Runner
+
+agent = Agent(name="Bot", instructions="Helper", model="gemini-2.5-flash")
+runner = Runner(starting_agent=agent)
+
+async def handle_requests():
+    # Agrupa conexiones HTTP a lo largo de múltiples turnos
+    async with runner:
+        res1 = await runner.run_async("s1", "First query")
+        res2 = await runner.run_async("s1", "Second query")
+```
+* <VersionBadge version="0.4.0" status="stable" /> **Prevención de Turnos Reentrantes:** Invocar `runner.run_async()` de forma recursiva sobre la misma sesión (por ejemplo, si una herramienta ejecuta el runner sobre su propia sesión) es interceptado y bloqueado con un `ReentrantTurnError`.
+* <VersionBadge version="0.4.0" status="stable" /> **Rastreo de Cancelación en Hilos de Trabajo:** Cuando un turno asíncrono se cancela mientras una herramienta síncrona se ejecuta en un hilo, `chatflow-agent` rastrea el hilo trabajador para asegurar que la reversión nunca compita con escrituras pendientes.
+* <VersionBadge version="0.4.0" status="stable" /> **Protección contra Bucles Activos en `run()`:** Llamar al método síncrono `run()` dentro de un bucle de eventos activo lanza un `RuntimeError` explícito en lugar de bloquearse indefinidamente.
+* <VersionBadge version="0.4.1" status="stable" /> **Un Bucle de Eventos por Sesión de `SessionStore`:** Si una sesión del `SessionStore` en memoria ya está en uso en un bucle de eventos, un turno o reinicio para ella desde otro bucle lanza `CrossLoopTurnError` de inmediato, en lugar de esperar un lock que no puede compartirse entre bucles. Las tareas del mismo bucle siguen haciendo cola en orden. `SQLiteSessionStore` no lanza este error.
+
+---
+
+## Errores Comunes y Anti-Patrones
+
+### 1. Reinstanciar el `Runner` en Cada Petición
+El `Runner` indexa el árbol de agentes y administra las cachés de sesión. Crea un único `Runner` singleton durante el ciclo de vida de la aplicación y compártelo entre los manejadores de peticiones entrantes:
+```python
+# [INCORRECTO]: Recrear el Runner por petición HTTP reindexa árboles y reinicia los pools de conexión
+# def handle_post(msg):
+#     runner = Runner(starting_agent=agent)
+#     return runner.run("session", msg)
+
+# [CORRECTO]: Runner singleton reutilizado a través de peticiones
+runner = Runner(starting_agent=agent)
+async def handle_post(session_id: str, msg: str):
+    return await runner.run_async(session_id, msg)
+```
+
+### 2. Invocar `run()` Síncrono Dentro de Controladores Asíncronos
+```python
+# [INCORRECTO]: Lanza RuntimeError dentro de un bucle de eventos en ejecución
+# async def api_endpoint(req):
+#     return runner.run(req.session_id, req.message)
+
+# [CORRECTO]: Utiliza await runner.run_async
+async def api_endpoint(req_session_id: str, req_message: str):
+    return await runner.run_async(req_session_id, req_message)
+```
+
+### 3. Ignorar los Metadatos de `AgentResponse`
+`AgentResponse` entrega mucho más que solo texto. Inspecciona `active_agent_name`, `tool_calls_executed` y `handoff` para alimentar métricas e indicadores de interfaz de usuario:
+```python
+response = runner.run(session_id="s1", user_message="Check order 505")
+print(f"Handled by: {response.active_agent_name}")
+print(f"Tools used: {response.tool_calls_executed}")
+if response.handoff:
+    print(f"Handoff target: {response.handoff.target_agent_name} (Reason: {response.handoff.reason})")
+```

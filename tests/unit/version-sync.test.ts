@@ -7,14 +7,25 @@ import { describe, it, expect } from 'vitest';
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const SCRIPT = path.join(ROOT, 'scripts', 'check-version-sync.mjs');
 
+// v0.5 is registered but not published, so its release must not be required.
 const REGISTRY = `export const DOC_VERSIONS = {
+  'v0.5': {
+    track: 'v0.5',
+    sdkVersion: '0.5.0',
+    isDefault: false,
+    isPublic: false,
+  },
   'v0.4': {
     track: 'v0.4',
     sdkVersion: '0.4.1',
+    isDefault: true,
+    isPublic: true,
   },
   'v0.3': {
     track: 'v0.3',
     sdkVersion: '0.3.4',
+    isDefault: false,
+    isPublic: true,
   },
 };
 `;

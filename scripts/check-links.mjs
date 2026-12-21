@@ -85,10 +85,9 @@ function auditLinks() {
     const relPath = path.relative(rootDir, file).replace(/\\/g, '/');
     const content = fs.readFileSync(file, 'utf8');
 
-    // Determine track of current file
-    const isV04 = relPath.includes('/v0.4/');
-    const isV03 = relPath.includes('/v0.3/');
-    const currentTrack = isV04 ? 'v0.4' : isV03 ? 'v0.3' : 'unknown';
+    // Determine track of current file (e.g. content/docs/en/v0.5/... -> 'v0.5')
+    const trackMatch = relPath.match(/\/(v\d+\.\d+)\//);
+    const currentTrack = trackMatch ? trackMatch[1] : 'unknown';
 
     let match;
     while ((match = markdownLinkRegex.exec(content)) !== null) {
@@ -110,24 +109,16 @@ function auditLinks() {
       // Clean hash anchors or query parameters from the href
       const [hrefWithoutHash] = rawHref.split(/[?#]/);
 
-      // Check for accidental cross-version links
-      if (currentTrack === 'v0.4') {
-        // In v0.4, linking to unversioned /docs/... or /docs/v0.3/... is an accidental leak
-        if (
-          hrefWithoutHash.includes('/docs/v0.3') ||
-          (/^(\/[a-z]{2}(-[A-Z]{2})?)?\/docs(\/(?!v0\.4)[^/]+.*)?$/.test(hrefWithoutHash) &&
-            !hrefWithoutHash.includes('/docs/v0.4'))
-        ) {
+      // Check for accidental cross-version links: track content must link only to its own
+      // track, never to another track or to unversioned /docs routes (which resolve to the
+      // default track).
+      if (currentTrack !== 'unknown') {
+        const linkedTrack = (hrefWithoutHash.match(/\/docs\/(v\d+\.\d+)(?:\/|$)/) || [])[1];
+        const isDocsLink = /^(\/[a-z]{2}(-[A-Z]{2})?)?\/docs(\/|$)/.test(hrefWithoutHash);
+        const isLeak = linkedTrack ? linkedTrack !== currentTrack : isDocsLink && currentTrack !== 'v0.3';
+        if (isLeak) {
           console.error(
-            `❌ CROSS-VERSION LEAK in [${relPath}]:\n   Link: "${linkText}" -> ${rawHref}\n   Track: v0.4 content must not link to v0.3 or unversioned routes.\n`
-          );
-          crossVersionLeaks++;
-          continue;
-        }
-      } else if (currentTrack === 'v0.3') {
-        if (hrefWithoutHash.includes('/docs/v0.4')) {
-          console.error(
-            `❌ CROSS-VERSION LEAK in [${relPath}]:\n   Link: "${linkText}" -> ${rawHref}\n   Track: v0.3 stable content must not link to v0.4 prerelease routes.\n`
+            `❌ CROSS-VERSION LEAK in [${relPath}]:\n   Link: "${linkText}" -> ${rawHref}\n   Track: ${currentTrack} content must link only to ${currentTrack} routes.\n`
           );
           crossVersionLeaks++;
           continue;

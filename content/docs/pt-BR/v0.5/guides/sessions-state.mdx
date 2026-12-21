@@ -1,0 +1,279 @@
+---
+title: "Sessões e Estado da Conversação"
+description: "Guia completo sobre memória de sessão, poda por janela deslizante, persistência em memória e SQLite e deduplicação de mensagens no chatflow-agent."
+sourceRevision: "5510264"
+sourceHash: "d266b4c29f5a93224e594b12b77728c8ea4446bb10824639ff03be1c4ee33487"
+---
+
+import { VersionBadge } from '@/components/docs/VersionBadge';
+import { Callout } from 'fumadocs-ui/components/callout';
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
+
+Em sistemas conversacionais multiagente, o gerenciamento de estado envolve muito mais do que simples registros de mensagens. Uma sessão precisa rastrear o agente ativo no momento, sincronizar turnos concorrentes, podar o histórico do diálogo com segurança sem separar pares de chamada/resultado de ferramentas e persistir o contexto de forma confiável entre reinicializações.
+
+O **chatflow-agent** desacopla a memória e o estado da definição do `Agent`, concentrando-os em `SessionContext` e `SessionStore`.
+
+---
+
+## A Arquitetura do `SessionContext`
+
+Cada sessão de diálogo é encapsulada por um objeto `SessionContext`:
+
+```python
+from chatflow_agent import Agent
+from chatflow_agent.core.memory import SessionContext
+
+agent = Agent(name="Assistant", instructions="Helpful bot", model="gpt-4o")
+
+session = SessionContext(
+    session_id="user-session-1001",
+    initial_agent=agent,
+    max_turns=40,
+    metadata={"user_id": "cust_882", "channel": "whatsapp"},
+)
+
+assert session.active_agent.name == "Assistant"
+assert session.metadata["channel"] == "whatsapp"
+```
+
+### Propriedades e Métodos Fundamentais
+
+| Propriedade / Método | Descrição |
+| :--- | :--- |
+| `session_id` | String única que identifica a sessão em múltiplos canais e bancos de dados. |
+| `active_agent` | Ponteiro para a instância atual do `Agent` encarregada da conversa. |
+| `max_turns` | Quantidade máxima de turnos conversacionais completos mantidos em memória antes da poda. |
+| `history` | Lista de objetos tipados `Message` (`Role.SYSTEM`, `Role.USER`, `Role.MODEL`, `Role.TOOL`). |
+| `metadata` | Dicionário flexível para contexto do usuário, tokens, cabeçalhos de canal e flags. |
+| `lock` | `asyncio.Lock` assíncrono mantido pelo `Runner` durante um turno. Na v0.4.0, ele é compartilhado por store, ID de sessão e event loop em ambos os stores, de modo que os turnos de uma sessão rodam um de cada vez. |
+| `rollback_to(len)` | Trunca o histórico até o comprimento de um ponto de controle anterior. O próprio `Runner` reverte turnos com `restore_history(...)`, que também restaura o agente ativo e os metadados. |
+
+---
+
+## Poda de Histórico por Janela Deslizante de Turnos
+
+A truncagem ingênua de mensagens (como reter apenas as últimas $N$ mensagens individuais) é uma causa recorrente de erros de validação em APIs de LLM. Cortar mensagens brutas pode:
+1. Desvincular um resultado `Role.TOOL` de sua chamada correspondente em `Role.MODEL`, quebrando validações do provedor.
+2. Descartar instruções de prompt de sistema localizadas no início do histórico.
+3. Iniciar o contexto de entrada do LLM com uma mensagem do assistente ou ferramenta em vez de um turno do usuário.
+
+### O Algoritmo de Poda por Turnos Completos
+O `chatflow-agent` implementa um **algoritmo de agrupamento por turnos** robusto em `session._prune_history()`:
+
+1. **Preservação de Prompts de Sistema:** Todas as mensagens `Role.SYSTEM` são isoladas e preservadas permanentemente no início do contexto.
+2. **Agrupamento de Turnos:** Mensagens não relacionadas ao sistema são organizadas em turnos conversacionais discretos. Cada turno inicia estritamente com uma mensagem `Role.USER` e engloba todos os pensamentos subsequentes do modelo, chamadas de ferramentas e respostas.
+3. **Janela de Turnos:** Apenas os `max_turns` turnos completos mais recentes são preservados.
+4. **Garantia de Fronteira Limpa:** Turnos mais antigos são descartados progressivamente até que uma mensagem `Role.USER` seja encontrada, garantindo que pares de chamada e resultado de ferramentas nunca sejam separados.
+
+---
+
+## Mecanismos de Armazenamento de Sessão
+
+O `chatflow-agent` inclui dois mecanismos nativos de armazenamento que herdam de `BaseSessionStore`:
+
+### 1. Armazenamento em Memória (`SessionStore`)
+Mecanismo rápido baseado em dicionário em memória. Ele serializa os turnos de uma sessão dentro de um único event loop asyncio, mas o store em si não é thread-safe e não deve ser compartilhado entre threads ou processos sem sincronização externa. Ideal para testes, utilitários CLI e microsserviços sem estado onde as sessões são temporárias:
+
+```python
+from chatflow_agent import Agent, Runner, SessionStore
+
+store = SessionStore(default_max_turns=40)
+agent = Agent(name="Bot", instructions="Assistant", model="gpt-4o")
+runner = Runner(starting_agent=agent, session_store=store)
+
+# Sessões são criadas sob demanda
+session = store.get_or_create(session_id="session-alpha", default_agent=agent)
+assert session.session_id == "session-alpha"
+```
+
+### 2. Armazenamento Persistente SQLite (`SQLiteSessionStore`)
+Mecanismo baseado em banco de dados em arquivo, com zero dependências externas, que preserva os diálogos mesmo após reinicializações da aplicação:
+
+```python
+from chatflow_agent import SQLiteSessionStore
+
+# Armazenamento persistente em banco SQLite local
+sqlite_store = SQLiteSessionStore(
+    db_path="conversations.db",
+    default_max_turns=40,
+)
+```
+
+<Callout type="info" title="Parâmetros Exatos do SQLiteSessionStore">
+<code>SQLiteSessionStore</code> aceita <code>db_path</code> (padrão <code>"chatflow.db"</code>; <code>":memory:"</code> mantém os dados durante o tempo de vida do store), <code>default_max_turns</code> (padrão <code>40</code>) e <code>dedup_ttl_hours</code> (padrão <code>192</code>; desde a v0.4.1 deve ser um número finito de horas maior que <code>0</code> e no máximo <code>1000000</code>). Libere seus recursos com <code>store.close()</code> ou <code>with SQLiteSessionStore(...) as store:</code>. Ele não aceita parâmetros como <code>busy_timeout</code>; a concorrência de conexões com o banco de dados e o modo WAL de journaling são gerenciados internamente pelo framework.
+</Callout>
+
+### Esquema do Banco de Dados Relacional
+Ao ser inicializado, o `SQLiteSessionStore` cria e indexa automaticamente três tabelas:
+
+* `chatflow_sessions`: Armazena `session_id`, `active_agent_name`, `metadata_json` e carimbos de data/hora.
+* `chatflow_messages`: Armazena mensagens individuais serializadas em JSON. O schema declara `ON DELETE CASCADE`, mas o SQLite só o aplica com `PRAGMA foreign_keys=ON`, que o store não habilita; em vez disso, `delete()` e `clear_history()` removem as linhas de mensagens explicitamente.
+* `chatflow_processed_messages`: Rastreia IDs e datas de mensagens processadas para garantir deduplicação idempotente de webhooks.
+
+---
+
+## O Padrão de Resolução de Agentes (Agent Resolver)
+
+Ao restaurar uma sessão do SQLite após uma reinicialização da aplicação, o banco de dados guarda apenas o nome textual do agente (`active_agent_name: "BillingSpecialist"`).
+
+Para revincular a sessão persistida à instância Python real do `Agent` (com suas ferramentas, motores e transferências), o `Runner` registra automaticamente um **resolvedor de agentes**:
+
+```python
+from chatflow_agent import Agent, Runner, SQLiteSessionStore
+
+billing = Agent(name="Billing", instructions="Billing specialist", model="gpt-4o")
+support = Agent(name="Support", instructions="Support", handoffs=[billing], model="gpt-4o")
+
+store = SQLiteSessionStore(db_path="agents.db")
+
+# O Runner vincula automaticamente seu resolvedor interno de registro
+runner = Runner(starting_agent=support, session_store=store)
+
+# Se carregar sessões de forma independente fora do Runner:
+store.set_agent_resolver(lambda name: billing if name == "Billing" else support)
+
+# get() retorna None quando a sessão ainda não existe
+session = store.get("session-101")
+if session is None:
+    session = store.get_or_create("session-101", default_agent=support)
+assert session.active_agent.name in ["Billing", "Support"]
+```
+
+---
+
+## Deduplicação de Mensagens para Webhooks
+
+Plataformas de mensageria (como WhatsApp Cloud API e Telegram Webhooks) frequentemente reenviam mensagens de webhook caso o endpoint não confirme o recebimento dentro de um tempo estrito.
+
+O `chatflow-agent` inclui deduplicação nativa de mensagens:
+
+```python
+from chatflow_agent.core.memory import DEFAULT_DEDUP_TTL_HOURS, SessionStore
+
+# TTL padrão de 192 horas (8 dias), excedendo a janela de 7 dias de reenvio do WhatsApp
+assert DEFAULT_DEDUP_TTL_HOURS == 192
+
+store = SessionStore()
+
+msg_id = "wamid.HBgLMjAyNjEwMzAA"
+
+# record_processed_message() verifica e registra o ID em uma única etapa atômica:
+# True significa que o ID é novo; False significa que já foi visto dentro do TTL.
+if store.record_processed_message(msg_id):
+    # Processar a mensagem recém-registrada
+    pass
+else:
+    print(f"Skipping duplicate message: {msg_id}")
+```
+
+---
+
+## Diferenças entre Versões (v0.3.4 vs v0.4.0)
+
+O gerenciamento de sessões introduz otimizações de alta concorrência nas versões recentes:
+
+### Versão Estável (`v0.3.4`)
+* <VersionBadge version="0.3.4" status="stable" /> `SessionContext` com poda baseada em turnos completos e reversão apenas do histórico para exceções comuns.
+* Armazenamento `SessionStore` em memória e `SQLiteSessionStore` persistente.
+* TTL de deduplicação de mensagens de 8 dias (`DEFAULT_DEDUP_TTL_HOURS = 192`).
+
+### Melhorias na `v0.4.0`
+* <VersionBadge version="0.4.0" status="stable" /> **Pool Dedicado de Threads para E/S Bloqueante:** No `SQLiteSessionStore` em arquivo, operações de leitura e gravação em disco são descarregadas para um pool privado de 4 threads trabalhadoras (`_BLOCKING_IO_WORKERS = 4`) via `_run_blocking`. Isso impede que a latência de disco trave o loop de eventos assíncrono.
+* <VersionBadge version="0.4.0" status="stable" /> **`SessionDeletedError`:** Se um turno em execução armazenar uma mensagem depois que sua sessão SQLite foi excluída via `store.delete(session_id)`, o turno falha com `SessionDeletedError` em vez de gravar linhas órfãs. Leituras não o lançam, e um turno que ainda aguardava o bloqueio da sessão inicia uma sessão nova e vazia.
+* <VersionBadge version="0.4.0" status="stable" /> **Serialização por Sessão para SQLite:** Os turnos de uma mesma sessão SQLite compartilham um bloqueio por event loop e rodam um de cada vez; com um store em arquivo, eles começam na ordem de chegada. Depois de adquirir o bloqueio, o `Runner` chama `session.refresh()`, que recarrega o histórico, o agente ativo e os metadados confirmados por turnos anteriores (sem efeito para sessões em memória).
+* <VersionBadge version="0.4.0" status="stable" /> **Ciclo de Vida do Store:** `SQLiteSessionStore.close()` e `with SQLiteSessionStore(...) as store:` liberam as conexões e as threads trabalhadoras do store.
+* <VersionBadge version="0.4.0" status="stable" /> **Metadados em Todo Turno:** Os `metadata` passados para `run_async()` são mesclados na sessão a cada turno (na v0.3.4, eles apenas inicializavam sessões novas).
+* <VersionBadge version="0.4.0" status="stable" /> **Validação Estrita de Parâmetros:** Passar `max_turns <= 0` ou `default_max_turns <= 0` lança imediatamente um `ValueError`.
+* <VersionBadge version="0.4.0" status="stable" /> **SQLite em Memória:** `SQLiteSessionStore(db_path=":memory:")` mantém seus dados durante o tempo de vida do store através de uma única conexão compartilhada e protegida por bloqueio, e suas chamadas permanecem no event loop. Somente a string exata `":memory:"` é tratada dessa forma; qualquer outro caminho, incluindo uma URI `file:...?mode=memory`, usa as threads trabalhadoras.
+
+### Mudanças na `v0.4.1`
+* <VersionBadge version="0.4.1" status="stable" /> **Validação de `dedup_ttl_hours`:** `SessionStore` e `SQLiteSessionStore` aceitam apenas um número finito de horas maior que `0` e no máximo `1000000`; booleanos e strings também são rejeitados. Valores inválidos lançam `ConfigurationError`. O padrão continua `192`, e o valor armazenado é o que você passou. Na `v0.4.0`, `0` ou um valor negativo desativavam a deduplicação no `SessionStore` e criavam linhas que nunca expiravam no `SQLiteSessionStore`, e uma string numérica como `"48"` funcionava com o `SQLiteSessionStore`. As linhas de deduplicação existentes não mudam.
+
+```python
+# [min-version: 0.4.1]
+# [executable]
+import os
+
+from chatflow_agent import ConfigurationError, SessionStore, SQLiteSessionStore
+
+# Rejeitados desde a 0.4.1: zero, negativos, booleanos, strings, não finitos e > 1.000.000 horas
+for invalid in (0, -1, True, "48", float("inf"), 1_000_001):
+    try:
+        SessionStore(dedup_ttl_hours=invalid)
+        raise AssertionError(f"Expected ConfigurationError for {invalid!r}")
+    except ConfigurationError:
+        pass
+
+# Converta os valores lidos do ambiente antes de passá-los
+ttl_hours = float(os.environ.get("DEDUP_TTL_HOURS", "48"))
+with SQLiteSessionStore(db_path=":memory:", dedup_ttl_hours=ttl_hours) as store:
+    assert store.dedup_ttl_hours == 48.0
+```
+
+* <VersionBadge version="0.4.1" status="stable" /> **Uma Escrita por Turno no SQLite com Arquivo:** Durante um turno do `Runner`, um `SQLiteSessionStore` baseado em arquivo mantém em memória as mensagens novas, o agente ativo, os metadados, `clear_history()` e o corte por `max_turns`, e `commit_turn()` os grava em uma única transação `BEGIN IMMEDIATE` quando o turno termina. Se o processo cair no meio de um turno, o banco mantém o último turno completo, então a próxima requisição nunca recebe uma transcrição que termina em uma mensagem de usuário solta ou em uma chamada de ferramenta sem resultado. As mensagens que já existiam mantêm seu `id` e `created_at`. Chamadas a `add_message()`, `update_metadata()`, `set_active_agent()` ou `clear_history()` feitas fora de um turno continuam gravando imediatamente. O esquema não muda.
+* <VersionBadge version="0.4.1" status="stable" /> **`SessionDeletedError` em Escritas Diretas:** No `SQLiteSessionStore`, `update_metadata()` e `set_active_agent()` chamados fora de um turno do `Runner` lançam `SessionDeletedError` quando a sessão foi excluída, antes que a memória ou o banco mudem. `update_metadata({})` continua retornando sem tocar no banco.
+
+---
+
+## Exemplo Completo: Sessão de Webhook com Deduplicação
+
+```python
+# [min-version: 0.4.0]
+# [no-exec: illustrative async webhook handler]
+import asyncio
+from chatflow_agent import Agent, Runner, SQLiteSessionStore, tool
+
+@tool
+def check_order_status(order_id: str) -> dict:
+    """Check shipment tracking for an order ID."""
+    return {"order_id": order_id, "status": "IN_TRANSIT", "eta": "Tomorrow"}
+
+agent = Agent(
+    name="OrderTrackingAgent",
+    instructions="Assist customers with order queries. Use check_order_status.",
+    tools=[check_order_status],
+    model="gemini-2.5-flash",
+)
+
+# Use um caminho de arquivo para que sessões e registros de deduplicação sobrevivam a reinicializações.
+# ":memory:" os manteria apenas durante o tempo de vida deste objeto store.
+store = SQLiteSessionStore(db_path="webhook_sessions.db", default_max_turns=30)
+runner = Runner(starting_agent=agent, session_store=store)
+
+async def handle_inbound_webhook(user_phone: str, message_text: str, webhook_msg_id: str):
+    # 1. Guarda de deduplicação: registra o ID atomicamente e ignora se já foi visto
+    if not store.record_processed_message(webhook_msg_id):
+        print(f"Skipping duplicate webhook: {webhook_msg_id}")
+        return None
+
+    # 2. Executar turno com sessão persistente
+    response = await runner.run_async(
+        session_id=user_phone,
+        user_message=message_text,
+        metadata={"channel": "whatsapp", "phone": user_phone},
+    )
+    return response.content
+
+# Executar turno de exemplo
+res = asyncio.run(handle_inbound_webhook("+15550199", "Where is order 404?", "msg_id_001"))
+print("Webhook Response:", res)
+```
+
+---
+
+## Armadilhas Comuns e Boas Práticas
+
+### 1. Passar Argumentos Não Suportados ao `SQLiteSessionStore`
+```python
+# [INCORRECT]: "busy_timeout" is not an accepted parameter
+# store = SQLiteSessionStore(db_path="app.db", busy_timeout=5000)  # TypeError!
+
+# [CORRECT]: Pass only db_path, default_max_turns, and dedup_ttl_hours
+store = SQLiteSessionStore(db_path="app.db", default_max_turns=50, dedup_ttl_hours=192)
+```
+
+### 2. Fatiar o Histórico Manualmente
+Não remova itens diretamente de `session.history`. Fazer isso pode quebrar a alternância de mensagens de usuário e modelo ou separar chamadas de ferramentas de seus resultados. Confie sempre em `session._prune_history()` ou `session.rollback_to()`.
+
+### 3. Falta de Resolvedor de Agente ao Reconectar
+Ao carregar uma sessão persistida a partir de um banco SQLite em arquivo, certifique-se de que o `Runner` foi inicializado ou invoque `store.set_agent_resolver()`. Do contrário, a sessão instanciará um agente placeholder sem as suas ferramentas de domínio.

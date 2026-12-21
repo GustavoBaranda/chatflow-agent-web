@@ -8,7 +8,7 @@
 import { source } from '@/lib/source';
 import {
   type DocVersionTrack,
-  DEFAULT_STABLE_TRACK,
+  isPublicTrack,
 } from './docs-versions';
 import type { Metadata } from 'next';
 
@@ -130,7 +130,7 @@ export function resolveDocSeo({
   // 2. Robots directives:
   // - English fallback on localized routes: noindex, follow
   // - Latest Stable (v0.4) & Previous Stable (v0.3): index, follow
-  const isIndexable = (track === DEFAULT_STABLE_TRACK || track === 'v0.3') && !isFallback;
+  const isIndexable = isPublicTrack(track) && !isFallback;
   const robots: Metadata['robots'] = isIndexable
     ? {
         index: true,

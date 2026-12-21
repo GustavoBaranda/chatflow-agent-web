@@ -506,7 +506,9 @@ def run_validation(target_version: str, track: str | None = None) -> dict[str, A
     # Resolve track directory
     selected_track = track
     if not selected_track or selected_track == "auto":
-        selected_track = "v0.3" if target_version == "0.3.4" else "v0.4"
+        # Each release is validated against the track of its minor line (0.5.0 -> v0.5).
+        major, minor = target_version.split(".")[:2]
+        selected_track = f"v{major}.{minor}"
 
     target_docs_dir = DOCS_DIR if selected_track == "all" else os.path.join(DOCS_DIR, selected_track)
     snippets = collect_snippets(target_docs_dir)
@@ -565,8 +567,8 @@ def run_validation(target_version: str, track: str | None = None) -> dict[str, A
     return stats
 
 
-# Published releases that are not documented by any track yet.
-AUDIT_ONLY_VERSIONS = ["0.5.0"]
+# Published releases that no track documents (none at the moment).
+AUDIT_ONLY_VERSIONS: list[str] = []
 
 CONTENT_ROOTS = [
     os.path.join(ROOT_DIR, "content", "docs"),
@@ -629,12 +631,12 @@ def audit_prose_symbols(inspectors: list[ReleaseInspector], roots: list[str] | N
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Validate SDK documentation parity")
-    parser.add_argument("--version", choices=["0.3.4", "0.4.0", "0.4.1"], help="Target SDK version")
+    parser.add_argument("--version", choices=["0.3.4", "0.4.0", "0.4.1", "0.5.0"], help="Target SDK version")
     parser.add_argument("--track", choices=["v0.3", "v0.4", "all", "auto"], default="auto", help="Documentation track (default: auto)")
     parser.add_argument("--all", action="store_true", help="Validate all versions")
     args = parser.parse_args()
 
-    versions = ["0.3.4", "0.4.0", "0.4.1"] if args.all or not args.version else [args.version]
+    versions = ["0.3.4", "0.4.0", "0.4.1", "0.5.0"] if args.all or not args.version else [args.version]
     inspectors: list[ReleaseInspector] = []
 
     exit_code = 0

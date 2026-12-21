@@ -10,7 +10,7 @@ import { source, resolveDocPage } from '@/lib/source';
 import { TranslationNotice } from '@/components/docs/TranslationNotice';
 import { OutdatedNotice } from '@/components/docs/OutdatedNotice';
 import { VersionBadge } from '@/components/docs/VersionBadge';
-import { DEFAULT_STABLE_TRACK } from '@/config/docs-versions';
+import { DEFAULT_STABLE_TRACK, isPublicTrack, isValidVersionTrack } from '@/config/docs-versions';
 import { resolveDocSeo, createSocialMetadata } from '@/config/docs-seo';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { getDocStructuredData } from '@/lib/structured-data';
@@ -38,7 +38,13 @@ interface PageProps {
 }
 
 export async function generateStaticParams() {
-  const versionedParams = source.generateParams('slug', 'locale');
+  // Tracks that are not published on the site get no routes.
+  const versionedParams = source
+    .generateParams('slug', 'locale')
+    .filter((p) => {
+      const first = Array.isArray(p.slug) ? p.slug[0] : undefined;
+      return !isValidVersionTrack(first) || isPublicTrack(first);
+    });
 
   // For every stable track page ['v0.3', ...rest], also generate the unversioned alias [...rest]
   const unversionedParams = versionedParams
@@ -59,7 +65,7 @@ export async function generateMetadata({
 
   const { page, isFallback, isExplicitTrack, track, cleanSlug } = resolveDocPage(slug, locale);
 
-  if (!page) {
+  if (!page || !isPublicTrack(track)) {
     return {
       title: 'Documentation Not Found | chatflow-agent',
     };
@@ -99,7 +105,7 @@ export default async function Page({ params }: PageProps) {
 
   const { page, targetSlug, isFallback, track, cleanSlug, isExplicitTrack } = resolveDocPage(slug, locale);
 
-  if (!page) {
+  if (!page || !isPublicTrack(track)) {
     notFound();
   }
 

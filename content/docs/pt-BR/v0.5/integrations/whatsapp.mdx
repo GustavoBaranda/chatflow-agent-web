@@ -1,0 +1,206 @@
+---
+title: "WhatsApp Business Cloud API"
+description: "Integração do WhatsApp para ambientes de produção com Meta Cloud API, webhooks FastAPI, validação de assinatura HMAC e gerenciamento de janela de 24 horas."
+sourceRevision: "5510264"
+sourceHash: "6e9775ca1ede1d30493b68c4a478cd8e3d41d467419bc2bae278a2b4168b1210"
+---
+
+import { Callout } from 'fumadocs-ui/components/callout';
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
+import { Step, Steps } from 'fumadocs-ui/components/steps';
+import { Card, Cards } from 'fumadocs-ui/components/card';
+import { VersionBadge } from '@/components/docs/VersionBadge';
+
+O `WhatsAppChannel` conecta enxames multiagente diretamente à API oficial do Meta WhatsApp Business Cloud. Projetado para ambientes de produção corporativos, ele inclui um servidor ASGI FastAPI integrado, webhooks criptograficamente validados, deduplicação de mensagens, rastreamento da janela de atendimento ao cliente e mascaramento de privacidade para números de telefone.
+
+## Instalação
+
+Instale o `chatflow-agent` com o extra `whatsapp` (`fastapi>=0.110.0`, `uvicorn>=0.29.0`):
+
+```bash
+pip install "chatflow-agent[whatsapp]==0.4.1"
+```
+
+## Arquitetura e Fluxo de Mensagens
+
+```
+Meta WhatsApp Cloud API
+         |
+         |  POST /webhook (Signed JSON + X-Hub-Signature-256)
+         v
++-------------------------------------------------------------------+
+|                         WhatsAppChannel                           |
+|  1. HMAC SHA-256 Signature Verification (app_secret)              |
+|  2. Message-ID Deduplication (session store, at-most-once)        |
+|  3. Phone Number Masking in SDK Log Messages (_mask_phone)        |
+|  4. Immediate HTTP 200 Acknowledgement                            |
++---------------------------------+---------------------------------+
+                                  |
+                        dispatch_async()
+                                  |
+                                  v
++---------------------------------+---------------------------------+
+|                       chatflow-agent Runner                       |
+|   - Session Lock & Queue Timeout (queue_timeout_seconds=120)      |
+|   - Multi-Agent Turn Execution (llm_timeout_seconds=120)          |
+|   - Tool Calling & State Persistence                              |
++---------------------------------+---------------------------------+
+                                  |
+                                  v
++---------------------------------+---------------------------------+
+|                         Outbound Reply                            |
+|   - 24h Customer Service Window Check                             |
+|   - on_24h_window_expired Callback Hook                           |
+|   - Outbound Chunking (split_message)                             |
+|   - POST https://graph.facebook.com/v21.0/{phone_number_id}       |
++-------------------------------------------------------------------+
+```
+
+## Configuração Rápida do Webhook
+
+<Steps>
+  <Step>
+    ### Obter Credenciais da Meta Cloud API
+
+    No seu [Painel do Meta for Developers](https://developers.facebook.com/):
+    1. **Verify Token:** Um token secreto customizado que você define para verificação inicial do webhook.
+    2. **Access Token:** Token de Acesso permanente de Usuário do Sistema com permissões `whatsapp_business_messaging`.
+    3. **Phone Number ID:** O ID do seu número registrado do WhatsApp Business para testes ou produção.
+    4. **App Secret:** O App Secret da Meta localizado em Configurações do App &gt; Básico (usado na validação de assinatura HMAC).
+  </Step>
+
+  <Step>
+    ### Inicializar e Vincular o Canal
+
+```python
+import os
+from chatflow_agent import Agent, Runner
+from chatflow_agent.channels import WhatsAppChannel
+from chatflow_agent.core.memory import SQLiteSessionStore
+
+# Definir seu agente
+customer_service = Agent(
+    name="CustomerService",
+    instructions="Provide courteous, professional customer support.",
+)
+
+store = SQLiteSessionStore("whatsapp_sessions.db", dedup_ttl_hours=192)
+runner = Runner(starting_agent=customer_service, session_store=store)
+
+# Inicializar o Canal do WhatsApp. Leia todas as credenciais do ambiente sem
+# valor de fallback: assim, uma variável ausente falha na inicialização em vez
+# de rodar com um segredo publicamente conhecido.
+whatsapp = WhatsAppChannel(
+    verify_token=os.environ["WHATSAPP_VERIFY_TOKEN"],
+    access_token=os.environ["WHATSAPP_ACCESS_TOKEN"],
+    phone_number_id=os.environ["WHATSAPP_PHONE_NUMBER_ID"],
+    app_secret=os.environ["WHATSAPP_APP_SECRET"],
+    verify_signature=True,
+)
+
+whatsapp.attach(runner)
+
+if __name__ == "__main__":
+    # Executa o servidor ASGI FastAPI na porta 8000
+    whatsapp.run(host="0.0.0.0", port=8000)
+```
+  </Step>
+
+  <Step>
+    ### Configurar a URL do Webhook no Painel da Meta
+
+    Aponte a URL do Webhook da Meta para `https://seu-dominio.com/webhook` e informe o Verify Token correspondente. A Meta envia uma requisição `GET` para validar a subscrição, que o `WhatsAppChannel` responde imediatamente.
+  </Step>
+</Steps>
+
+## Padrões de Segurança e Verificação
+
+### Validação Criptográfica de Assinatura HMAC SHA-256
+
+A Meta assina toda carga útil de webhook POST recebida utilizando o seu App Secret e anexa a assinatura no cabeçalho `X-Hub-Signature-256`.
+
+<Callout type="warn" title="Política com Falha Segura (Fail-Closed)">
+Se `verify_signature=True` (o padrão), omitir `app_secret` lança `ValueError` quando o canal é construído. Após a construção, um cabeçalho `X-Hub-Signature-256` ausente, malformado ou inválido é rejeitado com `HTTP 403 Forbidden`. Nunca desative a verificação de assinatura em implantações públicas de produção.
+</Callout>
+
+### Validação de Requisições e Códigos de Status HTTP
+
+Antes que qualquer turno seja executado, o endpoint `POST /webhook` aplica estas verificações:
+
+| Condição | Resposta |
+| :--- | :--- |
+| Cabeçalho `Content-Length` ausente | `411 Length Required` |
+| Valor de `Content-Length` inválido, corpo que não é JSON válido ou JSON que não é um objeto | `400 Bad Request` |
+| `Content-Length` ou corpo maior que `max_body_size` (padrão 1 MB) | `413` |
+| `X-Hub-Signature-256` ausente, malformado ou inválido (com `verify_signature=True`) | `403 Forbidden` |
+| Requisição válida, incluindo entregas duplicadas e eventos `reaction` / `system` ignorados | `200 OK` |
+
+`GET /webhook` responde ao desafio de subscrição da Meta com uma comparação do verify token em tempo constante, e `GET /health` retorna um status de saúde. As rotas de documentação do FastAPI (`/docs`, `/redoc`, `/openapi.json`) ficam desabilitadas, a menos que você passe `enable_docs=True`.
+
+As requisições devem trazer um cabeçalho `Content-Length`; verifique se nenhum proxy à frente do servidor reenvia o corpo com codificação de transferência *chunked*.
+
+### Proteção de PII e Mascaramento de Números de Telefone
+
+O `WhatsAppChannel` mascara números de telefone nas mensagens de log do próprio SDK, mantendo os quatro primeiros e os três últimos caracteres. A Meta envia o número do remetente apenas com dígitos:
+
+```python
+# Telefone original recebido: "14155552671"
+# Saída registrada no log:   "1415***671"
+```
+
+O mascaramento se aplica tanto a essas linhas de log quanto ao campo `"sender"` do corpo da resposta JSON HTTP do webhook. O número original ainda é utilizado internamente:
+
+* no ID de sessão e nos metadados do turno (`"phone"`) e, portanto, no armazenamento de sessões;
+* no argumento passado para `on_24h_window_expired`;
+* nas requisições de saída para a Graph API da Meta.
+
+Trate o banco de dados de sessões e quaisquer logs customizados da aplicação como dados pessoais.
+
+## Concorrência, Timeouts, Retentativas de Saída e Prazos Limite
+
+A confirmação do webhook é imediata; em seguida, o turno é executado em segundo plano com limites configuráveis validados na construção com `ConfigurationError`:
+
+| Parâmetro | Padrão | Finalidade |
+| :--- | :--- | :--- |
+| `queue_timeout_seconds` | `120.0` | Keyword-only (`v0.4.0`). Espera máxima atrás de turnos anteriores da mesma sessão (número de telefone). Deve ser um número positivo e finito (booleanos rejeitados). Se expirar, o usuário recebe a `fallback_message` e o turno nunca é executado. |
+| `llm_timeout_seconds` | `120.0` | Limite (`float \| None`, alterado de `30.0` na `v0.3.4`) para o próprio turno (chamadas ao modelo, ferramentas, transferências), contado a partir do momento em que o turno detém a sessão. Ao expirar, o turno é cancelado e revertido, e a `fallback_message` é enviada. `None` ou `inf` não define limite. |
+| `max_outbound_retries` | `3` | Máximo de retentativas (`0..10`) para erros transitórios na entrega via Meta API (`429`, `5xx`, erros de rede). |
+| `outbound_base_delay` | `1.0` | Atraso base do backoff exponencial em segundos (`>= 0`). |
+| `outbound_max_delay` | `30.0` | Teto máximo do backoff exponencial em segundos (`>= 0`). |
+| `max_body_size` | `1_048_576` | Keyword-only (`v0.4.0`). Tamanho máximo em bytes do payload recebido (`> 0`). |
+| `enable_docs` | `False` | Keyword-only (`v0.4.0`). Controla a exposição das rotas FastAPI `/docs`, `/redoc` e `/openapi.json`. |
+
+Na `v0.4.0`, a entrega de saída exige validação HTTP `2xx` estrita com `follow_redirects=False` (rejeitando redirecionamentos `3xx` sem retentativa), interrompe os blocos restantes imediatamente se um bloco anterior falhar e envia `fallback_message` se o agente retornar resposta vazia. Na construção, também registra um aviso se `access_token` ou `phone_number_id` estiverem vazios.
+
+## Rastreamento da Janela de Atendimento de 24 Horas
+
+A Meta restringe estritamente o envio de mensagens livres para o intervalo de **24 horas após a última mensagem recebida do usuário**. Tentar enviar texto livre fora dessa janela retorna o código de erro `131047` da API da Meta.
+
+O `WhatsAppChannel` inclui um hook de callback dedicado chamado `on_24h_window_expired`. Ele é chamado com um único argumento, o número de telefone do destinatário (sem máscara). Na `v0.4.0`, qualquer valor de retorno awaitable de `on_24h_window_expired` é aguardado com `await` (incluindo funções `async def`, objetos com `async __call__` e wrappers `functools.partial`). Exceções lançadas pelo hook são registradas no log e não interrompem o canal:
+
+```python
+async def handle_expired_window(phone_number: str) -> None:
+    """Acionado quando uma resposta não pode ser entregue como mensagem livre."""
+    print(f"24h window closed for {phone_number}. Queuing template notification...")
+    # Disparar mensagem de modelo aprovada do WhatsApp, ticket de CRM ou fallback por email
+
+whatsapp = WhatsAppChannel(
+    verify_token="token",
+    access_token="token",
+    phone_number_id="id",
+    app_secret="secret",
+    on_24h_window_expired=handle_expired_window,
+)
+```
+
+## Deduplicação de Mensagens (TTL)
+
+Os webhooks da Meta frequentemente reenviam requisições HTTP duplicadas caso a latência da rede atrase a confirmação de recebimento. O `WhatsAppChannel` registra cada ID de mensagem no armazenamento de sessões vinculado (`SessionStore` ou `SQLiteSessionStore`) antes de enfileirar o turno. O TTL é o `dedup_ttl_hours` do store (padrão de 192 horas, 8 dias), por exemplo `SQLiteSessionStore(..., dedup_ttl_hours=192)`. <VersionBadge version="0.4.1" status="stable" /> Desde a `v0.4.1`, o valor deve ser um número finito de horas maior que `0` e no máximo `1000000`; qualquer outro, incluindo `0` e strings numéricas lidas de variáveis de ambiente, lança `ConfigurationError`, então converta esses valores antes com `float(...)`. Com SQLite, a verificação e o registro são uma única instrução atômica (requer SQLite 3.24 ou posterior). Cargas úteis duplicadas recebem respostas imediatas de `HTTP 200` sem reexecutar turnos dos agentes.
+
+<Callout type="warn" title="Entrega no máximo uma vez (at-most-once)">
+O ID da mensagem é registrado <em>antes</em> de o turno em segundo plano ser executado. Se o processo falhar ou reiniciar enquanto esse turno está em execução, a mensagem é perdida: as novas tentativas da Meta para ela são então descartadas como duplicatas.
+</Callout>
+
+O parâmetro sem efeito `dedup_ttl_hours` do construtor do `WhatsAppChannel` foi removido na `v0.4.0`; configure `dedup_ttl_hours` diretamente no `SQLiteSessionStore` ou `SessionStore`.
+
+Os IDs de mensagem são obtidos da carga útil. Na `v0.4.0`, uma mensagem no formato da Meta sem campo `"id"` recebe um ID determinístico SHA-256 (`gen_<sha256>`) derivado do JSON canônico da mensagem, mantendo consistência entre reinicializações do processo. Uma carga útil genérica (não Meta) sem ID recebe um UUID aleatório, de modo que nunca é tratada como duplicata.

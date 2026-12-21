@@ -19,7 +19,18 @@ const rootDir = path.resolve(__dirname, '..');
 const docsDir = path.join(rootDir, 'content', 'docs', 'en');
 const manifestPath = path.join(rootDir, 'src', 'config', 'docs-topics-manifest.ts');
 
-const TRACKS = ['v0.3', 'v0.4'];
+// Every track directory in the English tree (v0.3, v0.4, ...), oldest first.
+const TRACKS = fs.existsSync(docsDir)
+  ? fs
+      .readdirSync(docsDir, { withFileTypes: true })
+      .filter((d) => d.isDirectory() && /^v\d+\.\d+$/.test(d.name))
+      .map((d) => d.name)
+      .sort((a, b) => {
+        const [am, an] = a.slice(1).split('.').map(Number);
+        const [bm, bn] = b.slice(1).split('.').map(Number);
+        return am - bm || an - bn;
+      })
+  : [];
 
 function extractTopicsForTrack(track) {
   const trackDir = path.join(docsDir, track);
@@ -45,8 +56,10 @@ function extractTopicsForTrack(track) {
 }
 
 function generateManifestContent(topicsByTrack) {
-  const v03Formatted = topicsByTrack['v0.3'].map((t) => `    '${t}',`).join('\n');
-  const v04Formatted = topicsByTrack['v0.4'].map((t) => `    '${t}',`).join('\n');
+  const tracksFormatted = TRACKS.map((track) => {
+    const topics = topicsByTrack[track].map((t) => `    '${t}',`).join('\n');
+    return `  '${track}': [\n${topics}\n  ],`;
+  }).join('\n');
 
   return `/**
  * Topic Manifest for chatflow-agent-web.
@@ -60,12 +73,7 @@ function generateManifestContent(topicsByTrack) {
 import type { DocVersionTrack } from './docs-versions';
 
 export const TRACK_AVAILABLE_TOPICS: Record<DocVersionTrack, readonly string[]> = {
-  'v0.3': [
-${v03Formatted}
-  ],
-  'v0.4': [
-${v04Formatted}
-  ],
+${tracksFormatted}
 };
 `;
 }

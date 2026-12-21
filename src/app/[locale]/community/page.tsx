@@ -23,6 +23,7 @@ import {
   Heart,
 } from 'lucide-react';
 import type { Metadata } from 'next';
+import { DEFAULT_DOC_TRACK } from '@/config/docs-versions';
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
@@ -198,7 +199,7 @@ export default async function CommunityPage({
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
                 <Link
-                  href="/docs/v0.4/getting-started/quickstart"
+                  href={`/docs/${DEFAULT_DOC_TRACK}/getting-started/quickstart`}
                   className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-border bg-card px-4 text-sm font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary w-full sm:w-auto"
                 >
                   <span>{t('featuredDocsQuickstart')}</span>

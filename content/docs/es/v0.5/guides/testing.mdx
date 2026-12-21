@@ -1,0 +1,144 @@
+---
+title: "Pruebas con ScriptedEngine"
+description: "Prueba agentes, herramientas, handoffs y manejo de errores a través de un Runner real sin llamar a ningún proveedor de modelos, usando chatflow_agent.testing.ScriptedEngine."
+sourceRevision: "94d0dc3"
+sourceHash: "facf893c619ed419ea9573f7e8d6021350c25eec8bb298fe6c71cb51d6510b74"
+---
+
+import { VersionBadge } from '@/components/docs/VersionBadge';
+import { Callout } from 'fumadocs-ui/components/callout';
+
+<VersionBadge version="0.5.0" status="beta" />
+
+`chatflow_agent.testing` ofrece `ScriptedEngine`, un motor que reproduce un guion fijo de turnos del modelo. Tus agentes, herramientas, handoffs, sesiones y el `Runner` se ejecutan de verdad; solo se reemplaza el modelo, así que las pruebas son deterministas, no necesitan clave de API y no realizan ninguna petición de red.
+
+El módulo forma parte de la instalación base y no tiene dependencias adicionales. No importa ningún framework de pruebas, por lo que funciona con `pytest`, `unittest` o scripts simples.
+
+---
+
+## Pasos del Guion
+
+Un guion es una lista de pasos. Cada llamada que el runner hace al motor usa el siguiente paso, en orden:
+
+| Paso | El turno del modelo que produce |
+| :--- | :--- |
+| `reply(text)` | Una respuesta final con `text` y sin llamadas a herramientas. |
+| `call_tool(tool_name, **args)` | Una llamada a `tool_name` con `args`. La herramienta se ejecuta de verdad a través del `Runner`, incluida la validación de argumentos. `tool_name` es solo posicional, de modo que un parámetro de la herramienta también puede llamarse `tool_name`. |
+| `handoff_to(agent_name, reason=None)` | Una llamada a la herramienta de handoff del agente activo hacia `agent_name`. El nombre de la herramienta se resuelve cuando se ejecuta el paso, así que se manejan los nombres que `Agent` tuvo que desambiguar. |
+| `call_tools(*calls)` | Varias llamadas en un mismo turno del modelo, en orden. Cada argumento es un paso `call_tool(...)` o `handoff_to(...)`. |
+| `fail(error)` | Lanza `error` desde el motor, por ejemplo `fail(ProviderError("quota"))`. |
+| Un invocable `(agent, history)` | Cualquier `EngineTurnResult` que construyas, por ejemplo uno con `usage=TurnUsage(...)`. |
+
+Los IDs de las llamadas a herramientas son `call_1`, `call_2`, etc., contados por motor.
+
+## Probar un Flujo de Conversación
+
+`attach(*agents)` asigna el motor a cada agente y lo retorna. Un motor asignado a un agente tiene prioridad sobre `provider` y `base_url` del agente y sobre `Runner(engine=...)`, así que ninguna petición llega a un proveedor. Pasar el motor solo a `Runner(engine=...)` no basta cuando un agente define `provider` o `base_url`.
+
+```python
+# [min-version: 0.5.0]
+# [executable]
+from chatflow_agent import Agent, Runner, SessionStore, tool
+from chatflow_agent.testing import ScriptedEngine, call_tool, handoff_to, reply
+
+
+@tool
+def get_order(order_id: str) -> str:
+    """Return the status of an order."""
+    return f"Order {order_id}: delivered, refund requested"
+
+
+billing = Agent(name="Billing", instructions="Handle refunds.")
+triage = Agent(
+    name="Triage",
+    instructions="Route customers.",
+    tools=[get_order],
+    handoffs=[billing],
+)
+
+engine = ScriptedEngine([
+    call_tool("get_order", order_id="A-17"),
+    handoff_to("Billing", reason="Refund request"),
+    reply("Your refund is on its way."),
+]).attach(triage, billing)
+
+runner = Runner(starting_agent=triage, session_store=SessionStore())
+response = runner.run("customer-1", "Where is my refund for order A-17?")
+
+assert response.content == "Your refund is on its way."
+assert response.active_agent_name == "Billing"
+assert response.tool_calls_executed == ["get_order", "transfer_to_billing"]
+assert response.handoff is not None
+assert response.handoff.target_agent_name == "Billing"
+```
+
+## Inspeccionar las Llamadas al Motor
+
+Después de un turno, el motor te muestra lo que habría visto el modelo:
+
+* `calls` es una lista de registros `ScriptedCall`, uno por cada llamada al motor. Cada uno tiene el `agent_name` que estaba activo y una copia profunda del `history` que recibió, de modo que los turnos posteriores no lo modifican.
+* `remaining` es la cantidad de pasos que todavía no se usaron.
+
+Continuando el ejemplo anterior:
+
+```python
+# [min-version: 0.5.0]
+# [no-exec: continues the previous example]
+assert engine.remaining == 0
+assert [call.agent_name for call in engine.calls] == ["Triage", "Triage", "Billing"]
+
+# El resultado de la herramienta que recibió el modelo antes del handoff.
+tool_message = engine.calls[1].history[-1]
+assert tool_message.tool_results[0].tool_call_id == "call_1"
+assert tool_message.tool_results[0].content == "Order A-17: delivered, refund requested"
+```
+
+## Probar Fallos
+
+`fail(error)` lanza la excepción desde el motor, así que puedes comprobar cómo tu código maneja los errores del proveedor y la reversión del turno. Cuando el guion se agota, la siguiente llamada lanza `ScriptExhaustedError`. Es una subclase de `AssertionError`, por lo que los ejecutores de pruebas la informan como una prueba fallida; expone `agent_name` y `step_count`.
+
+```python
+# [min-version: 0.5.0]
+# [executable]
+from chatflow_agent import Agent, ProviderError, Runner, SessionStore
+from chatflow_agent.testing import ScriptedEngine, ScriptExhaustedError, fail, reply
+
+agent = Agent(name="Support", instructions="Help customers.")
+ScriptedEngine([
+    fail(ProviderError("quota exceeded")),
+    reply("Back online."),
+]).attach(agent)
+
+store = SessionStore()
+runner = Runner(starting_agent=agent, session_store=store)
+
+try:
+    runner.run("customer-2", "Hello?")
+    raise AssertionError("Expected ProviderError")
+except ProviderError:
+    pass
+# El turno fallido se revirtió.
+assert store.get("customer-2").history == []
+
+assert runner.run("customer-2", "Hello?").content == "Back online."
+
+# Ya se usaron ambos pasos: la siguiente llamada al modelo hace fallar la prueba.
+try:
+    runner.run("customer-2", "Are you there?")
+    raise AssertionError("Expected ScriptExhaustedError")
+except ScriptExhaustedError as err:
+    assert err.agent_name == "Support"
+    assert err.step_count == 2
+```
+
+Para probar el límite de iteraciones de herramientas, incluye en el guion más llamadas a herramientas de las que permite `max_tool_iterations`; consulta [`MaxIterationsError`](/docs/v0.5/production/error-handling#límite-de-iteraciones-de-herramientas-maxiterationserror).
+
+<Callout type="warn" title="Un motor por sesión concurrente">
+Los pasos se consumen en el orden de las llamadas, entre todos los agentes y sesiones que comparten el motor. Cuando se ejecutan concurrentemente turnos de distintas sesiones, asigna a cada sesión su propio motor y sus propios agentes, o los pasos pueden intercalarse.
+</Callout>
+
+## Páginas Relacionadas
+
+* [Runner y Ciclo de Vida de Ejecución](/docs/v0.5/guides/runner-lifecycle): qué hace el `Runner` con cada turno del modelo.
+* [Uso de Tokens](/docs/v0.5/providers#uso-de-tokens-turnusage): construye un paso invocable que informe `TurnUsage`.
+* [Observabilidad](/docs/v0.5/production/observability#registros-de-turno-con-turn_id): comprueba los eventos de turno que generan tus pruebas.

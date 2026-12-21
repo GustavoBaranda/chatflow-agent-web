@@ -2,7 +2,7 @@
 /**
  * Version Sync Audit for chatflow-agent-web.
  *
- * The documented SDK release of each track lives in src/config/docs-versions.ts.
+ * The documented SDK release of each public track lives in src/config/docs-versions.ts.
  * This check fails when the repository documents that describe supported versions
  * (README, SECURITY, AGENTS) do not name those releases, or when README or SECURITY
  * present a prerelease build as supported.
@@ -33,10 +33,11 @@ const PRERELEASE_FREE = ['README.md', 'SECURITY.md'];
 function readDocumentedReleases() {
   const source = fs.readFileSync(REGISTRY, 'utf8');
   const releases = [];
-  const entryRe = /track:\s*'(v\d+\.\d+)',\s*\n\s*sdkVersion:\s*'([^']+)'/g;
+  const entryRe = /track:\s*'(v\d+\.\d+)',\s*\n\s*sdkVersion:\s*'([^']+)'[\s\S]*?isPublic:\s*(true|false)/g;
   let match;
   while ((match = entryRe.exec(source)) !== null) {
-    releases.push({ track: match[1], version: match[2] });
+    // Tracks not published on the site are not documented yet.
+    if (match[3] === 'true') releases.push({ track: match[1], version: match[2] });
   }
   return releases;
 }

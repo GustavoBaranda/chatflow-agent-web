@@ -9,7 +9,7 @@ Official multilingual documentation platform and web portal for [**`chatflow-age
 `chatflow-agent-web` provides developer documentation, architecture deep dives, runnable code examples, and a release changelog for the `chatflow-agent` Python ecosystem.
 
 The platform is engineered with modern full-stack standards:
-- **Versioned Documentation Tracks:** One track per minor release line, each documenting its latest stable patch: `v0.4` (latest, default) and `v0.3` (previous). Only stable releases published on PyPI are documented.
+- **Versioned Documentation Tracks:** One track per minor release line, each documenting its latest published patch: `v0.5` (latest, default), `v0.4` (previous) and `v0.3` (legacy). Only final releases published on PyPI are documented.
 - **Native Multilingual Parity:** 100% topic and code block parity across three launch languages: English (`en`, authoritative source), Spanish (`es`), and Brazilian Portuguese (`pt-BR`).
 - **Automated SDK Parity & AST Validation:** Every code snippet is validated against official published Python wheels from PyPI to prevent documentation rot and signature drift.
 - **Search & Navigation Architecture:** Version-scoped full-text search powered by Fumadocs and isolated sidebar navigation trees.
@@ -22,10 +22,11 @@ The platform is engineered with modern full-stack standards:
 
 | Documentation Track | Documented SDK Release | Status | Indexability (SEO) | Architecture Focus |
 | :--- | :--- | :---: | :---: | :--- |
-| **`v0.4`** | `chatflow-agent==0.4.1` | **Latest / Stable (default)** | `index, follow` | Turn timeouts and rollback, runtime tool argument validation, native `httpx` Gemini engine, session locks |
-| **`v0.3`** | `chatflow-agent==0.3.4` | **Previous Stable** | `index, follow` | `google-genai` Gemini engine, SQLite sessions, handoffs |
+| **`v0.5`** | `chatflow-agent==0.5.0` | **Latest / Beta (default)** | `index, follow` | `MaxIterationsError`, turn logging with `turn_id`, `TurnUsage`, `ScriptedEngine` test engine, `CLIChannel` turn timeout |
+| **`v0.4`** | `chatflow-agent==0.4.1` | **Previous Stable** | `index, follow` | Turn timeouts and rollback, runtime tool argument validation, native `httpx` Gemini engine, session locks |
+| **`v0.3`** | `chatflow-agent==0.3.4` | **Legacy** | `index, follow` | `google-genai` Gemini engine, SQLite sessions, handoffs |
 
-`chatflow-agent` `0.5.0`, published on 2026-12-21 and labeled Beta by the SDK, has breaking changes and is not documented by a track yet: it appears in the changelog, the `v0.4` pages warn about it, and every install command on the site is pinned to `0.4.1`.
+`chatflow-agent` `0.5.0` was published on 2026-12-21 as a final release that the SDK labels Beta (`Development Status :: 4 - Beta`), with breaking changes from `0.4.x`. The `v0.5` track documents it and is the default; `v0.4` keeps documenting `0.4.1`, the last release labeled Production/Stable.
 
 The documented release of each track is defined in [`src/config/docs-versions.ts`](src/config/docs-versions.ts), and `pnpm run check:version-sync` keeps this README, the security policy and the agent guidelines in step with it. Patch releases update their track in place and get an entry in the `/[locale]/changelog` page; a new minor release adds a new track.
 
@@ -86,7 +87,7 @@ pnpm install
 
 ### 3. Provision Isolated SDK Releases for Parity Testing
 
-Download and verify the official PyPI wheels for SDK versions `0.3.4`, `0.4.0`, and `0.4.1`:
+Download and verify the official PyPI wheels for SDK versions `0.3.4`, `0.4.0`, `0.4.1`, and `0.5.0`:
 
 ```bash
 python scripts/ensure-sdk-releases.py --version all
@@ -115,7 +116,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser. The root pa
 | `pnpm run typecheck` | Run TypeScript type checking (`tsc --noEmit`) |
 | `pnpm test` | Run the Vitest unit and regression suite |
 | `pnpm run test:e2e` | Run the Playwright E2E browser suite (CI runs `--project=chromium`) |
-| `pnpm run test:sdk:parity` | Validate documentation snippets against SDK 0.3.4 (v0.3), 0.4.0 and 0.4.1 (v0.4), and audit SDK names mentioned in prose |
+| `pnpm run test:sdk:parity` | Validate documentation snippets against SDK 0.3.4 (v0.3), 0.4.0 and 0.4.1 (v0.4), and 0.5.0 (v0.5), and audit SDK names mentioned in prose |
 | `pnpm run test:sdk:stable` | Validate the v0.4 track against the SDK release it documents |
 | `pnpm run check:i18n` | Verify message key parity and translation freshness (`sourceHash`, Git-traceable `sourceRevision`) for docs and changelog |
 | `pnpm run check:links` | Audit internal documentation link and version consistency |
@@ -131,8 +132,9 @@ Open [http://localhost:3000](http://localhost:3000) in your browser. The root pa
 ```
 content/docs/
 ├── en/                      # Authoritative English documentation baseline
-│   ├── v0.3/                # Previous stable track (21 topics)
-│   └── v0.4/                # Latest stable track (23 topics)
+│   ├── v0.3/                # Legacy track (21 topics)
+│   ├── v0.4/                # Previous stable track (23 topics)
+│   └── v0.5/                # Latest track, labeled Beta by the SDK (24 topics)
 ├── es/                      # Spanish translation (same structure)
 └── pt-BR/                   # Brazilian Portuguese translation (same structure)
 content/changelog/
@@ -140,8 +142,8 @@ content/changelog/
 ```
 
 ### Section Taxonomy
-1. **Getting Started:** Overview (`index.mdx`), Installation, Quickstart, Core Concepts, and on `v0.4` What's New and the 0.3.4 → 0.4 Migration Guide
-2. **Core Architecture:** Agents, Runner Lifecycle, Tools, Sessions & State, Multi-Agent Handoffs
+1. **Getting Started:** Overview (`index.mdx`), Installation, Quickstart, Core Concepts, and What's New and Migration Guide pages (`v0.5`: 0.4.x → 0.5.0; `v0.4`: 0.3.4 → 0.4)
+2. **Core Architecture:** Agents, Runner Lifecycle, Tools, Sessions & State, Multi-Agent Handoffs, and on `v0.5` Testing with `ScriptedEngine`
 3. **Model Providers:** Providers Overview, OpenAI, Anthropic & Gemini, Ollama (Local)
 4. **Integrations & Channels:** Webhook, Telegram, WhatsApp
 5. **Production Patterns:** Configuration, Deployment, Observability, Security, Error Handling
@@ -153,10 +155,10 @@ content/changelog/
 1. **Authoritative Source:** English documentation in `content/docs/en/` is the sole technical source of truth.
 2. **Deterministic Fallback:** If a localized topic in `es` or `pt-BR` is missing, the router renders the authoritative English version, displays a `TranslationNotice` banner, and sets `<meta name="robots" content="noindex, follow" />` to safeguard SEO against duplicate English content on localized URLs.
 3. **Canonical Versioning:** 
-   - Documentation routes use explicit track prefixes (e.g., `/[locale]/docs/v0.4/guides/agents`).
-   - Unversioned paths (e.g., `/[locale]/docs/guides/agents`) redirect to the default `v0.4` track.
-   - Release aliases such as `/[locale]/docs/v0.4.1` or `/[locale]/docs/0.3.4` redirect to their track.
-4. **Stable Releases Only:** Prerelease builds are never documented or listed; `pnpm run check:stable` enforces this in docs, changelog and UI messages.
+   - Documentation routes use explicit track prefixes (e.g., `/[locale]/docs/v0.5/guides/agents`).
+   - Unversioned paths (e.g., `/[locale]/docs/guides/agents`) redirect to the default `v0.5` track.
+   - Release aliases such as `/[locale]/docs/v0.5.0`, `/[locale]/docs/v0.4.1` or `/[locale]/docs/0.3.4` redirect to their track.
+4. **Final Releases Only:** Prerelease builds are never documented or listed; `pnpm run check:stable` enforces this in docs, changelog and UI messages.
 
 ---
 

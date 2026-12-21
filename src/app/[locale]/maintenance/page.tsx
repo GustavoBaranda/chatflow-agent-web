@@ -3,7 +3,7 @@ import Image from 'next/image';
 import { redirect } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { routing } from '@/i18n/routing';
-import { DEFAULT_STABLE_TRACK, DOC_VERSIONS } from '@/config/docs-versions';
+import { DEFAULT_DOC_TRACK, DOC_VERSIONS } from '@/config/docs-versions';
 import {
   isMaintenanceModeEnabled,
   getMaintenanceEstimatedMinutes,
@@ -137,7 +137,7 @@ export default async function MaintenancePage({
 
           <div className="mt-4 flex items-center justify-between rounded-xl border border-border/80 bg-muted/60 px-3.5 py-2.5 font-mono text-xs text-foreground sm:text-sm">
             <span className="min-w-0 break-all selection:bg-primary/20">
-              {t('pypiCommand', { version: DOC_VERSIONS[DEFAULT_STABLE_TRACK].sdkVersion })}
+              {t('pypiCommand', { version: DOC_VERSIONS[DEFAULT_DOC_TRACK].sdkVersion })}
             </span>
             <span className="ml-2 text-[11px] font-sans font-medium text-muted-foreground">
               PyPI

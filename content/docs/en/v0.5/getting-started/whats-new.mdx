@@ -1,0 +1,128 @@
+---
+title: "What's New in 0.5.0"
+description: Overview of chatflow-agent 0.5.0 (Beta) — MaxIterationsError, turn logging with turn_id, TurnUsage, ScriptedEngine, CLIChannel turn_timeout, stricter session rules, and the deprecated webhook extra.
+---
+
+import { Callout } from 'fumadocs-ui/components/callout';
+import { Card, Cards } from 'fumadocs-ui/components/card';
+import { VersionBadge } from '@/components/docs/VersionBadge';
+
+<div className="mb-4 flex flex-wrap items-center gap-2">
+  <VersionBadge version="0.5.0" status="beta" />
+  <span className="text-xs text-slate-500 dark:text-slate-400">Release Comparison: v0.4.1 → v0.5.0</span>
+</div>
+
+**`chatflow-agent` `0.5.0`** was published on PyPI on December 21, 2026. It is the first release with the package classifier `Development Status :: 4 - Beta`, and it contains breaking changes for applications upgrading from `0.4.x`.
+
+<Callout type="warn" title="Breaking changes">
+Two changes can break existing code: exhausted tool iterations now raise `MaxIterationsError`, and `SQLiteSessionStore` metadata rejects non-finite numbers. Custom session stores used with `WhatsAppChannel` must also implement message deduplication. Read the [migration guide](/docs/v0.5/getting-started/migration) before upgrading.
+</Callout>
+
+## Release Highlights (`0.4.1` → `0.5.0`)
+
+| Area | `0.4.1` | `0.5.0` |
+| :--- | :--- | :--- |
+| **Tool iteration limit** | Stores and returns a fallback text | Raises **`MaxIterationsError`** and rolls the turn back |
+| **`Runner` limits** | Not validated | Booleans, non-integers, and out-of-range values raise **`ConfigurationError`** |
+| **Turn logging** | Tool failures logged with a random `trace_id` | Every turn logged under one **`turn_id`**, with structured fields |
+| **Token usage** | Not exposed | **`EngineTurnResult.usage`** with **`TurnUsage`** |
+| **Testing** | No test engine | **`chatflow_agent.testing.ScriptedEngine`** |
+| **`CLIChannel`** | No turn limit | Keyword-only **`turn_timeout`** |
+| **SQLite metadata** | Stores `NaN` and `Infinity` as invalid JSON | Raises **`JsonCodecError`** |
+| **Custom store deduplication** | Every message ID treated as new | Raises **`MessageDedupNotSupportedError`** until implemented |
+| **`webhook` extra** | Supported | Deprecated, removal scheduled for `0.6.0` |
+
+---
+
+## 1. Breaking Changes
+
+### Exhausted Tool Iterations Raise `MaxIterationsError`
+
+When a turn reaches `max_tool_iterations` while the model is still requesting tools, `Runner` raises `MaxIterationsError` and restores the session's history, active agent, and metadata. In `0.4.x` it stored a fallback text as a model reply and returned it. The exception exposes `agent_name`, `max_tool_iterations`, and `tool_calls_executed`. `TelegramChannel` and `WhatsAppChannel` answer with their `fallback_message`; `CLIChannel` prints the error and keeps reading input.
+
+`max_tool_iterations` must now be an integer of at least `1`, and `max_handoffs_per_turn` an integer of at least `0`. Other values raise `ConfigurationError` when `Runner` is built. Contributed by [@curforever](https://github.com/curforever) in [#280](https://github.com/GustavoBaranda/chatflow-agent/pull/280).
+
+See [Error Handling](/docs/v0.5/production/error-handling#tool-iteration-limit-maxiterationserror).
+
+### SQLite Session Metadata Rejects Non-Finite Numbers
+
+Writing `NaN`, `Infinity`, or `-Infinity` to `SQLiteSessionStore` metadata, at the top level or nested, raises `JsonCodecError` instead of storing text that strict JSON parsers reject. Inside a turn the check runs at commit and the turn is rolled back. Rows written by earlier releases keep loading. The in-memory `SessionStore` is unchanged.
+
+See [Sessions & State](/docs/v0.5/guides/sessions-state#finite-numbers-in-sqlite-metadata).
+
+---
+
+## 2. New Features
+
+### Turn-Level Logging with `turn_id`
+
+Every turn receives a UUIDv4 `turn_id`. The `chatflow_agent.runner` logger records the turn's start, model calls, tool calls, handoffs, and end with structured `extra` fields (`event`, `turn_id`, `session_id`, `agent_name`, and `outcome` and `duration_ms` at the end). The `trace_id` of tool errors reuses the `turn_id`, and tool error records name the exception classes without logging the exception text or a stack trace. `AgentResponse` and stored history are unchanged.
+
+See [Observability](/docs/v0.5/production/observability#turn-logs-with-turn_id).
+
+### Token Usage with `TurnUsage`
+
+`EngineTurnResult` gains a keyword-only `usage: TurnUsage | None`. `OpenAIEngine` (including OpenAI-compatible providers), `GeminiEngine`, and `AnthropicEngine` fill it when the provider reports usage, leaving missing fields as `None`. The counts also appear on the `turn.llm_call` log record. `TurnUsage` and `EngineTurnResult` are exported from `chatflow_agent`.
+
+See [Token Usage](/docs/v0.5/providers#token-usage-turnusage).
+
+### `ScriptedEngine` for Tests
+
+`chatflow_agent.testing.ScriptedEngine` replays a fixed script of model turns (`reply()`, `call_tool()`, `call_tools()`, `handoff_to()`, `fail()`, or a callable), so you can test agents, tools, and handoffs through a real `Runner` without calling a provider. A call after the last step raises `ScriptExhaustedError`.
+
+See [Testing with ScriptedEngine](/docs/v0.5/guides/testing).
+
+### `CLIChannel` Turn Timeout
+
+`CLIChannel(..., *, turn_timeout=None)` limits each turn it dispatches. On expiry the runner rolls the session back and `run()` prints the timeout and reads the next line. `BaseChannel.dispatch()` gains the same keyword-only `turn_timeout` as `dispatch_async()`.
+
+See [Quickstart](/docs/v0.5/getting-started/quickstart#limiting-each-cli-turn) and [Webhook & Custom Channels](/docs/v0.5/integrations/webhook).
+
+---
+
+## 3. Fixes and Deprecations
+
+### Custom Session Stores No Longer Accept Every Message ID
+
+A custom store built on `BaseSessionStore` inherited methods that treated every message ID as new, so `WhatsAppChannel` never skipped a duplicate delivery. Since `0.5.0`, those methods raise `MessageDedupNotSupportedError` until the store implements them and sets `supports_message_dedup = True`; otherwise the WhatsApp webhook answers HTTP 500. `SessionStore` and `SQLiteSessionStore` are unchanged.
+
+See [Custom Stores and Deduplication](/docs/v0.5/guides/sessions-state#custom-stores-and-deduplication).
+
+### `webhook` Extra Deprecated
+
+The `webhook` extra installs the same packages as `whatsapp` and has no built-in component. It remains available in `0.5.x` and is scheduled for removal in `0.6.0`. `chatflow-agent[all]` now references `[telegram,whatsapp]` and installs the same package set.
+
+See [Installation](/docs/v0.5/getting-started/installation).
+
+---
+
+## 4. Project Changes
+
+These changes affect how the SDK is published and maintained, not its API:
+
+* **Development status Beta:** the PyPI classifier changes from `Development Status :: 5 - Production/Stable` to `Development Status :: 4 - Beta`. Published `0.4.1` artifacts are unchanged, and the SDK's security policy now supports only `0.5.0`.
+* **Dependency audit:** a workflow runs `pip-audit` on the core wheel and the `all` extra for pull requests, pushes to `main`, and once a week; Dependabot proposes weekly updates.
+* **Pinned CI actions and build tools:** workflow actions use pinned commit SHAs and build tools use exact versions. Contributed by [@rahul05ranjan](https://github.com/rahul05ranjan) in [#285](https://github.com/GustavoBaranda/chatflow-agent/pull/285).
+* **Scope and limits documented:** the SDK README lists what one turn in one process guarantees and what it does not. Speech-to-text and text-to-speech stay outside the core install.
+
+## 5. New Public Names in `0.5.0`
+
+| Name | Import From | Kind |
+| :--- | :--- | :--- |
+| `MaxIterationsError` | `chatflow_agent` | Exception (`ChatFlowError`) |
+| `MessageDedupNotSupportedError` | `chatflow_agent` | Exception (`ChatFlowError`) |
+| `TurnUsage` | `chatflow_agent`, `chatflow_agent.core.engines` | Frozen dataclass |
+| `EngineTurnResult` | `chatflow_agent` (also `chatflow_agent.core.engines.base`) | Engine result class |
+| `ScriptedEngine`, `ScriptExhaustedError`, `reply`, `call_tool`, `call_tools`, `handoff_to`, `fail` | `chatflow_agent.testing` | Test helpers |
+| `BaseSessionStore.supports_message_dedup` | `chatflow_agent` | Class attribute |
+
+The full release notes, including the issue references, are in the [changelog](/en/changelog#v0.5.0) and the [SDK CHANGELOG](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.0/CHANGELOG.md).
+
+<Cards>
+  <Card title="Migrating from 0.4.x to 0.5.0" href="/en/docs/v0.5/getting-started/migration">
+    Breaking changes with before and after examples, and an upgrade checklist.
+  </Card>
+  <Card title="Testing with ScriptedEngine" href="/en/docs/v0.5/guides/testing">
+    Test agents, tools, and handoffs without calling a provider.
+  </Card>
+</Cards>

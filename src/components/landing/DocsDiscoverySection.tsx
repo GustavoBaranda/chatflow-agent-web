@@ -1,6 +1,7 @@
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { BookOpen, GitFork, Radio, ArrowRight } from 'lucide-react';
+import { DEFAULT_DOC_TRACK } from '@/config/docs-versions';
 
 export function DocsDiscoverySection() {
   const t = useTranslations('home');
@@ -10,7 +11,7 @@ export function DocsDiscoverySection() {
       title: t('docCard1Title'),
       description: t('docCard1Desc'),
       action: t('docCard1Action'),
-      href: '/docs/v0.4/getting-started/installation',
+      href: `/docs/${DEFAULT_DOC_TRACK}/getting-started/installation`,
       icon: BookOpen,
       color: 'text-blue-500 bg-blue-500/10',
     },
@@ -18,7 +19,7 @@ export function DocsDiscoverySection() {
       title: t('docCard2Title'),
       description: t('docCard2Desc'),
       action: t('docCard2Action'),
-      href: '/docs/v0.4/guides/agents',
+      href: `/docs/${DEFAULT_DOC_TRACK}/guides/agents`,
       icon: GitFork,
       color: 'text-violet-500 bg-violet-500/10',
     },
@@ -26,7 +27,7 @@ export function DocsDiscoverySection() {
       title: t('docCard3Title'),
       description: t('docCard3Desc'),
       action: t('docCard3Action'),
-      href: '/docs/v0.4/integrations/webhook',
+      href: `/docs/${DEFAULT_DOC_TRACK}/integrations/webhook`,
       icon: Radio,
       color: 'text-emerald-500 bg-emerald-500/10',
     },

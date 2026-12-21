@@ -1,0 +1,247 @@
+---
+title: "Observabilidade e Depuração"
+description: "Logging por turno com turn_id, campos de log estruturados, correlação de erros de ferramentas e estratégias de inspeção no chatflow-agent 0.5."
+sourceRevision: "94d0dc3"
+sourceHash: "86cf155cc52336b9a57fc61b8dcdfabc6ac4c2853ef33b438890f02afdb2ca2d"
+---
+
+import { Callout } from 'fumadocs-ui/components/callout';
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
+import { Step, Steps } from 'fumadocs-ui/components/steps';
+import { Card, Cards } from 'fumadocs-ui/components/card';
+import { VersionBadge } from '@/components/docs/VersionBadge';
+
+Operar enxames multiagente em produção requer visibilidade completa. Quando um agente transfere uma conversa, invoca APIs externas ou aciona fallbacks, os operadores precisam de logs estruturados e IDs de correlação para diagnosticar latências, investigar anomalias e auditar decisões.
+
+O `chatflow-agent` usa loggers da biblioteca padrão do Python para o runner, as ferramentas, os armazenamentos de sessão, os motores de provedores e as integrações de canais. Desde a `0.5.0`, cada turno também registra no log seu início, seu fim e as etapas intermediárias sob um único `turn_id`. As aplicações anexam seus próprios handlers e formatadores; o SDK não adiciona nenhuma dependência de logging.
+
+## Hierarquia de Loggers
+
+Todos os loggers estão organizados sob o namespace `chatflow_agent`. Você pode configurar a verbosidade globalmente ou ajustar componentes individuais:
+
+```text
+chatflow_agent
+├── chatflow_agent.runner      (Turn events with turn_id, tool failures, failed rollbacks)
+├── chatflow_agent.tools       (Tool schema warnings, e.g. unresolved annotations)
+├── chatflow_agent.memory      (Session deleted or modified during a turn)
+├── chatflow_agent.engine
+│   ├── chatflow_agent.engine.openai     (Retry warnings: HTTP status and connect errors)
+│   ├── chatflow_agent.engine.gemini     (Retry warnings for REST requests; API key redacted)
+│   └── chatflow_agent.engine.anthropic  (Retry warnings: HTTP status and connect errors)
+├── chatflow_agent.telegram    (Polling start, /reset permission errors, message errors)
+└── chatflow_agent.whatsapp    (Signature rejections, duplicates, timeouts, outbound delivery)
+```
+
+O SDK não emite métricas nem traces distribuídos, e os loggers dos motores não registram cargas úteis de requisições. A duração do turno e as contagens de tokens informadas por um provedor estão disponíveis como campos de log dos eventos de turno descritos abaixo; exporte-as para o seu sistema de métricas a partir de um handler de logging, se precisar delas.
+
+## Configurando Logging Estruturado
+
+Em ambientes de produção, formate os logs como registros JSON em linha única para que sistemas de ingestão centralizados (como Datadog, CloudWatch ou Google Cloud Logging) possam indexar os campos automaticamente:
+
+```python
+import json
+import logging
+import sys
+from chatflow_agent import Agent, Runner
+
+class JSONLogFormatter(logging.Formatter):
+    """Format log records as structured JSON."""
+    def format(self, record: logging.LogRecord) -> str:
+        log_entry = {
+            "timestamp": self.formatTime(record, self.datefmt),
+            "level": record.levelname,
+            "logger": record.name,
+            "message": record.getMessage(),
+            "module": record.module,
+            "lineno": record.lineno,
+        }
+        # Campos estruturados que chatflow_agent.runner adiciona aos eventos de turno (0.5.0+).
+        for field in ("event", "turn_id", "session_id", "agent_name", "outcome", "duration_ms"):
+            if hasattr(record, field):
+                log_entry[field] = getattr(record, field)
+        if record.exc_info:
+            log_entry["exception"] = self.formatException(record.exc_info)
+        return json.dumps(log_entry)
+
+def setup_production_logging(log_level: int = logging.INFO) -> None:
+    """Initialize structured JSON logging for chatflow-agent."""
+    handler = logging.StreamHandler(sys.stdout)
+    handler.setFormatter(JSONLogFormatter())
+    
+    # Configure root logger
+    root_logger = logging.getLogger("chatflow_agent")
+    root_logger.setLevel(log_level)
+    root_logger.handlers = [handler]
+    root_logger.propagate = False
+
+if __name__ == "__main__":
+    setup_production_logging()
+    
+    agent = Agent(name="ObservabilityBot", instructions="Test logging.")
+    runner = Runner(starting_agent=agent)
+    print("Structured logging configured.")
+```
+
+## Logs de Turno com `turn_id`
+
+<VersionBadge version="0.5.0" status="beta" />
+
+Cada turno que o `Runner` executa recebe um `turn_id` UUIDv4 assim que detém o bloqueio da sessão. O logger `chatflow_agent.runner` então emite um registro por etapa desse turno, e todos os registros carregam os mesmos campos estruturados em `extra`, de modo que um pipeline de logs pode agrupá-los sem analisar o texto da mensagem:
+
+| Campo | Presente em | Conteúdo |
+| :--- | :--- | :--- |
+| `event` | Todos os eventos de turno | Nome do evento, como `turn.start` ou `turn.end`. |
+| `turn_id` | Todos os eventos de turno | UUIDv4 compartilhado por todos os registros de um turno. |
+| `session_id` | Todos os eventos de turno | O ID da sessão. IDs que parecem números de telefone (de 7 a 15 dígitos, com `+` inicial opcional) são mascarados mostrando apenas os quatro primeiros e os três últimos caracteres, por exemplo `5491***455`. |
+| `agent_name` | Todos os eventos de turno | O agente ativo quando o registro é gravado. |
+| `outcome`, `duration_ms` | `turn.end` | `success`, `timeout`, `cancelled` ou `error`, e a duração do turno em milissegundos. |
+| `error_type` | `turn.end` com falha, erros de ferramenta, `turn.rollback_error` | Apenas o nome da classe da exceção. |
+
+### Eventos de Turno
+
+| Evento | Nível | Campos extras | Emitido quando |
+| :--- | :--- | :--- | :--- |
+| `turn.start` | `INFO` | — | O turno detém o bloqueio da sessão e começa. |
+| `turn.llm_call` | `DEBUG` | `provider`, `model` quando conhecidos; `input_tokens`, `output_tokens`, `total_tokens`, `reasoning_tokens` apenas quando o provedor os informa | Uma chamada ao modelo retorna. |
+| `turn.tool_call` | `DEBUG` | `tool_name` | Uma ferramenta está prestes a ser executada. |
+| `turn.tool_validation_error` | `WARNING` | `tool_name`, `error_type` | Os argumentos de ferramenta do modelo falham na validação. |
+| `turn.tool_error` | `ERROR` | `trace_id`, `tool_name`, `error_type`, `original_error_type` | Uma ferramenta lança uma exceção. |
+| `turn.handoff` | `INFO` | `target_agent_name` | Um handoff para outro agente é concluído. |
+| `turn.end` | `INFO` em caso de sucesso; `WARNING` em timeout ou cancelamento; `ERROR` em caso de erro | `outcome`, `duration_ms`, `error_type` (exceto em caso de sucesso) | O turno termina, qualquer que seja o resultado. |
+| `turn.rollback_error` | `ERROR` | `error_type` | A restauração do estado de um turno que falhou não dá certo; a sessão armazenada ainda pode conter alterações desse turno. |
+
+`duration_ms` é medido com `time.monotonic()` em torno do próprio turno: o tempo de espera pelo bloqueio da sessão atrás de turnos anteriores não é incluído. As contagens de tokens são registradas por chamada ao modelo, conforme o provedor as informa; o SDK não as soma entre chamadas nem preenche valores ausentes. Uma falha dentro de um handler de logging nunca faz o turno falhar, e o `AgentResponse` e o histórico armazenado da sessão não mudam.
+
+Se sua aplicação não configurar nenhum logging, o handler de último recurso do Python ainda imprime os registros `WARNING` e `ERROR` na saída de erro padrão, de modo que turnos com falha aparecem ali por padrão.
+
+O exemplo a seguir coleta os registros de um turno cuja ferramenta falha:
+
+```python
+# [min-version: 0.5.0]
+# [executable]
+import logging
+
+from chatflow_agent import Agent, Runner, SessionStore, tool
+from chatflow_agent.testing import ScriptedEngine, call_tool, reply
+
+
+class TurnEventCollector(logging.Handler):
+    """Keep the turn events emitted by chatflow_agent.runner."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.records: list[logging.LogRecord] = []
+
+    def emit(self, record: logging.LogRecord) -> None:
+        self.records.append(record)
+
+
+@tool
+def lookup_order(order_id: str) -> str:
+    """Look up the status of an order."""
+    raise RuntimeError("database unavailable")
+
+
+collector = TurnEventCollector()
+runner_logger = logging.getLogger("chatflow_agent.runner")
+runner_logger.setLevel(logging.DEBUG)
+runner_logger.addHandler(collector)
+
+agent = Agent(name="Support", instructions="Help customers.", tools=[lookup_order])
+ScriptedEngine([
+    call_tool("lookup_order", order_id="A-17"),
+    reply("I could not check that order right now."),
+]).attach(agent)
+runner = Runner(starting_agent=agent, session_store=SessionStore())
+runner.run("customer-42", "Where is order A-17?")
+
+events = [record.event for record in collector.records]
+assert events == [
+    "turn.start",
+    "turn.llm_call",
+    "turn.tool_call",
+    "turn.tool_error",
+    "turn.llm_call",
+    "turn.end",
+]
+assert len({record.turn_id for record in collector.records}) == 1
+
+tool_error = collector.records[3]
+assert tool_error.trace_id == tool_error.turn_id
+assert tool_error.original_error_type == "RuntimeError"
+assert collector.records[-1].outcome == "success"
+```
+
+`ScriptedEngine`, de `chatflow_agent.testing`, reproduz turnos fixos do modelo sem chamar um provedor; veja [Testes](/docs/v0.5/guides/testing).
+
+## Correlação de Rastreamento com `trace_id`
+
+Quando uma ferramenta lança uma exceção, o `Runner` retorna ao modelo um resultado de erro genérico que contém um `trace_id` e registra no log um evento `turn.tool_error` com o mesmo valor. Desde a `0.5.0`, o `trace_id` é o `turn_id` do turno, de modo que o resultado de erro, a falha da ferramenta e todos os outros registros desse turno compartilham um único identificador:
+
+```text
+[ERROR] chatflow_agent.runner: Tool execution failed [trace_id: c9a2f53e-3ace-4778-a700-2e3068a93066] [turn_id: c9a2f53e-3ace-4778-a700-2e3068a93066] - Tool: 'lookup_order' on agent 'Support' (error_type=ToolExecutionError, original_error_type=RuntimeError)
+```
+
+O registro informa as classes de exceção, mas não o texto da exceção, e não inclui stack trace: uma mensagem de exceção pode conter segredos ou dados pessoais, por isso o SDK não a registra. Registre os detalhes de que você precisa dentro da ferramenta, com seu próprio logger, antes de lançar a exceção.
+
+### Por Que a Correlação é Fundamental
+
+1. **Privacidade do Usuário:** O modelo e, portanto, o usuário final recebem apenas a mensagem genérica com o `trace_id`, não o texto da exceção nem endereços internos.
+2. **Triagem Determinística:** Quando um usuário relata uma requisição que falhou, engenheiros de suporte podem pesquisar pelo seu `trace_id` e encontrar todos os registros desse turno: as chamadas ao modelo, as ferramentas executadas, a falha e como o turno terminou. Os argumentos da ferramenta não são registrados no log.
+
+## Inspecionando a Telemetria da Resposta
+
+Toda invocação de `Runner.run()` ou `Runner.run_async()` retorna um objeto `AgentResponse` contendo metadados de execução:
+
+```python
+from chatflow_agent import Agent, Runner
+
+agent = Agent(name="Inspector", instructions="Provide analytical responses.")
+runner = Runner(starting_agent=agent)
+
+response = runner.run(
+    session_id="session-user-99",
+    user_message="Calculate quarterly forecast.",
+)
+
+# 1. Texto entregue ao usuário
+print(f"Content: {response.content}")
+
+# 2. Agente ativo final que formulou a resposta
+print(f"Active Agent: {response.active_agent_name}")
+
+# 3. Lista dos nomes das ferramentas executadas durante o turno
+print(f"Tools Executed: {response.tool_calls_executed}")
+
+# 4. Detalhes da transferência caso tenha ocorrido um handoff
+if response.handoff:
+    print(f"Transferred to: {response.handoff.target_agent_name}")
+    print(f"Reason: {response.handoff.reason}")
+```
+
+## Auditoria e Inspeção do Histórico da Conversa
+
+Para inspecionar os turnos conversacionais armazenados em uma sessão, recupere o contexto de sessão diretamente do armazenamento configurado:
+
+```python
+from chatflow_agent import Agent, Runner
+from chatflow_agent.core.memory import SessionStore
+
+store = SessionStore()
+agent = Agent(name="Support", instructions="Help customers.")
+runner = Runner(starting_agent=agent, session_store=store)
+
+# Executar o turno
+runner.run(session_id="sess-42", user_message="Hello, I need assistance.")
+
+# Inspecionar a sessão armazenada
+session = store.get(session_id="sess-42")
+if session:
+    print(f"Total Messages: {len(session.history)}")
+    for msg in session.history:
+        print(f"[{msg.role.value}] {msg.content}")
+```
+
+<Callout type="warn" title="Dados Sensíveis nos Logs">
+O <code>chatflow-agent</code> não instala nenhum filtro de log. Seus motores não registram cabeçalhos de requisição, o <code>GeminiEngine</code> remove sua chave de API das mensagens de erro e dos logs, e o <code>WhatsAppChannel</code> mascara números de telefone em suas próprias mensagens. Os eventos de turno do <code>Runner</code> registram os nomes das classes de exceção, não as mensagens de exceção. Outros conteúdos ainda podem chegar aos seus logs: o que suas próprias ferramentas e handlers registram, corpos de erro de provedores incluídos em <code>ProviderError</code> (com tamanho limitado) e respostas de erro da Meta. O logging por si só não torna uma implantação conforme com SOC 2, LGPD/GDPR ou frameworks semelhantes; adicione filtros de redação e políticas de retenção adequados aos seus requisitos.
+</Callout>

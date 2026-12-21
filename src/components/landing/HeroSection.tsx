@@ -1,7 +1,7 @@
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { GitHubIcon } from '@/components/ui/icons';
-import { DEFAULT_STABLE_TRACK, DOC_VERSIONS } from '@/config/docs-versions';
+import { DEFAULT_DOC_TRACK, DOC_VERSIONS } from '@/config/docs-versions';
 import { ArrowDown, ArrowRight, BookOpen, Sparkles } from 'lucide-react';
 
 export function HeroSection() {
@@ -12,7 +12,7 @@ export function HeroSection() {
       {/* Release & Runtime Badge */}
       <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3.5 py-1 text-xs font-semibold text-primary shadow-xs transition-colors hover:bg-primary/15">
         <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        <span className="truncate">{t('badge', { version: DOC_VERSIONS[DEFAULT_STABLE_TRACK].sdkVersion })}</span>
+        <span className="truncate">{t('badge', { version: DOC_VERSIONS[DEFAULT_DOC_TRACK].sdkVersion })}</span>
       </div>
 
       {/* Main Hero Heading */}
@@ -29,7 +29,7 @@ export function HeroSection() {
       </p>
 
       <Link
-        href="/docs/v0.4/getting-started/core-concepts"
+        href={`/docs/${DEFAULT_DOC_TRACK}/getting-started/core-concepts`}
         className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-primary transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-primary"
       >
         <span>{t('chatflowConcepts')}</span>

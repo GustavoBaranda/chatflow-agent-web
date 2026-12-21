@@ -1,4 +1,5 @@
 import { getVersionPageTree, createUnversionedPageTree } from '@/lib/source';
+import { DEFAULT_DOC_TRACK, PUBLIC_DOC_TRACKS } from '@/config/docs-versions';
 import { DocsLayoutClient } from '@/components/docs/DocsLayoutClient';
 import type { ReactNode } from 'react';
 
@@ -10,16 +11,16 @@ export default async function Layout({
   children: ReactNode;
 }) {
   const { locale } = await params;
-  const v03Tree = getVersionPageTree('v0.3', locale);
-  const v04Tree = getVersionPageTree('v0.4', locale);
-  const v04UnversionedTree = createUnversionedPageTree(v04Tree, 'v0.4');
+  const trees = Object.fromEntries(
+    PUBLIC_DOC_TRACKS.map((track) => [track, getVersionPageTree(track, locale)]),
+  );
+  const unversionedTree = createUnversionedPageTree(
+    getVersionPageTree(DEFAULT_DOC_TRACK, locale),
+    DEFAULT_DOC_TRACK,
+  );
 
   return (
-    <DocsLayoutClient
-      v03Tree={v03Tree}
-      v04Tree={v04Tree}
-      v03UnversionedTree={v04UnversionedTree}
-    >
+    <DocsLayoutClient trees={trees} unversionedTree={unversionedTree}>
       {children}
     </DocsLayoutClient>
   );

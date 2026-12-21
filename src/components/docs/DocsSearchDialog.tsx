@@ -4,14 +4,14 @@ import { usePathname } from 'next/navigation';
 import DefaultSearchDialog, {
   type DefaultSearchDialogProps,
 } from 'fumadocs-ui/components/dialog/search-default';
-import type { DocVersionTrack } from '@/config/docs-versions';
+import { detectTrackFromPathname, type DocVersionTrack } from '@/config/docs-versions';
 
 /**
  * Version-Aware Search Dialog component.
  *
- * Automatically detects the current documentation track from the active URL path,
- * defaulting to the stable v0.3 track for unversioned routes or home pages, and
- * scoping queries to v0.4 when browsing prerelease documentation.
+ * Automatically detects the current documentation track from the active URL path and
+ * scopes queries to it; unversioned routes and pages outside the docs use the default
+ * track.
  *
  * Prevents DOM leakage when closed and removes redundant global version tags
  * that duplicate the functional version selector.
@@ -19,8 +19,7 @@ import type { DocVersionTrack } from '@/config/docs-versions';
 export function DocsSearchDialog(props: DefaultSearchDialogProps) {
   const pathname = usePathname() || '';
 
-  // Determine active track: explicitly v0.3 if inside previous stable docs, else default latest stable v0.4
-  const activeTrack: DocVersionTrack = pathname.includes('/docs/v0.3') ? 'v0.3' : 'v0.4';
+  const activeTrack: DocVersionTrack = detectTrackFromPathname(pathname);
 
   // Do not render anything into DOM when dialog is closed to prevent footer leakage above navbar
   if (!props.open) {

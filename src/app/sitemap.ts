@@ -6,7 +6,7 @@ import {
   isGenuineTranslation,
   resolveDocSeo,
 } from '@/config/docs-seo';
-import { DEFAULT_STABLE_TRACK, PREVIOUS_STABLE_TRACK } from '@/config/docs-versions';
+import { DEFAULT_DOC_TRACK, PREVIOUS_STABLE_TRACK, PUBLIC_DOC_TRACKS } from '@/config/docs-versions';
 import { hasChangelogTranslation } from '@/lib/changelog';
 
 /**
@@ -65,11 +65,17 @@ export default function sitemap(): MetadataRoute.Sitemap {
     });
   }
 
-  // 3. Stable Documentation Pages (v0.4 Latest / Stable and v0.3 Previous Stable)
-  const tracksToIndex = [
-    { track: DEFAULT_STABLE_TRACK, overviewPriority: 0.9, pagePriority: 0.8, changeFrequency: 'weekly' as const },
-    { track: PREVIOUS_STABLE_TRACK, overviewPriority: 0.6, pagePriority: 0.5, changeFrequency: 'monthly' as const },
-  ];
+  // 3. Documentation Pages of every public track: the default track ranks highest,
+  // the previous release line next, and older tracks last.
+  const tracksToIndex = PUBLIC_DOC_TRACKS.map((track) => {
+    if (track === DEFAULT_DOC_TRACK) {
+      return { track, overviewPriority: 0.9, pagePriority: 0.8, changeFrequency: 'weekly' as const };
+    }
+    if (track === PREVIOUS_STABLE_TRACK) {
+      return { track, overviewPriority: 0.6, pagePriority: 0.5, changeFrequency: 'monthly' as const };
+    }
+    return { track, overviewPriority: 0.4, pagePriority: 0.3, changeFrequency: 'yearly' as const };
+  });
 
   for (const { track, overviewPriority, pagePriority, changeFrequency } of tracksToIndex) {
     const englishPages = source

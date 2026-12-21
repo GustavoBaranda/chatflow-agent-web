@@ -1,0 +1,155 @@
+---
+title: Migrating from 0.4.x to 0.5.0
+description: Step-by-step guide for upgrading chatflow-agent from 0.4.x to 0.5.0 (Beta) — MaxIterationsError, Runner limit validation, finite SQLite metadata, custom store deduplication, and the deprecated webhook extra.
+---
+
+import { Callout } from 'fumadocs-ui/components/callout';
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
+import { VersionBadge } from '@/components/docs/VersionBadge';
+
+<div className="mb-4 flex flex-wrap items-center gap-2">
+  <VersionBadge version="0.5.0" status="beta" />
+  <span className="text-xs text-slate-500 dark:text-slate-400">Upgrade Path: v0.4.x → v0.5.0</span>
+</div>
+
+This guide covers what to check when upgrading an application from **`chatflow-agent` `0.4.x`** (`0.4.0` or `0.4.1`) to **`0.5.0`**. It follows the SDK's official [0.5 migration guide](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.0/docs/MIGRATION_0.5.md). Many applications need no code change, but code that relies on the old tool-iteration fallback text, stores non-finite numbers in SQLite metadata, or uses a custom session store with `WhatsAppChannel` must be updated.
+
+`SQLiteSessionStore` databases created by `0.4.x` keep working: `0.5.0` uses the same schema (`PRAGMA user_version = 1`), so no database migration is required.
+
+## 1. Prerequisites & Upgrade Command
+
+* **Python:** `>= 3.10`
+* **Core Dependencies:** unchanged, `pydantic>=2.6.0` and `httpx>=0.27.0,<1.0`.
+
+<Tabs items={['pip', 'uv', 'With Extras']}>
+  <Tab value="pip">
+```bash
+pip install --upgrade "chatflow-agent==0.5.0"
+```
+  </Tab>
+  <Tab value="uv">
+```bash
+uv add "chatflow-agent==0.5.0"
+```
+  </Tab>
+  <Tab value="With Extras">
+```bash
+pip install --upgrade "chatflow-agent[all]==0.5.0"
+```
+  </Tab>
+</Tabs>
+
+## 2. Changes That Can Require Code Updates
+
+| # | Change | Who Is Affected |
+| :--- | :--- | :--- |
+| **1** | Exhausted tool iterations raise `MaxIterationsError` | Code that compares `AgentResponse.content` with the old fallback text, or expects a reply when the limit is reached |
+| **2** | `Runner` limits are validated | Code that passes booleans, floats, strings, or out-of-range values as `max_tool_iterations` or `max_handoffs_per_turn` |
+| **3** | SQLite metadata rejects non-finite numbers | Code that writes `NaN`, `Infinity`, or `-Infinity` to `SQLiteSessionStore` metadata |
+| **4** | Custom stores must implement deduplication for `WhatsAppChannel` | Custom `BaseSessionStore` subclasses used with `WhatsAppChannel`, or that call the inherited deduplication methods |
+| **5** | `webhook` extra deprecated | Install commands that use `chatflow-agent[webhook]` |
+
+## 3. Detailed Changes & Before / After Examples
+
+### Change 1: Exhausted Tool Iterations Raise `MaxIterationsError`
+
+In `0.4.x`, reaching `max_tool_iterations` saved an internal fallback as a model reply and returned it in `AgentResponse.content`. In `0.5.0`, this outcome raises `MaxIterationsError` after restoring the session's pre-turn history, active agent, and metadata. Side effects of tools that already ran persist.
+
+```python
+# [no-exec: 0.4.x pattern shown for comparison]
+# Before (0.4.x): the limit returned a fallback text
+response = await runner.run_async(session_id, text)
+if response.content.startswith("Execution iteration limit reached"):
+    reply = "I could not finish that request. Please try again."
+else:
+    reply = response.content
+```
+
+```python
+# [min-version: 0.5.0]
+# [no-exec: illustrative handler inside an async request handler]
+# After (0.5.0): catch the exception
+from chatflow_agent import MaxIterationsError
+
+try:
+    reply = (await runner.run_async(session_id, text)).content
+except MaxIterationsError:
+    reply = "I could not finish that request. Please try again."
+```
+
+`agent_name`, `max_tool_iterations`, and `tool_calls_executed` identify the agent, the limit, and the tools that ran. `TelegramChannel` and `WhatsAppChannel` handle the error with their configured `fallback_message`, and `CLIChannel` prints the error and keeps reading input, so applications that only use the built-in channels need no change. See [Error Handling](/docs/v0.5/production/error-handling#tool-iteration-limit-maxiterationserror).
+
+### Change 2: `Runner` Limits Are Validated
+
+Use an integer of at least `1` for `max_tool_iterations` and an integer of at least `0` for `max_handoffs_per_turn`. Booleans and non-integers raise `ConfigurationError` when `Runner` is built. A handoff limit of `0` disables handoffs. Values read from environment variables must be converted with `int(...)`.
+
+### Change 3: Non-Finite Numbers in SQLite Session Metadata
+
+In `0.4.x`, `SQLiteSessionStore` stored `float("nan")`, `float("inf")`, and `float("-inf")` in metadata as `NaN`, `Infinity`, and `-Infinity`, which are not valid JSON. In `0.5.0`, writing them raises `JsonCodecError`, at the top level or nested in lists and dicts:
+
+* `store.get_or_create(..., metadata=...)` raises before the session is created.
+* `session.update_metadata(...)` and `session.set_active_agent(agent, context_updates)` called outside a turn raise and leave memory and the database unchanged.
+* During a `Runner` turn, the `metadata` argument of `run_async()` / `run()`, handoff `context_updates`, and direct changes to `session.metadata` are checked when the turn commits. The turn raises `JsonCodecError` and is rolled back.
+
+Rows written by earlier releases keep loading, and a stored non-finite value is kept while no write replaces its top-level key. The in-memory `SessionStore` is unchanged. Store a finite number, `None`, or a string instead:
+
+```python
+# [min-version: 0.5.0]
+# [no-exec: illustrative call inside an async request handler]
+import math
+
+score = compute_score()
+await runner.run_async(
+    session_id,
+    text,
+    metadata={"score": score if math.isfinite(score) else None},
+)
+```
+
+See [Finite Numbers in SQLite Metadata](/docs/v0.5/guides/sessions-state#finite-numbers-in-sqlite-metadata).
+
+### Change 4: Message Deduplication in Custom Session Stores
+
+In `0.4.x`, a custom store built on `BaseSessionStore` inherited `is_message_processed()`, which always returned `False`, and `record_processed_message()`, which always returned `True`, so `WhatsAppChannel` never skipped a duplicate delivery from Meta. In `0.5.0`, both inherited methods raise `MessageDedupNotSupportedError` and do not store the ID, and `supports_message_dedup` is `False`.
+
+* `SessionStore`, `SQLiteSessionStore`, and subclasses that inherit their implementations need no change.
+* A custom store that never calls these methods, for example one used only with `CLIChannel` or `TelegramChannel`, needs no change.
+* A custom store used with `WhatsAppChannel` must implement deduplication. Otherwise the webhook returns HTTP 500 with `detail` `Message deduplication is not available`, does not queue the message, and does not record the ID.
+
+To implement it, override both methods and set `supports_message_dedup = True`. `record_processed_message()` must check and record the ID atomically and return `True` only for a new ID. See [Custom Stores and Deduplication](/docs/v0.5/guides/sessions-state#custom-stores-and-deduplication) for a complete example.
+
+### Change 5: Deprecated `webhook` Extra
+
+The `webhook` extra is deprecated in `0.5.0` and scheduled for removal in `0.6.0`. Throughout `0.5.x`, `pip install "chatflow-agent[webhook]"` keeps installing `fastapi` and `uvicorn`, and `chatflow-agent[all]` (now defined as `[telegram,whatsapp]`) installs the same package set. Only packaging is affected; `WhatsAppChannel` is unchanged. Update your install command before upgrading to `0.6.0`:
+
+* For `WhatsAppChannel`: `pip install "chatflow-agent[whatsapp]==0.5.0"`
+* For a custom FastAPI service: `pip install chatflow-agent==0.5.0 fastapi uvicorn`
+* For the SDK's `examples/webhook_api_service.py`: `pip install chatflow-agent==0.5.0 starlette uvicorn`
+
+## 4. Changes That Need No Code Update
+
+* **Turn logging:** `chatflow_agent.runner` now logs every turn under a `turn_id`, and the `trace_id` of tool errors is that `turn_id`. If you parse these logs, note that tool error records no longer include the exception text or a stack trace. See [Observability](/docs/v0.5/production/observability#turn-logs-with-turn_id).
+* **Token usage:** `EngineTurnResult` accepts a keyword-only `usage`. Custom engines that do not pass it keep working.
+* **`CLIChannel` and `BaseChannel.dispatch()`:** the new keyword-only `turn_timeout` defaults to `None`, which keeps the previous behavior.
+
+## 5. Upgrade Checklist
+
+<Callout type="info" title="Before deploying 0.5.0">
+1. Search your code for `Execution iteration limit reached` and replace those checks with `except MaxIterationsError`.
+2. Check every `Runner(...)` call: `max_tool_iterations` and `max_handoffs_per_turn` must be plain integers in range.
+3. Make sure nothing writes `NaN` or `Infinity` to `SQLiteSessionStore` metadata.
+4. If you use a custom session store with `WhatsAppChannel`, implement deduplication and set `supports_message_dedup = True`.
+5. Replace `chatflow-agent[webhook]` in requirements files and Dockerfiles.
+6. Run your test suite; [ScriptedEngine](/docs/v0.5/guides/testing) can cover the tool-limit and failure paths without calling a provider.
+</Callout>
+
+## 6. Troubleshooting Common Upgrade Errors
+
+| Error | Cause | Fix |
+| :--- | :--- | :--- |
+| `MaxIterationsError: Tool iteration limit (10) reached by agent '...'` | The model kept requesting tools until `max_tool_iterations` was reached | Catch `MaxIterationsError` and answer the user; raise the limit only if longer tool chains are expected |
+| `ConfigurationError: max_tool_iterations must be an integer >= 1 (excluding bool).` | A boolean, float, string, or `0` was passed | Pass an integer of at least `1` |
+| `ConfigurationError: max_handoffs_per_turn must be an integer >= 0 (excluding bool).` | A boolean, float, string, or negative value was passed | Pass an integer of at least `0` |
+| `JsonCodecError: Session metadata is not JSON-serializable and could not be coerced. ...` | `SQLiteSessionStore` metadata contains `NaN` or `Infinity` | Store a finite number, `None`, or a string |
+| `MessageDedupNotSupportedError` | A custom store's deduplication methods were called without an implementation | Override both methods and set `supports_message_dedup = True` |
+| WhatsApp webhook returns HTTP 500 with `Message deduplication is not available` | The attached custom store does not implement deduplication | Implement deduplication in the store |

@@ -47,8 +47,7 @@ TARGET_VERSIONS: dict[str, dict[str, str]] = {
         "expected_sha256": "11edf1de658c354210d9632a84c9db7ae17a342277b838eaa3481414030ebc1e",
         "status": "stable",
     },
-    # Published as a final version but labeled Beta by the SDK; not documented yet.
-    # Provisioned only so the prose audit can recognize names it introduced.
+    # Published as a final version but labeled Beta by the SDK; documented by the v0.5 track.
     "0.5.0": {
         "tag": "v0.5.0",
         "pypi_version": "0.5.0",

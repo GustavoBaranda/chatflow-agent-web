@@ -1,8 +1,8 @@
 ---
 title: "Transferências Multiagente (Handoffs)"
 description: "Orquestração de enxames autônomos, delegação ponto a ponto, ferramentas sintéticas de transferência e prevenção de ciclos no chatflow-agent."
-sourceRevision: "5510264"
-sourceHash: "d76f81579d004abda123c738fb2caff8fd56991ccfe32468df8ec04406226312"
+sourceRevision: "4dd5b6e"
+sourceHash: "c4e1676b6f51329bdcfedeb64ab5702bc8c5546f34781d8fde8a5736654c7a00"
 ---
 
 import { VersionBadge } from '@/components/docs/VersionBadge';
@@ -140,9 +140,11 @@ Quando `runner.run_async()` processa um turno:
 Transferências descontroladas entre agentes poderiam disparar loops infinitos se os prompts fossem ambíguos. O `chatflow-agent` protege sua execução com salvaguardas nativas:
 
 * **`max_handoffs_per_turn` (Padrão: 5):**
-  O número máximo de transferências de agentes permitidas dentro de um único turno de mensagem do usuário. Na v0.4.0, o limite é verificado antes da troca de agente: a transferência que o excederia não é aplicada, sua chamada recebe o resultado de erro `"Maximum agent transfers exceeded for a single turn."` e cada chamada restante daquela mensagem do modelo recebe um resultado "Tool skipped".
+  O número máximo de transferências de agentes permitidas dentro de um único turno de mensagem do usuário. Deve ser um inteiro maior ou igual a `0`, e `0` desativa os handoffs. O limite é verificado antes da troca de agente: a transferência que o excederia não é aplicada, sua chamada recebe o resultado de erro `"Maximum agent transfers exceeded for a single turn."` e cada chamada restante daquela mensagem do modelo recebe um resultado "Tool skipped".
 * **`max_tool_iterations` (Padrão: 10):**
-  O número máximo de rodadas modelo/ferramenta por turno. Uma rodada é uma geração do modelo mais todas as chamadas de ferramenta que ela solicitou, portanto uma rodada pode executar várias ferramentas. Quando o limite é atingido, o turno termina com uma resposta de fallback "Execution iteration limit reached".
+  O número máximo de rodadas modelo/ferramenta por turno. Uma rodada é uma geração do modelo mais todas as chamadas de ferramenta que ela solicitou, portanto uma rodada pode executar várias ferramentas. Deve ser um inteiro maior ou igual a `1`. Quando a última rodada ainda solicita ferramentas, o turno lança `MaxIterationsError` e é revertido <VersionBadge version="0.5.0" status="beta" />; na `0.4.x`, ele terminava com uma resposta de fallback "Execution iteration limit reached".
+
+Desde a `0.5.0`, booleanos, valores não inteiros e valores fora do intervalo em qualquer um dos dois limites lançam `ConfigurationError` quando o `Runner` é criado.
 
 ```python
 from chatflow_agent import Agent, Runner

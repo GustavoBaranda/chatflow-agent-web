@@ -138,9 +138,11 @@ When `runner.run_async()` processes a turn:
 Uncontrolled handoffs between agents could trigger infinite loops if prompts are ambiguous. `chatflow-agent` protects your execution with built-in safeguards:
 
 * **`max_handoffs_per_turn` (Default: 5):**
-  The maximum number of agent transfers permitted within a single user message turn. In v0.4.0 the limit is checked before switching agents: the transfer that would exceed it is not applied, its call receives the error result `"Maximum agent transfers exceeded for a single turn."`, and each remaining call of that model message receives a "Tool skipped" result.
+  The maximum number of agent transfers permitted within a single user message turn. It must be an integer of at least `0`, and `0` disables handoffs. The limit is checked before switching agents: the transfer that would exceed it is not applied, its call receives the error result `"Maximum agent transfers exceeded for a single turn."`, and each remaining call of that model message receives a "Tool skipped" result.
 * **`max_tool_iterations` (Default: 10):**
-  The maximum number of model/tool rounds per turn. One round is a model generation plus every tool call it requested, so a round can run several tools. When the limit is reached, the turn ends with an "Execution iteration limit reached" fallback response.
+  The maximum number of model/tool rounds per turn. One round is a model generation plus every tool call it requested, so a round can run several tools. It must be an integer of at least `1`. When the last round still requests tools, the turn raises `MaxIterationsError` and is rolled back <VersionBadge version="0.5.0" status="beta" />; in `0.4.x` it ended with an "Execution iteration limit reached" fallback response instead.
+
+Since `0.5.0`, booleans, non-integers, and out-of-range values for either limit raise `ConfigurationError` when `Runner` is built.
 
 ```python
 from chatflow_agent import Agent, Runner

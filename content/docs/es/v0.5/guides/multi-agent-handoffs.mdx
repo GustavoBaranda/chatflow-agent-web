@@ -1,8 +1,8 @@
 ---
 title: "Handoffs Multi-Agente"
 description: "Orquestación de enjambres autónomos, delegación punto a punto, herramientas sintéticas de transferencia y prevención de ciclos en chatflow-agent."
-sourceRevision: "5510264"
-sourceHash: "d76f81579d004abda123c738fb2caff8fd56991ccfe32468df8ec04406226312"
+sourceRevision: "4dd5b6e"
+sourceHash: "c4e1676b6f51329bdcfedeb64ab5702bc8c5546f34781d8fde8a5736654c7a00"
 ---
 
 import { VersionBadge } from '@/components/docs/VersionBadge';
@@ -140,9 +140,11 @@ Cuando `runner.run_async()` procesa un turno:
 Transferencias descontroladas entre agentes podrían ocasionar bucles infinitos si las instrucciones son ambiguas. `chatflow-agent` protege tu ejecución mediante límites integrados:
 
 * **`max_handoffs_per_turn` (Predeterminado: 5):**
-  Número máximo de transferencias permitidas dentro del turno de un único mensaje de usuario. En v0.4.0, el límite se comprueba antes de cambiar de agente: la transferencia que lo excedería no se aplica, su llamada recibe el resultado de error `"Maximum agent transfers exceeded for a single turn."`, y cada llamada restante de ese mensaje del modelo recibe un resultado "Tool skipped".
+  Número máximo de transferencias permitidas dentro del turno de un único mensaje de usuario. Debe ser un entero mayor o igual que `0`, y `0` desactiva los handoffs. El límite se comprueba antes de cambiar de agente: la transferencia que lo excedería no se aplica, su llamada recibe el resultado de error `"Maximum agent transfers exceeded for a single turn."`, y cada llamada restante de ese mensaje del modelo recibe un resultado "Tool skipped".
 * **`max_tool_iterations` (Predeterminado: 10):**
-  Número máximo de rondas modelo/herramientas por turno. Una ronda es una generación del modelo más todas las llamadas a herramientas que solicitó, por lo que una ronda puede ejecutar varias herramientas. Al alcanzar el límite, el turno termina con una respuesta de respaldo "Execution iteration limit reached".
+  Número máximo de rondas modelo/herramientas por turno. Una ronda es una generación del modelo más todas las llamadas a herramientas que solicitó, por lo que una ronda puede ejecutar varias herramientas. Debe ser un entero mayor o igual que `1`. Cuando la última ronda todavía solicita herramientas, el turno lanza `MaxIterationsError` y se revierte <VersionBadge version="0.5.0" status="beta" />; en `0.4.x`, en cambio, terminaba con una respuesta de respaldo "Execution iteration limit reached".
+
+Desde `0.5.0`, los booleanos, los valores no enteros y los valores fuera de rango en cualquiera de los dos límites lanzan `ConfigurationError` al construir el `Runner`.
 
 ```python
 from chatflow_agent import Agent, Runner

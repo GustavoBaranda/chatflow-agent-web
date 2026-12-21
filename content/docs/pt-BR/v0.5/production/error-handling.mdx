@@ -1,8 +1,8 @@
 ---
 title: "Tratamento de Erros e Recuperação"
-description: "Estratégias de tratamento de erros em produção no chatflow-agent v0.4.0, a hierarquia de exceções do SDK, validação de argumentos de ferramentas e reversão transacional de turnos."
-sourceRevision: "5510264"
-sourceHash: "9b0a252af1639967453a17d89960cd638eaca914bca560d86b1756467e9c9183"
+description: "Tratamento de erros no chatflow-agent 0.5, a hierarquia de exceções do SDK, MaxIterationsError, validação de argumentos de ferramentas em tempo de execução e reversão transacional de turnos."
+sourceRevision: "4dd5b6e"
+sourceHash: "7a2b2bb09b30bd6816a9a6c2881f2a76dadd088a2fc5d6583e4680c28e124343"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -21,9 +21,10 @@ Todas as exceções no `chatflow-agent` herdam de `ChatFlowError`. Isso permite 
 
 ```text
 ChatFlowError (Base)
-├── ConfigurationError (Invalid provider, endpoint, engine, or channel parameter) [v0.4.0]
+├── ConfigurationError (Invalid provider, endpoint, engine, channel, or Runner limit) [v0.4.0]
 ├── DependencyError (Missing optional extra dependencies)
 ├── JsonCodecError (Non-JSON-serializable object in session metadata) [v0.4.0]
+├── MaxIterationsError (Turn reached max_tool_iterations without a final reply) [v0.5.0]
 ├── ToolExecutionError (Uncaught error during tool execution)
 │   └── ToolArgumentValidationError (Runtime Pydantic tool argument failure) [v0.4.0]
 ├── ToolSchemaError (Union annotation with an unmappable member) [v0.4.0]
@@ -39,9 +40,10 @@ ChatFlowError (Base)
 | Classe de Exceção | Herda de | Quando é Disparada | Estratégia de Recuperação |
 | :--- | :--- | :--- | :--- |
 | `ChatFlowError` | `Exception` | Classe base para todas as exceções do SDK. | Capture nas fronteiras de requisição de nível superior. |
-| `ConfigurationError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError`, `ValueError` | Configuração inválida de provedor ou motor, falta `api_key` em `base_url` remota customizada, `AnthropicEngine(max_tokens=...)` inválido ou limites de canal inválidos. | Corrija os parâmetros de configuração na inicialização. |
-| `DependencyError` | `ChatFlowError` | Um extra opcional de canal (ex.: `[telegram]`, `[whatsapp]`) não está instalado. | Instale o extra requerido via `pip install "chatflow-agent[extra]==0.4.1"`. |
+| `ConfigurationError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError`, `ValueError` | Configuração inválida de provedor ou motor, falta `api_key` em `base_url` remota customizada, `AnthropicEngine(max_tokens=...)` inválido, limites de canal inválidos ou, desde a `0.5.0`, um limite do `Runner` que é booleano, não é inteiro ou está fora do intervalo. | Corrija os parâmetros de configuração na inicialização. |
+| `DependencyError` | `ChatFlowError` | Um extra opcional de canal (ex.: `[telegram]`, `[whatsapp]`) não está instalado. | Instale o extra requerido via `pip install "chatflow-agent[extra]==0.5.0"`. |
 | `JsonCodecError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError` | `metadata` da sessão contém um objeto não serializável em JSON (`datetime`, `date` e `time` são serializados automaticamente como ISO-8601). | Armazene apenas valores serializáveis em JSON em `metadata`. |
+| `MaxIterationsError` <VersionBadge version="0.5.0" status="beta" /> | `ChatFlowError` | Um turno executa `max_tool_iterations` rodadas modelo/ferramenta sem uma resposta final. O turno é revertido. Expõe `agent_name`, `max_tool_iterations` e `tool_calls_executed`. | Capture-a e envie ao usuário sua própria mensagem; aumente o limite apenas se cadeias de ferramentas mais longas forem esperadas. |
 | `ToolExecutionError` | `ChatFlowError` | Uma função de ferramenta levanta uma exceção não tratada durante a execução. | Dentro de um turno, o `Runner` a registra no log e retorna ao modelo um `ToolResult(is_error=True)` genérico. |
 | `ToolArgumentValidationError` <VersionBadge version="0.4.0" status="stable" /> | `ToolExecutionError` | Argumentos passados a uma ferramenta falham na validação do Pydantic em tempo de execução (`validate_args=True`). | Capturado pelo `Runner` durante os turnos para que o modelo se autocorrija, ou passe `validate_args=False`. |
 | `ToolSchemaError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError` | Uma ferramenta é criada com uma anotação de união contendo um membro sem mapeamento concreto de schema (ex.: `CustomClass \| None` ou `int \| datetime`). Tipos não-união desconhecidos mantêm o fallback `"STRING"` / `"string"`. | Substitua membros não mapeáveis da união por primitivos ou coleções suportadas em tempo de desenvolvimento. |
@@ -89,7 +91,7 @@ runner = Runner(starting_agent=agent)
 
 1. O modelo invoca `process_refund(order_id="12345", amount=50.0)`.
 2. `process_refund` levanta `ValueError: Invalid order format. Order ID must begin with 'ORD-'.`.
-3. O `Runner` atribui um `trace_id` exclusivo (UUID4) e anexa um `ToolResult`:
+3. O `Runner` anexa um `ToolResult` cujo `trace_id` é o `turn_id` do turno:
    ```json
    {
      "tool_call_id": "call_abc123",
@@ -98,11 +100,67 @@ runner = Runner(starting_agent=agent)
      "is_error": true
    }
    ```
-4. A exceção original é registrada no log `chatflow_agent.runner` com o mesmo `trace_id`. O modelo recebe apenas o resultado genérico `is_error=True` e não consegue ver o texto da exceção, portanto só pode tentar de outra forma ou informar ao usuário que a operação falhou. Para permitir que o modelo explique um problema específico, faça a ferramenta retornar uma mensagem segura para o usuário em vez de levantar uma exceção.
+4. Um registro `turn.tool_error` com o mesmo `trace_id` é gravado no log `chatflow_agent.runner`. Ele informa as classes de exceção (`error_type`, `original_error_type`), mas não o texto da exceção, e não inclui stack trace: registre no log os detalhes de que você precisa dentro da ferramenta. O modelo recebe apenas o resultado genérico `is_error=True` e não consegue ver o texto da exceção, portanto só pode tentar de outra forma ou informar ao usuário que a operação falhou. Para permitir que o modelo explique um problema específico, faça a ferramenta retornar uma mensagem segura para o usuário em vez de levantar uma exceção.
 
-<Callout type="info" title="Proteção contra Loops Infinitos">
-Para evitar loops infinitos de novas tentativas nos quais um agente falha repetidamente em chamadas de ferramentas, o `Runner` impõe `max_tool_iterations` (padrão: `10`). Se o limite for atingido sem uma resposta textual final, o runner retorna uma mensagem de fallback controlada sem travar.
+## Limite de Iterações de Ferramentas: `MaxIterationsError`
+
+<VersionBadge version="0.5.0" status="beta" />
+
+O `Runner` executa no máximo `max_tool_iterations` rodadas modelo/ferramenta por turno (padrão `10`). Uma rodada é uma chamada ao modelo mais todas as chamadas de ferramenta que ela solicitou. Se o modelo ainda estiver solicitando ferramentas quando a última rodada terminar, o turno lança `MaxIterationsError`:
+
+1. O histórico, o agente ativo e os metadados da sessão são restaurados ao estado anterior ao turno, como em qualquer turno que falha. Efeitos colaterais de ferramentas que já foram executadas, como uma chamada de API ou uma escrita no banco de dados, não são desfeitos.
+2. A mensagem da exceção é `Tool iteration limit (N) reached by agent '<name>'.`, e seus atributos identificam o que aconteceu: `agent_name`, `max_tool_iterations` e `tool_calls_executed` (os nomes das ferramentas executadas, em ordem).
+3. `turn.end` é registrado no log com `outcome=error` e `error_type=MaxIterationsError`.
+
+`TelegramChannel` e `WhatsAppChannel` respondem a esse erro com a `fallback_message` configurada, e `CLIChannel` exibe o erro e continua lendo a entrada. Quando você chama o `Runner` diretamente, capture a exceção:
+
+```python
+# [min-version: 0.5.0]
+# [executable]
+from chatflow_agent import Agent, MaxIterationsError, Runner, SessionStore, tool
+from chatflow_agent.testing import ScriptedEngine, call_tool
+
+
+@tool
+def check_stock(sku: str) -> str:
+    """Check whether a product is in stock."""
+    return "in stock"
+
+
+agent = Agent(name="Inventory", instructions="Check stock.", tools=[check_stock])
+# Um modelo que continua solicitando a mesma ferramenta e nunca responde.
+ScriptedEngine([
+    call_tool("check_stock", sku="X1"),
+    call_tool("check_stock", sku="X1"),
+]).attach(agent)
+
+store = SessionStore()
+runner = Runner(starting_agent=agent, session_store=store, max_tool_iterations=2)
+
+try:
+    reply = runner.run("customer-7", "Is X1 available?").content
+except MaxIterationsError as err:
+    assert err.agent_name == "Inventory"
+    assert err.max_tool_iterations == 2
+    assert err.tool_calls_executed == ["check_stock", "check_stock"]
+    reply = "I could not finish that request. Please try again."
+
+# O turno que falhou foi revertido: a mensagem do usuário não foi mantida.
+assert store.get("customer-7").history == []
+```
+
+<Callout type="warn" title="Mudança de comportamento em relação à 0.4.x">
+Na `0.4.x`, atingir o limite salvava o texto `Execution iteration limit reached by agent '<name>'.` como resposta do modelo e o retornava em `AgentResponse.content`. Código que comparava a resposta com esse texto deve capturar `MaxIterationsError`.
 </Callout>
+
+### Limites Validados do `Runner`
+
+Desde a `0.5.0`, o `Runner` valida seus limites quando é criado e lança `ConfigurationError` para valores inválidos:
+
+| Parâmetro | Valores aceitos | Rejeitados |
+| :--- | :--- | :--- |
+| `max_tool_iterations` | Um inteiro maior ou igual a `1`. | `0`, negativos, `True`/`False`, floats como `2.0`, strings. |
+| `max_handoffs_per_turn` | Um inteiro maior ou igual a `0`; `0` desativa os handoffs. | Negativos, `True`/`False`, floats, strings. |
 
 ## Reversão Transacional de Turnos
 
@@ -124,7 +182,7 @@ Turn Start
 
 ```python
 import asyncio
-from chatflow_agent import Agent, Runner
+from chatflow_agent import Agent, MaxIterationsError, Runner
 from chatflow_agent.exceptions import ProviderError
 
 def build_resilient_runner(agent: Agent) -> Runner:
@@ -147,6 +205,9 @@ async def execute_turn_with_recovery(
             user_message=user_message,
         )
         return response.content
+    except MaxIterationsError:
+        # Limite de iterações de ferramentas atingido; o turno foi revertido
+        return "I could not finish that request. Please try again."
     except ProviderError as err:
         # O estado foi revertido automaticamente para antes do início do turno
         return "Our AI inference service is temporarily degraded. Please retry in a few moments."
@@ -222,4 +283,5 @@ assert store.get("customer-1029").history == []
 - **Capture `ChatFlowError`:** Intercepte exceções do framework antes de permitir que se propaguem para manipuladores HTTP.
 - **Defina Limites de Iteração:** Nunca configure `max_tool_iterations` ou `max_handoffs_per_turn` com valores ilimitados.
 - **Retorne Erros Significativos nas Ferramentas:** O modelo nunca vê o texto de uma exceção levantada por uma ferramenta, apenas um erro genérico com um `trace_id`. Se o modelo deve reagir a um problema específico (por exemplo, um ID de pedido malformado), faça a ferramenta **retornar** uma mensagem de erro curta e segura para o usuário em vez de levantar uma exceção.
-- **Registre IDs de Correlação:** Capture o `trace_id` gerado nos logs do `Runner` para correlacionar relatos de erro dos clientes com rastros internos.
+- **Registre IDs de Correlação:** Desde a `0.5.0`, o `trace_id` retornado ao modelo é o `turn_id` do turno. Procure-o nos logs de `chatflow_agent.runner` para encontrar todos os registros do turno que falhou.
+- **Trate `MaxIterationsError`:** Capture-a onde quer que você chame o `Runner` diretamente e dê ao usuário uma mensagem clara em vez de uma página de erro.

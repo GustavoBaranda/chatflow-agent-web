@@ -22,6 +22,13 @@ describe('VersionBadge Component', () => {
     expect(html).toContain('bg-rose-50');
   });
 
+  it('renders a beta badge for releases published with the Beta label', () => {
+    const html = renderToString(<VersionBadge version="0.5.0" status="beta" />);
+    expect(html).toContain('Beta (0.5.0)');
+    expect(html).toContain('bg-amber-50');
+    expect(html).not.toContain('Stable');
+  });
+
   it('renders custom children when provided', () => {
     const html = renderToString(<VersionBadge version="0.4.0" status="stable">New in v0.4.0</VersionBadge>);
     expect(html).toContain('New in v0.4.0');

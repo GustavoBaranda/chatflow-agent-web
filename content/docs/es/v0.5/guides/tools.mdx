@@ -1,8 +1,8 @@
 ---
 title: "Herramientas y Function Calling"
 description: "Guía arquitectónica completa sobre llamadas a funciones, esquemas de tipos de parámetros, despacho síncrono y asíncrono, y aislamiento de errores en chatflow-agent."
-sourceRevision: "5510264"
-sourceHash: "21617bfa8d8296e1d3f09d1f4e754e3f42788fd9a06ddbab96f4f4dea3fbf675"
+sourceRevision: "4dd5b6e"
+sourceHash: "b4a00a636823814fcf934a1a5ceee4692311c06543a633d1af45dcfa3f9980f1"
 ---
 
 import { VersionBadge } from '@/components/docs/VersionBadge';
@@ -162,7 +162,7 @@ En producción, las herramientas pueden experimentar tiempos de espera de red, c
    # Inyectado en el historial de mensajes para el LLM:
    # ToolResult(tool_call_id="call_123", name="query_db", content="Tool execution failed [trace_id: ...]. Please try a different approach or inform the user.", is_error=True)
    ```
-3. La excepción original se escribe en el log `chatflow_agent.runner` con el mismo `trace_id`; no se expone al modelo. En lugar de interrumpir la conversación, el agente activo recibe únicamente el error genérico y puede intentar otro enfoque, informar al usuario o transferir a una cola de soporte humano. Si el modelo necesita una explicación específica, haz que la herramienta **devuelva** un mensaje breve y seguro para el usuario en lugar de lanzar una excepción.
+3. Se escribe en el log `chatflow_agent.runner` un registro `turn.tool_error` con el mismo `trace_id`. Desde `0.5.0`, ese `trace_id` es el `turn_id` del turno, y el registro nombra las clases de excepción sin el texto de la excepción ni un stack trace. Nada de la excepción se expone al modelo. En lugar de interrumpir la conversación, el agente activo recibe únicamente el error genérico y puede intentar otro enfoque, informar al usuario o transferir a una cola de soporte humano. Si el modelo necesita una explicación específica, haz que la herramienta **devuelva** un mensaje breve y seguro para el usuario en lugar de lanzar una excepción.
 
 ---
 

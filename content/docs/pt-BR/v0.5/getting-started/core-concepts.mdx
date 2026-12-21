@@ -1,8 +1,8 @@
 ---
 title: Conceitos Fundamentais
 description: Mergulho profundo nas cinco abstrações fundamentais do chatflow-agent — Agents, Runners, Engines, Tools e Sessions.
-sourceRevision: "5510264"
-sourceHash: "f6c7fdd37a77481e2bb4774baf6b9359ea08a73d9eb55d50b1b63c70c67d09d3"
+sourceRevision: "4dd5b6e"
+sourceHash: "0bf0e227d68d2d590bd3683c81f4a4f304ebb5315fe12b0a95c85bc85859ac77"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -51,7 +51,7 @@ O `Runner` (`chatflow_agent.core.runner.Runner`) coordena a execução entre ses
 1. **Descoberta do Registro de Agentes:** Na inicialização, o `Runner` percorre todas as instâncias de `Agent` alcançáveis a partir de `starting_agent` pelas arestas `.handoffs`, registrando cada `Agent` alcançável. Se duas instâncias distintas de `Agent` compartilharem o mesmo `.name`, o `Runner` lança `ValueError` imediatamente.
 2. **Bloqueio de Concorrência por Sessão:** Chamadas a `run_async()` para o mesmo `session_id` adquirem um `asyncio.Lock` dedicado para impedir corrupção do histórico. Na `v0.4.0`, se uma ferramenta ou task em segundo plano iniciada dentro de um turno tentar chamar `run()` ou `run_async()` para o **mesmo** `session_id`, o `Runner` lança `ReentrantTurnError` imediatamente em vez de entrar em deadlock. Desde a `v0.4.1`, uma sessão do `SessionStore` em memória que já está em uso em um loop de eventos rejeita com `CrossLoopTurnError` um turno vindo de outro loop.
 3. **Redefinição Segura de Sessão (`reset_session_async`):** `await runner.reset_session_async(session_id) -> bool` e `runner.reset_session(session_id) -> bool` coordenam a limpeza do histórico com o lock de turno, a barreira de trabalho síncrono e a guarda de reentrância, retornando `True` se uma sessão existente foi limpa e `False` caso contrário.
-4. **Loop de Execução Limitado:** Dentro de um turno, o `Runner` aplica `max_tool_iterations` (padrão `10`) e `max_handoffs_per_turn` (padrão `5`) para evitar loops infinitos.
+4. **Loop de Execução Limitado:** Dentro de um turno, o `Runner` aplica `max_tool_iterations` (padrão `10`) e `max_handoffs_per_turn` (padrão `5`) para evitar loops infinitos. Desde a `0.5.0`, um turno que atinge `max_tool_iterations` sem uma resposta final lança `MaxIterationsError` e é revertido.
 5. **Reversão Transacional de Turno:** Se um motor lançar `ProviderError`, um handoff falhar, ou um turno for cancelado ou exceder `turn_timeout`, o `Runner` restaura o histórico de mensagens, `active_agent` e `metadata` ao estado exato anterior ao turno.
 
 ## 3. `BaseEngine` — Inferência LLM Intercambiável
@@ -80,7 +80,7 @@ Um `Tool` (`chatflow_agent.core.tools.Tool`) encapsula uma função Python sínc
 * Inspeciona anotações de tipo Python (`str`, `int`, `float`, `bool`, `list[T]`, `Sequence[T]`, `set[T]`, `frozenset[T]`, `tuple[T, ...]`, `dict`, `Optional[T]` / `T | None`, uniões de tipos suportados e `Annotated[T, ...]`) para compilar schemas de function-calling. Lança `ToolSchemaError` na definição se uma anotação de união contiver um membro sem mapeamento (ex.: `CustomClass | None`), enquanto tipos não-união não suportados preservam o fallback compatível `STRING` / `string`.
 * Valida e coage argumentos fornecidos pelo modelo em tempo de execução antes de chamar a função (`validate_args=True` por padrão), lançando `ToolArgumentValidationError` (subclasse de `ToolExecutionError`) em entradas inválidas.
 * Aguarda corrotinas diretamente (`inspect.iscoroutinefunction`) e executa funções síncronas `def` em uma thread trabalhadora via `_run_sync_tool` durante `execute_async()` para que código bloqueante não trave o event loop (threads síncronas não podem ser interrompidas à força se um turno for cancelado ou expirar; turnos posteriores da mesma sessão aguardam a conclusão do trabalho síncrono residual).
-* Se uma ferramenta lançar uma exceção em tempo de execução, o `Runner` a captura, registra um `trace_id` no log e retorna um `ToolResult` sanitizado (`is_error=True`) ao LLM sem expor stack traces aos usuários finais.
+* Se uma ferramenta lançar uma exceção em tempo de execução, o `Runner` a captura, registra no log um evento `turn.tool_error` cujo `trace_id` é o `turn_id` do turno (apenas os nomes das classes de exceção, sem o texto da exceção nem stack trace) e retorna um `ToolResult` sanitizado (`is_error=True`) ao LLM, para que o agente possa se recuperar sem expor detalhes internos aos usuários finais.
 
 ## 5. `BaseSessionStore` e `SessionContext` — Estado e Memória
 

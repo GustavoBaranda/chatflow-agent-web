@@ -175,7 +175,7 @@ In production, tools may encounter network timeouts, invalid database queries, o
    # Injected into message history for the LLM:
    # ToolResult(tool_call_id="call_123", name="query_db", content="Tool execution failed [trace_id: ...]. Please try a different approach or inform the user.", is_error=True)
    ```
-3. The original exception is written to the `chatflow_agent.runner` log with the same `trace_id`; it is not exposed to the model. Instead of crashing the conversation, the active agent receives only the generic error and may try another approach, inform the user, or hand off to a human support queue. If the model needs a specific explanation, have the tool **return** a short, user-safe message instead of raising.
+3. A `turn.tool_error` record with the same `trace_id` is written to the `chatflow_agent.runner` log. Since `0.5.0`, that `trace_id` is the turn's `turn_id`, and the record names the exception classes without the exception text or a stack trace. Nothing about the exception is exposed to the model. Instead of crashing the conversation, the active agent receives only the generic error and may try another approach, inform the user, or hand off to a human support queue. If the model needs a specific explanation, have the tool **return** a short, user-safe message instead of raising.
 
 ---
 

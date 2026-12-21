@@ -1,8 +1,8 @@
 ---
 title: "Ferramentas e Chamada de Funções"
 description: "Guia arquitetural completo sobre function calling, esquemas de tipos de parâmetros, despacho síncrono/assíncrono e isolamento de erros no chatflow-agent."
-sourceRevision: "5510264"
-sourceHash: "21617bfa8d8296e1d3f09d1f4e754e3f42788fd9a06ddbab96f4f4dea3fbf675"
+sourceRevision: "4dd5b6e"
+sourceHash: "b4a00a636823814fcf934a1a5ceee4692311c06543a633d1af45dcfa3f9980f1"
 ---
 
 import { VersionBadge } from '@/components/docs/VersionBadge';
@@ -162,7 +162,7 @@ O `chatflow-agent` isola falhas de ferramentas dentro do turno de execução. Se
    # Injetado no histórico de mensagens para o LLM:
    # ToolResult(tool_call_id="call_123", name="query_db", content="Tool execution failed [trace_id: ...]. Please try a different approach or inform the user.", is_error=True)
    ```
-3. A exceção original é gravada no log `chatflow_agent.runner` com o mesmo `trace_id`; ela não é exposta ao modelo. Em vez de interromper a conversa, o agente ativo recebe apenas o erro genérico e pode tentar outra abordagem, informar o usuário ou transferir para uma fila de suporte humano. Se o modelo precisar de uma explicação específica, faça a ferramenta **retornar** uma mensagem curta e segura para o usuário em vez de lançar uma exceção.
+3. Um registro `turn.tool_error` com o mesmo `trace_id` é gravado no log `chatflow_agent.runner`. Desde a `0.5.0`, esse `trace_id` é o `turn_id` do turno, e o registro informa as classes de exceção sem o texto da exceção nem stack trace. Nada sobre a exceção é exposto ao modelo. Em vez de interromper a conversa, o agente ativo recebe apenas o erro genérico e pode tentar outra abordagem, informar o usuário ou transferir para uma fila de suporte humano. Se o modelo precisar de uma explicação específica, faça a ferramenta **retornar** uma mensagem curta e segura para o usuário em vez de lançar uma exceção.
 
 ---
 

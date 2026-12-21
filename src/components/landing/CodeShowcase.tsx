@@ -74,7 +74,7 @@ export function CodeShowcase() {
         </p>
 
         {/* Package Manager Tabs & Command Box */}
-        <div className="mt-8 flex flex-col sm:flex-row items-center justify-between rounded-xl border border-border bg-card p-3 sm:p-4 shadow-xs max-w-xl mx-auto gap-3">
+        <div className="mt-8 flex flex-col sm:flex-row items-center justify-between rounded-xl border border-border bg-card p-3 sm:p-4 shadow-xs max-w-2xl mx-auto gap-3">
           <div className="flex items-center gap-2 border-b sm:border-b-0 sm:border-r border-border pb-2 sm:pb-0 sm:pr-3 w-full sm:w-auto shrink-0 justify-center sm:justify-start">
             <button
               type="button"
@@ -100,10 +100,11 @@ export function CodeShowcase() {
             </button>
           </div>
 
-          <div className="flex items-center gap-3 code-scroll-container text-left font-mono text-sm text-foreground flex-1 min-w-0 px-1">
-            <Terminal className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
-            <span className="text-muted-foreground select-none">$</span>
-            <code className="min-w-0 break-all font-semibold text-primary">{activeCommand}</code>
+          <div className="flex w-full sm:w-auto items-center justify-center sm:justify-start gap-2 sm:gap-3 code-scroll-container text-left font-mono text-xs sm:text-sm text-foreground flex-1 min-w-0 px-1">
+            <Terminal className="hidden sm:block h-4 w-4 text-primary shrink-0" aria-hidden="true" />
+            <span className="text-muted-foreground select-none shrink-0">$</span>
+            {/* Keep the command on one line; the container scrolls horizontally on narrow screens. */}
+            <code className="shrink-0 whitespace-nowrap font-semibold text-primary">{activeCommand}</code>
           </div>
 
           <button

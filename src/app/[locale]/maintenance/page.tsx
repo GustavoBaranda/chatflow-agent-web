@@ -136,10 +136,10 @@ export default async function MaintenancePage({
           </p>
 
           <div className="mt-4 flex items-center justify-between rounded-xl border border-border/80 bg-muted/60 px-3.5 py-2.5 font-mono text-xs text-foreground sm:text-sm">
-            <span className="min-w-0 break-all selection:bg-primary/20">
+            <span className="min-w-0 overflow-x-auto whitespace-nowrap selection:bg-primary/20">
               {t('pypiCommand', { version: DOC_VERSIONS[DEFAULT_DOC_TRACK].sdkVersion })}
             </span>
-            <span className="ml-2 text-[11px] font-sans font-medium text-muted-foreground">
+            <span className="ml-2 shrink-0 text-[11px] font-sans font-medium text-muted-foreground">
               PyPI
             </span>
           </div>

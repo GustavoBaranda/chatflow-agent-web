@@ -2,6 +2,9 @@ import { describe, it, expect } from 'vitest';
 import {
   DOC_VERSIONS,
   ALL_DOC_TRACKS,
+  PUBLIC_DOC_TRACKS,
+  isPublicTrack,
+  detectTrackFromPathname,
   DEFAULT_STABLE_TRACK,
   PREVIOUS_STABLE_TRACK,
   isValidVersionTrack,
@@ -21,9 +24,28 @@ import {
 import { getAvailableTopicsForTrack } from '@/lib/source';
 
 describe('Documentation Version Registry', () => {
-  it('defines exclusively the two stable version tracks ordered with v0.4 first: v0.4 and v0.3', () => {
-    expect(ALL_DOC_TRACKS).toEqual(['v0.4', 'v0.3']);
-    expect(Object.keys(DOC_VERSIONS)).toEqual(['v0.4', 'v0.3']);
+  it('registers v0.5, v0.4 and v0.3 newest first, and publishes only v0.4 and v0.3', () => {
+    expect(ALL_DOC_TRACKS).toEqual(['v0.5', 'v0.4', 'v0.3']);
+    expect(Object.keys(DOC_VERSIONS)).toEqual(['v0.5', 'v0.4', 'v0.3']);
+    expect(PUBLIC_DOC_TRACKS).toEqual(['v0.4', 'v0.3']);
+  });
+
+  it('keeps the v0.5 track for SDK 0.5.0 registered but not published', () => {
+    const v05 = DOC_VERSIONS['v0.5'];
+    expect(v05.sdkVersion).toBe('0.5.0');
+    expect(v05.status).toBe('beta');
+    expect(v05.isPublic).toBe(false);
+    expect(v05.isDefault).toBe(false);
+    expect(isPublicTrack('v0.5')).toBe(false);
+    expect(isPublicTrack(DEFAULT_STABLE_TRACK)).toBe(true);
+  });
+
+  it('detects only public tracks from a pathname and falls back to the default track', () => {
+    expect(detectTrackFromPathname('/es/docs/v0.3/guides/agents')).toBe('v0.3');
+    expect(detectTrackFromPathname('/en/docs/v0.4')).toBe('v0.4');
+    expect(detectTrackFromPathname('/en/docs/v0.5/guides/agents')).toBe(DEFAULT_STABLE_TRACK);
+    expect(detectTrackFromPathname('/en/docs/guides/agents')).toBe(DEFAULT_STABLE_TRACK);
+    expect(detectTrackFromPathname('/en/docs/v0.30')).toBe(DEFAULT_STABLE_TRACK);
   });
 
   it('configures v0.4 as the default Latest / Stable track for published SDK 0.4.1', () => {
@@ -54,7 +76,8 @@ describe('Documentation Version Registry', () => {
   it('validates version track strings properly', () => {
     expect(isValidVersionTrack('v0.4')).toBe(true);
     expect(isValidVersionTrack('v0.3')).toBe(true);
-    expect(isValidVersionTrack('v0.5')).toBe(false);
+    expect(isValidVersionTrack('v0.5')).toBe(true);
+    expect(isValidVersionTrack('v0.6')).toBe(false);
     expect(isValidVersionTrack('v0.4.0rc1')).toBe(false);
     expect(isValidVersionTrack('latest')).toBe(false);
     expect(isValidVersionTrack('')).toBe(false);

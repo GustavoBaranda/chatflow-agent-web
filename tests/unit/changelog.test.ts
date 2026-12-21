@@ -11,7 +11,7 @@ import {
   resolveReleaseTrack,
 } from '@/lib/changelog-release';
 import { hasChangelogTranslation, resolveChangelog } from '@/lib/changelog';
-import { DOC_VERSIONS, ALL_DOC_TRACKS } from '@/config/docs-versions';
+import { DOC_VERSIONS, ALL_DOC_TRACKS, PUBLIC_DOC_TRACKS } from '@/config/docs-versions';
 import { getChangelogStructuredData } from '@/lib/structured-data';
 import sitemap from '@/app/sitemap';
 
@@ -54,12 +54,20 @@ describe('changelog release helpers', () => {
     expect(resolveReleaseTrack('0.4.0rc1')).toBeNull();
   });
 
-  it('marks exactly the version each track documents', () => {
-    for (const track of ALL_DOC_TRACKS) {
+  it('marks exactly the version each public track documents', () => {
+    for (const track of PUBLIC_DOC_TRACKS) {
       const documented = DOC_VERSIONS[track].sdkVersion;
       expect(buildChangelogRelease(documented, '2026-01-01').isDocumentedVersion).toBe(true);
     }
     expect(buildChangelogRelease('0.3.3', '2026-10-20').isDocumentedVersion).toBe(false);
+  });
+
+  it('does not link releases of tracks that are not published yet', () => {
+    for (const track of ALL_DOC_TRACKS.filter((t) => !DOC_VERSIONS[t].isPublic)) {
+      const release = buildChangelogRelease(DOC_VERSIONS[track].sdkVersion, '2026-01-01');
+      expect(release.track).toBeNull();
+      expect(release.isDocumentedVersion).toBe(false);
+    }
   });
 
   it('rejects prerelease versions and malformed dates', () => {
@@ -97,6 +105,16 @@ describe('changelog content', () => {
     for (let i = 1; i < releases.length; i++) {
       expect(compareVersions(releases[i - 1].version, releases[i].version)).toBeGreaterThan(0);
       expect(releases[i - 1].date >= releases[i].date).toBe(true);
+    }
+  });
+
+  it('stays coherent with the version registry: every track release has an entry, none is newer than the newest entry', () => {
+    const versions = releasesOf(sources.en).map((r) => r.version);
+    const newest = versions[0];
+    for (const track of ALL_DOC_TRACKS) {
+      const sdkVersion = DOC_VERSIONS[track].sdkVersion;
+      expect(versions, `${track} documents ${sdkVersion}`).toContain(sdkVersion);
+      expect(compareVersions(sdkVersion, newest)).toBeLessThanOrEqual(0);
     }
   });
 

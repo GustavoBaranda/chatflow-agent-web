@@ -39,7 +39,9 @@ export function CodeShowcase() {
   const [copiedPip, setCopiedPip] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
 
-  const activeCommand = pm === 'pip' ? 'pip install chatflow-agent' : 'uv add chatflow-agent';
+  const sdkVersion = DOC_VERSIONS[DEFAULT_STABLE_TRACK].sdkVersion;
+  const activeCommand =
+    pm === 'pip' ? `pip install chatflow-agent==${sdkVersion}` : `uv add chatflow-agent==${sdkVersion}`;
 
   const handleCopyPip = async () => {
     try {

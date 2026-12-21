@@ -1,5 +1,5 @@
 import { getVersionPageTree, createUnversionedPageTree } from '@/lib/source';
-import { DEFAULT_STABLE_TRACK, PUBLIC_DOC_TRACKS } from '@/config/docs-versions';
+import { DEFAULT_DOC_TRACK, PUBLIC_DOC_TRACKS } from '@/config/docs-versions';
 import { DocsLayoutClient } from '@/components/docs/DocsLayoutClient';
 import type { ReactNode } from 'react';
 
@@ -15,8 +15,8 @@ export default async function Layout({
     PUBLIC_DOC_TRACKS.map((track) => [track, getVersionPageTree(track, locale)]),
   );
   const unversionedTree = createUnversionedPageTree(
-    getVersionPageTree(DEFAULT_STABLE_TRACK, locale),
-    DEFAULT_STABLE_TRACK,
+    getVersionPageTree(DEFAULT_DOC_TRACK, locale),
+    DEFAULT_DOC_TRACK,
   );
 
   return (

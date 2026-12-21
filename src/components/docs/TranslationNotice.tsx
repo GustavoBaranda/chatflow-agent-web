@@ -1,12 +1,13 @@
 import { AlertCircle, GitFork } from 'lucide-react';
 import { getLanguage } from '@/config/languages';
+import { isValidVersionTrack } from '@/config/docs-versions';
 
 export const DEFAULT_DOCS_REPO_URL = 'https://github.com/GustavoBaranda/chatflow-agent-web';
 export const DEFAULT_DOCS_BRANCH = 'main';
 
 export function resolveDocMdxPath(slug?: string): string {
   if (!slug) return '';
-  if (slug === 'v0.3' || slug === 'v0.4') {
+  if (isValidVersionTrack(slug)) {
     return `${slug}/index.mdx`;
   }
   return slug.endsWith('.mdx') ? slug : `${slug}.mdx`;

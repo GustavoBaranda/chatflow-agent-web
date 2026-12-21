@@ -1,6 +1,7 @@
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { ExternalLink, Heart } from 'lucide-react';
+import { DEFAULT_DOC_TRACK } from '@/config/docs-versions';
 
 export function Footer() {
   const t = useTranslations('footer');
@@ -34,7 +35,7 @@ export function Footer() {
               </li>
               <li>
                 <Link
-                  href="/docs/v0.4/getting-started/quickstart"
+                  href={`/docs/${DEFAULT_DOC_TRACK}/getting-started/quickstart`}
                   className="inline-block py-0.5 transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
                 >
                   {t('links.quickstart')}
@@ -42,7 +43,7 @@ export function Footer() {
               </li>
               <li>
                 <Link
-                  href="/docs/v0.4/guides/agents"
+                  href={`/docs/${DEFAULT_DOC_TRACK}/guides/agents`}
                   className="inline-block py-0.5 transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
                 >
                   {t('links.guides')}

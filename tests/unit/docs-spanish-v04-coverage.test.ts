@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { source, resolveDocPage, getVersionPageTree } from '@/lib/source';
 import { TRACK_AVAILABLE_TOPICS } from '@/config/docs-topics-manifest';
-import { DEFAULT_STABLE_TRACK } from '@/config/docs-versions';
 import { isGenuineTranslation, resolveDocSeo, SITE_ORIGIN } from '@/config/docs-seo';
 import sitemap from '@/app/sitemap';
 
@@ -21,11 +20,11 @@ describe('Complete Spanish Documentation Coverage Suite (v0.4 Latest / Stable)',
         const { page, isFallback, track } = resolveDocPage(['v0.4', ...cleanSlug], 'es');
 
         expect(page).toBeDefined();
-        expect(track).toBe(DEFAULT_STABLE_TRACK);
+        expect(track).toBe('v0.4');
         expect(isFallback).toBe(false);
         expect(page?.path).toMatch(/^es\/v0\.4\//);
 
-        expect(isGenuineTranslation(DEFAULT_STABLE_TRACK, cleanSlug, 'es')).toBe(true);
+        expect(isGenuineTranslation('v0.4', cleanSlug, 'es')).toBe(true);
       });
 
       it(`defines valid Spanish frontmatter for topic [${topicPath}]`, () => {
@@ -46,7 +45,7 @@ describe('Complete Spanish Documentation Coverage Suite (v0.4 Latest / Stable)',
 
       it(`resolves correct canonical SEO and indexable robots (index, follow) for topic [${topicPath}]`, () => {
         const seo = resolveDocSeo({
-          track: DEFAULT_STABLE_TRACK,
+          track: 'v0.4',
           cleanSlug,
           locale: 'es',
           isExplicitTrack: true,

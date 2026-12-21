@@ -4,10 +4,10 @@ import { renderToString } from 'react-dom/server';
 import { VersionBadge } from '@/components/docs/VersionBadge';
 
 describe('VersionBadge Component', () => {
-  it('renders the default stable badge for the documented SDK version (0.4.1)', () => {
+  it('renders the default badge for the default track release (0.5.0, labeled Beta)', () => {
     const html = renderToString(<VersionBadge />);
-    expect(html).toContain('Stable (0.4.1)');
-    expect(html).toContain('bg-emerald-50');
+    expect(html).toContain('Beta (0.5.0)');
+    expect(html).toContain('bg-amber-50');
   });
 
   it('renders explicit stable badge for 0.3.4', () => {

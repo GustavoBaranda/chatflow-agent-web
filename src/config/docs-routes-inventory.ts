@@ -5,7 +5,7 @@
  * legacy path, and its canonical target path in the v0.3 stable track.
  */
 
-import { DEFAULT_STABLE_TRACK, PREVIOUS_STABLE_TRACK } from './docs-versions';
+import { DEFAULT_DOC_TRACK } from './docs-versions';
 
 export interface RouteMappingEntry {
   /** Unversioned documentation path (relative to locale, without leading slash) */
@@ -28,6 +28,7 @@ export const DOCUMENTATION_ROUTE_INVENTORY: readonly RouteMappingEntry[] = [
   { unversionedSubpath: 'guides/multi-agent-handoffs', section: 'guides', title: 'Multi-Agent Handoffs' },
   { unversionedSubpath: 'guides/runner-lifecycle', section: 'guides', title: 'Runner Lifecycle' },
   { unversionedSubpath: 'guides/sessions-state', section: 'guides', title: 'Sessions & State' },
+  { unversionedSubpath: 'guides/testing', section: 'guides', title: 'Testing with ScriptedEngine' },
   { unversionedSubpath: 'integrations/telegram', section: 'integrations', title: 'Telegram Integration' },
   { unversionedSubpath: 'integrations/whatsapp', section: 'integrations', title: 'WhatsApp Integration' },
   { unversionedSubpath: 'integrations/webhook', section: 'integrations', title: 'Webhook Integration' },
@@ -45,7 +46,7 @@ export const DOCUMENTATION_ROUTE_INVENTORY: readonly RouteMappingEntry[] = [
 /**
  * Generate mapping of unversioned paths to their versioned equivalents for a given locale.
  */
-export function getRouteRedirectMap(locale: string = 'en', targetTrack: string = DEFAULT_STABLE_TRACK): Record<string, string> {
+export function getRouteRedirectMap(locale: string = 'en', targetTrack: string = DEFAULT_DOC_TRACK): Record<string, string> {
   const map: Record<string, string> = {};
   for (const entry of DOCUMENTATION_ROUTE_INVENTORY) {
     const fromPath = `/${locale}/docs${entry.unversionedSubpath ? `/${entry.unversionedSubpath}` : ''}`;
@@ -70,6 +71,8 @@ const LEGACY_V04_ALIASES = new Set([
 
 const LEGACY_V03_ALIASES = new Set(['v0.3.4', '0.3.4']);
 
+const LEGACY_V05_ALIASES = new Set(['v0.5.0', '0.5.0']);
+
 /**
  * Resolve a valid unversioned, RC, or full patch documentation path to its canonical track path.
  *
@@ -79,18 +82,21 @@ const LEGACY_V03_ALIASES = new Set(['v0.3.4', '0.3.4']);
 export function getLegacyDocumentationRedirect(
   pathname: string,
   locales: readonly string[],
-  targetTrack: string = DEFAULT_STABLE_TRACK,
+  targetTrack: string = DEFAULT_DOC_TRACK,
 ): string | undefined {
   const normalized = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
   const [, locale, section, firstSegment, ...rest] = normalized.split('/');
 
   if (locale && section === 'docs' && locales.includes(locale) && firstSegment) {
     const tail = rest.length > 0 ? `/${rest.join('/')}` : '';
+    if (LEGACY_V05_ALIASES.has(firstSegment)) {
+      return `/${locale}/docs/v0.5${tail}`;
+    }
     if (LEGACY_V04_ALIASES.has(firstSegment)) {
-      return `/${locale}/docs/${DEFAULT_STABLE_TRACK}${tail}`;
+      return `/${locale}/docs/v0.4${tail}`;
     }
     if (LEGACY_V03_ALIASES.has(firstSegment)) {
-      return `/${locale}/docs/${PREVIOUS_STABLE_TRACK}${tail}`;
+      return `/${locale}/docs/v0.3${tail}`;
     }
   }
 

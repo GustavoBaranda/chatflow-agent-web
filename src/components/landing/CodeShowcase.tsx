@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
-import { DEFAULT_STABLE_TRACK, DOC_VERSIONS } from '@/config/docs-versions';
+import { DEFAULT_DOC_TRACK, DOC_VERSIONS } from '@/config/docs-versions';
 import { Check, Copy, Terminal, ShieldCheck, Zap, Database, ArrowRight } from 'lucide-react';
 
 const PYTHON_CODE = `import asyncio
@@ -39,7 +39,7 @@ export function CodeShowcase() {
   const [copiedPip, setCopiedPip] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
 
-  const sdkVersion = DOC_VERSIONS[DEFAULT_STABLE_TRACK].sdkVersion;
+  const sdkVersion = DOC_VERSIONS[DEFAULT_DOC_TRACK].sdkVersion;
   const activeCommand =
     pm === 'pip' ? `pip install chatflow-agent==${sdkVersion}` : `uv add chatflow-agent==${sdkVersion}`;
 
@@ -141,7 +141,7 @@ export function CodeShowcase() {
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <span className="hidden sm:inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-400">
               <ShieldCheck className="h-3 w-3" />
-              <span>{t('verifiedBadge', { version: DOC_VERSIONS[DEFAULT_STABLE_TRACK].sdkVersion })}</span>
+              <span>{t('verifiedBadge', { version: DOC_VERSIONS[DEFAULT_DOC_TRACK].sdkVersion })}</span>
             </span>
             <button
               type="button"
@@ -218,7 +218,7 @@ export function CodeShowcase() {
       {/* Deep-link to full quickstart guide */}
       <div className="mt-4 mx-auto max-w-4xl flex items-center justify-end px-2">
         <Link
-          href="/docs/v0.4/getting-started/quickstart"
+          href={`/docs/${DEFAULT_DOC_TRACK}/getting-started/quickstart`}
           className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-primary transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-primary"
         >
           <span>{t('viewFullQuickstart')}</span>

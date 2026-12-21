@@ -4,19 +4,26 @@ import { getLegacyDocumentationRedirect } from '@/config/docs-routes-inventory';
 const locales = ['en', 'es', 'pt-BR'] as const;
 
 describe('Legacy documentation redirects', () => {
-  it.each(locales)('redirects the %s unversioned installation route to v0.4 (Latest / Stable)', (locale) => {
+  it.each(locales)('redirects the %s unversioned installation route to the default v0.5 track', (locale) => {
     expect(
       getLegacyDocumentationRedirect(
         `/${locale}/docs/getting-started/installation`,
         locales,
       ),
-    ).toBe(`/${locale}/docs/v0.4/getting-started/installation`);
+    ).toBe(`/${locale}/docs/v0.5/getting-started/installation`);
   });
 
-  it.each(locales)('redirects the %s unversioned agents route to v0.4 (Latest / Stable)', (locale) => {
+  it.each(locales)('redirects the %s unversioned agents route to the default v0.5 track', (locale) => {
     expect(
       getLegacyDocumentationRedirect(`/${locale}/docs/guides/agents`, locales),
-    ).toBe(`/${locale}/docs/v0.4/guides/agents`);
+    ).toBe(`/${locale}/docs/v0.5/guides/agents`);
+  });
+
+  it.each(locales)('redirects the %s release URLs of 0.5.0 (v0.5.0, 0.5.0) to the v0.5 track', (locale) => {
+    expect(
+      getLegacyDocumentationRedirect(`/${locale}/docs/v0.5.0/guides/testing`, locales),
+    ).toBe(`/${locale}/docs/v0.5/guides/testing`);
+    expect(getLegacyDocumentationRedirect(`/${locale}/docs/0.5.0`, locales)).toBe(`/${locale}/docs/v0.5`);
   });
 
   it.each(locales)('redirects legacy RC and full patch URLs (v0.4.0rc1, v0.4.0, v0.3.4) to canonical tracks', (locale) => {
@@ -53,6 +60,9 @@ describe('Legacy documentation redirects', () => {
     ).toBeUndefined();
     expect(
       getLegacyDocumentationRedirect('/en/docs/v0.4/guides/agents', locales),
+    ).toBeUndefined();
+    expect(
+      getLegacyDocumentationRedirect('/en/docs/v0.5/guides/agents', locales),
     ).toBeUndefined();
   });
 });

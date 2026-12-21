@@ -3,7 +3,7 @@ import { loader } from 'fumadocs-core/source';
 import type * as PageTree from 'fumadocs-core/page-tree';
 import {
   type DocVersionTrack,
-  DEFAULT_STABLE_TRACK,
+  DEFAULT_DOC_TRACK,
   resolveVersionAndSlug,
 } from '@/config/docs-versions';
 
@@ -141,7 +141,7 @@ export function getVersionPageTree(track: DocVersionTrack, locale: string): Page
  */
 export function createUnversionedPageTree(
   tree: PageTree.Root,
-  track: DocVersionTrack = DEFAULT_STABLE_TRACK,
+  track: DocVersionTrack = DEFAULT_DOC_TRACK,
 ): PageTree.Root {
   function rewriteNode<T extends PageTree.Node>(node: T): T {
     if (node.type === 'page') {

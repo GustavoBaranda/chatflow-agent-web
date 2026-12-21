@@ -1,8 +1,8 @@
 ---
 title: "Visión General de Proveedores de LLM"
-description: "Arquitectura de motores, resolución dinámica de proveedores, políticas de seguridad y ejecución multimodelo en chatflow-agent."
-sourceRevision: "5510264"
-sourceHash: "2c486bea6a276f0b38cf9cda3a9ca81013a7f48d4594ebb4f85746304ae5602d"
+description: "Arquitectura de motores, resolución dinámica de proveedores, metadatos de uso de tokens, políticas de seguridad y ejecución multimodelo en chatflow-agent."
+sourceRevision: "94d0dc3"
+sourceHash: "5e8839f0c38d3bdbfda7de678d33662cd7b7b1b75f7bac4f3420fb3296d7fa41"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -69,7 +69,84 @@ El motor retorna un `EngineTurnResult` que contiene:
 | :--- | :--- | :--- |
 | `text` | `str \| None` | Respuesta textual generada por el asistente. |
 | `tool_calls` | `list[ToolCall]` | Solicitudes estructuradas de ejecución de herramientas requeridas por el modelo. |
-| `raw_response` | `Any \| None` | Carga útil nativa de respuesta del proveedor para depuración o análisis de tokens. |
+| `raw_response` | `Any \| None` | Carga útil nativa de respuesta del proveedor para depuración. |
+| `usage` | `TurnUsage \| None` | Solo por nombre <VersionBadge version="0.5.0" status="beta" />. Uso de tokens informado por el proveedor para esta llamada, o `None`. Consulta [Uso de Tokens](#uso-de-tokens-turnusage). |
+
+Desde `0.5.0`, `EngineTurnResult` también se exporta desde la raíz del paquete: `from chatflow_agent import EngineTurnResult`.
+
+### Uso de Tokens (`TurnUsage`)
+
+<VersionBadge version="0.5.0" status="beta" />
+
+`TurnUsage` contiene los recuentos de tokens que un proveedor informa para una llamada al motor. Es una dataclass inmutable (`frozen`) exportada desde `chatflow_agent` y `chatflow_agent.core.engines`:
+
+| Campo | Tipo | Contenido |
+| :--- | :--- | :--- |
+| `input_tokens` | `int \| None` | Tokens de la petición. |
+| `output_tokens` | `int \| None` | Tokens de la respuesta. |
+| `total_tokens` | `int \| None` | Total, solo cuando el proveedor lo informa. |
+| `reasoning_tokens` | `int \| None` | Tokens de razonamiento, solo cuando el proveedor los informa. |
+| `raw` | `Mapping[str, Any] \| None` | Copia de solo lectura del objeto de uso del proveedor. |
+
+Los motores incluidos completan `usage` cuando la respuesta trae datos de uso. Un campo ausente, o que no sea un entero no negativo, queda en `None`: el SDK no inventa ceros ni calcula un total.
+
+| Motor | `input_tokens` | `output_tokens` | `total_tokens` | `reasoning_tokens` |
+| :--- | :--- | :--- | :--- | :--- |
+| `OpenAIEngine` (y proveedores compatibles con OpenAI) | `prompt_tokens` | `completion_tokens` | `total_tokens` | `completion_tokens_details.reasoning_tokens` |
+| `GeminiEngine` | `promptTokenCount` | `candidatesTokenCount` | `totalTokenCount` | `thoughtsTokenCount` |
+| `AnthropicEngine` | `input_tokens` | `output_tokens` | Siempre `None` | Siempre `None` |
+
+`Runner` no devuelve el uso: `AgentResponse` y el historial almacenado no cambian. Los recuentos de cada llamada al modelo aparecen como campos del registro `turn.llm_call` que `chatflow_agent.runner` emite en nivel `DEBUG` (consulta [Observabilidad](/docs/v0.5/production/observability#registros-de-turno-con-turn_id)), de modo que un manejador de logging puede recogerlos. Los recuentos se informan por llamada y no se suman entre llamadas ni entre proveedores:
+
+```python
+# [min-version: 0.5.0]
+# [executable]
+import logging
+
+from chatflow_agent import Agent, EngineTurnResult, Runner, SessionStore, TurnUsage
+from chatflow_agent.testing import ScriptedEngine
+
+
+def answer_with_usage(agent, history):
+    """A scripted model turn that reports token usage, like a real provider."""
+    return EngineTurnResult(
+        text="Here is your summary.",
+        usage=TurnUsage(input_tokens=120, output_tokens=30, total_tokens=150),
+    )
+
+
+class UsageCollector(logging.Handler):
+    """Collect the token counts of every model call."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.calls: list[dict[str, int]] = []
+
+    def emit(self, record: logging.LogRecord) -> None:
+        if getattr(record, "event", None) == "turn.llm_call":
+            self.calls.append({
+                field: getattr(record, field)
+                for field in ("input_tokens", "output_tokens", "total_tokens", "reasoning_tokens")
+                if hasattr(record, field)
+            })
+
+
+collector = UsageCollector()
+runner_logger = logging.getLogger("chatflow_agent.runner")
+runner_logger.setLevel(logging.DEBUG)
+runner_logger.addHandler(collector)
+
+agent = Agent(name="Summarizer", instructions="Summarize the account.")
+ScriptedEngine([answer_with_usage]).attach(agent)
+runner = Runner(starting_agent=agent, session_store=SessionStore())
+
+response = runner.run("customer-5", "Summarize my account.")
+assert response.content == "Here is your summary."
+# reasoning_tokens no se informó, así que no se registra.
+assert collector.calls == [{"input_tokens": 120, "output_tokens": 30, "total_tokens": 150}]
+```
+
+Un motor personalizado también puede informar el uso: pasa `usage=TurnUsage(...)` al `EngineTurnResult` que retorna.
 
 ### Normalización Universal de IDs de Llamadas a Herramientas
 
@@ -225,6 +302,15 @@ except ConfigurationError:
 ```
 
 Un turno completo, con todos sus intentos y reintentos, sigue limitado por `Runner.run_async(..., turn_timeout=...)`.
+
+## Cambios en `v0.5.0`
+
+<VersionBadge version="0.5.0" status="beta" />
+
+* **Uso de tokens:** `EngineTurnResult` incorpora `usage: TurnUsage | None = None`, solo por nombre, que `OpenAIEngine` (incluidos los proveedores compatibles con OpenAI), `GeminiEngine` y `AnthropicEngine` completan cuando el proveedor informa el uso. Consulta [Uso de Tokens](#uso-de-tokens-turnusage).
+* **Nuevas exportaciones:** `TurnUsage` y `EngineTurnResult` pueden importarse desde `chatflow_agent`.
+* **Motor de pruebas:** `chatflow_agent.testing.ScriptedEngine` reproduce turnos fijos del modelo sin llamar a ningún proveedor. Consulta [Pruebas](/docs/v0.5/guides/testing).
+* Sin dependencias nuevas. Las firmas de los constructores, los reintentos y la resolución de motores no cambian.
 
 ## Próximos Pasos
 

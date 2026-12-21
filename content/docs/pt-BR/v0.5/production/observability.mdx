@@ -1,8 +1,8 @@
 ---
 title: "Observabilidade e Depuração"
 description: "Logging por turno com turn_id, campos de log estruturados, correlação de erros de ferramentas e estratégias de inspeção no chatflow-agent 0.5."
-sourceRevision: "4dd5b6e"
-sourceHash: "d9ec4f6de958a46afbf270b598e1b388a7d10043e830ec2b44f162d2973e347f"
+sourceRevision: "94d0dc3"
+sourceHash: "86cf155cc52336b9a57fc61b8dcdfabc6ac4c2853ef33b438890f02afdb2ca2d"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -172,7 +172,7 @@ assert tool_error.original_error_type == "RuntimeError"
 assert collector.records[-1].outcome == "success"
 ```
 
-`ScriptedEngine`, de `chatflow_agent.testing`, reproduz turnos fixos do modelo sem chamar um provedor.
+`ScriptedEngine`, de `chatflow_agent.testing`, reproduz turnos fixos do modelo sem chamar um provedor; veja [Testes](/docs/v0.5/guides/testing).
 
 ## Correlação de Rastreamento com `trace_id`
 

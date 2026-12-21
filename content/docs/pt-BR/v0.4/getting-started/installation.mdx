@@ -1,8 +1,8 @@
 ---
 title: "Instalação"
 description: "Instale o chatflow-agent v0.4.0 via PyPI, configure extras opcionais de canais e credenciais de provedores LLM."
-sourceRevision: "b4b2133"
-sourceHash: "44c1e55d1953b9228443d828704a5a144c75cb34db7e1ff63cd14bf0e2bc3074"
+sourceRevision: "e918057"
+sourceHash: "cad2c670e100dea89971022efb88aa5f8c31b58ef7e65f32c09bd6337529a209"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -11,10 +11,14 @@ import { Step, Steps } from 'fumadocs-ui/components/steps';
 import { VersionBadge } from '@/components/docs/VersionBadge';
 
 <div className="mb-4">
-  <VersionBadge version="0.4.0" status="stable" />
+  <VersionBadge version="0.4.1" status="stable" />
 </div>
 
 O `chatflow-agent` é distribuído no [PyPI](https://pypi.org/project/chatflow-agent/) com um núcleo enxuto. Na **`v0.4.0`**, o pacote principal depende apenas de **`pydantic>=2.6.0`** e **`httpx>=0.27.0,<1.0`** (`google-genai` foi removido na `v0.4.0` porque o `GeminiEngine` agora chama diretamente a API REST do Gemini sobre `httpx.AsyncClient`). As integrações de canais (`telegram`, `whatsapp`, `webhook`) são empacotadas como extras opcionais para manter os contêineres de produção leves.
+
+<Callout type="warn" title="chatflow-agent 0.5.0 (Beta) já está disponível">
+O `chatflow-agent` `0.5.0` foi publicado em 21 de dezembro de 2026 como versão Beta com mudanças incompatíveis, e um `pip install chatflow-agent` sem versão fixa agora a instala. Esta documentação cobre a `0.4.1`: fixe `chatflow-agent==0.4.1` para segui-la. Consulte o [histórico de versões](/pt-BR/changelog#v0.5.0) e o [guia de migração para a 0.5](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.0/docs/MIGRATION_0.5.md) para ver o que mudou.
+</Callout>
 
 ## Requisitos do Sistema
 

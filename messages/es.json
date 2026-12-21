@@ -181,7 +181,7 @@
     "githubFallbackTitle": "El SDK de Python permanece totalmente operativo",
     "githubFallbackDesc": "Puedes continuar instalando, ejecutando e inspeccionando chatflow-agent directamente desde PyPI y GitHub durante esta ventana de mantenimiento.",
     "visitGithub": "Visitar Repositorio en GitHub",
-    "pypiCommand": "pip install chatflow-agent"
+    "pypiCommand": "pip install chatflow-agent=={version}"
   },
   "community": {
     "metaTitle": "Comunidad — Ecosistema de Código Abierto",

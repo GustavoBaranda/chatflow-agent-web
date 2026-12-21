@@ -101,7 +101,7 @@ describe('Resilience & Maintenance Utilities', () => {
       expect(catalog.maintenance.retryAfterNotice).toBeTruthy();
       expect(catalog.maintenance.refreshPage).toBeTruthy();
       expect(catalog.maintenance.visitGithub).toBeTruthy();
-      expect(catalog.maintenance.pypiCommand).toBe('pip install chatflow-agent');
+      expect(catalog.maintenance.pypiCommand).toBe('pip install chatflow-agent=={version}');
     }
   });
 

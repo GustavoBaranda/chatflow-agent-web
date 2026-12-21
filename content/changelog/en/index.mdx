@@ -3,7 +3,46 @@ title: Changelog
 description: Release history of the chatflow-agent Python SDK, from the latest stable version back to the first public release, with upgrade notes for each line.
 ---
 
-Stable releases of `chatflow-agent` published on PyPI, newest first. Each entry summarizes what changed and, when needed, what to check before upgrading. The complete technical record, with issue and pull request references and contributor credits, is in the [SDK changelog on GitHub](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.4.1/CHANGELOG.md).
+Releases of `chatflow-agent` published on PyPI, newest first; builds published before a final release are not listed. Each entry summarizes what changed and, when needed, what to check before upgrading. The complete technical record, with issue and pull request references and contributor credits, is in the [SDK changelog on GitHub](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.0/CHANGELOG.md).
+
+## 0.5 release line
+
+<Release version="0.5.0" date="2026-12-21">
+
+Beta release with breaking changes. The SDK now classifies the project as `Development Status :: 4 - Beta`. This site still documents `0.4.1` on the `v0.4` track: if you follow this documentation, keep `chatflow-agent==0.4.1` pinned, and read the [0.5 migration guide](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.0/docs/MIGRATION_0.5.md) before upgrading.
+
+#### Breaking changes from 0.4.x
+
+1. When a turn uses up `max_tool_iterations`, `Runner` raises `MaxIterationsError` and rolls the turn back. `max_tool_iterations` and `max_handoffs_per_turn` now reject booleans, non-integers, and out-of-range values with `ConfigurationError`.
+2. `SQLiteSessionStore` metadata rejects `NaN`, `Infinity`, and `-Infinity`, at the top level or nested, with `JsonCodecError`; inside a turn the check runs at commit and the turn is rolled back. Rows written by earlier releases keep loading. The in-memory `SessionStore` is unchanged.
+
+#### Added
+
+- Every `Runner` turn gets a `turn_id` on the `chatflow_agent.runner` logger, with structured fields for the session, the agent, the outcome, and the duration. Exception messages and tracebacks are not logged.
+- `TurnUsage`: the token usage a provider reports, available as `EngineTurnResult.usage`. Missing values stay `None`.
+- `chatflow_agent.testing.ScriptedEngine`: a test engine that replays a fixed script of model turns.
+- `CLIChannel` accepts a keyword-only `turn_timeout`.
+
+#### Changed
+
+- The project is classified as Beta, and the SDK security policy now supports only `0.5.0`.
+
+#### Deprecated
+
+- The `webhook` extra installs the same packages as `whatsapp`. It stays available in `0.5.x` and is scheduled for removal in `0.6.0`; use `chatflow-agent[whatsapp]`, or install `fastapi` and `uvicorn` directly.
+
+#### Fixed
+
+- The base `is_message_processed()` and `record_processed_message()` of a custom session store raise `MessageDedupNotSupportedError` instead of accepting every message id. A store that deduplicates must implement both methods and set `supports_message_dedup = True`. The built-in stores are unchanged.
+
+#### Check when upgrading from 0.4.1
+
+- Handle `MaxIterationsError` where a turn can run out of tool iterations.
+- Do not store `NaN` or `Infinity` in `SQLiteSessionStore` metadata.
+- A custom session store used with `WhatsAppChannel` must implement both deduplication methods; otherwise the webhook returns HTTP 500.
+- Replace the `webhook` extra before `0.6.0`.
+
+</Release>
 
 ## 0.4 release line
 

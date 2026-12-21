@@ -19,6 +19,10 @@ import { VersionBadge } from '@/components/docs/VersionBadge';
 You are viewing the authoritative documentation for **`chatflow-agent` `v0.4.1` (`Latest / Stable`)**. Key capabilities of the `0.4` line include default runtime Pydantic tool-argument validation (`validate_args=True` and `ToolArgumentValidationError`), direct `httpx` Gemini REST transport (removing the `google-genai` dependency), full transactional turn rollback (history, active agent, and session metadata across exceptions, cancellations, and timeouts), reentrant-turn deadlock prevention (`ReentrantTurnError` and `Runner.spawn_turn()`), session-safe `Runner.reset_session_async()`, persistent in-memory SQLite (`db_path=":memory:"`), and strict `ConfigurationError` validation. Upgrading from `v0.3.4`? Read [What's New in 0.4.0](/en/docs/v0.4/getting-started/whats-new) and the [Migration Guide (0.3.4 → 0.4.0)](/en/docs/v0.4/getting-started/migration).
 </Callout>
 
+<Callout type="warn" title="chatflow-agent 0.5.0 (Beta) is available">
+`chatflow-agent` `0.5.0` was published on December 21, 2026 as a Beta release with breaking changes, and an unpinned `pip install chatflow-agent` now installs it. This documentation covers `0.4.1`: pin `chatflow-agent==0.4.1` to follow it. See the [changelog](/en/changelog#v0.5.0) and the [0.5 migration guide](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.0/docs/MIGRATION_0.5.md) for what changed.
+</Callout>
+
 ## System Architecture at a Glance
 
 `chatflow-agent` cleanly decouples **conversational reasoning** (`Agent`), **execution orchestration** (`Runner`), **model inference** (`BaseEngine`), **state persistence** (`BaseSessionStore`), and **delivery channels** (`BaseChannel`):

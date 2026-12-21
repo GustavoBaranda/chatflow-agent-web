@@ -1,8 +1,8 @@
 ---
 title: "Runner e Ciclo de Vida da Execução"
 description: "Guia detalhado sobre o loop conversacional de múltiplos turnos, resolução de motores, fluxo de ferramentas, timeouts e reversão transacional no chatflow-agent."
-sourceRevision: "5510264"
-sourceHash: "2da075cfffcfd5a9646b22a882de2a6789f93cb4d21e10374c3d8c7129d89a45"
+sourceRevision: "4dd5b6e"
+sourceHash: "0ddb56d2d52770bac4f55b1be5cefbe3c4fb7687586bc4237a99696fd15b9645"
 ---
 
 import { VersionBadge } from '@/components/docs/VersionBadge';
@@ -42,8 +42,8 @@ runner = Runner(
 | `session_store` | `BaseSessionStore \| SessionStore \| None` | `SessionStore()` | Mecanismo de armazenamento para histórico de mensagens e ponteiro de agente ativo. |
 | `engine` | `BaseEngine \| None` | `GeminiEngine(...)` | Motor LLM padrão utilizado quando um agente não define sua própria engine. |
 | `api_key` | `str \| None` | `None` | Chave de API padrão repassada ao motor de fallback caso `engine` seja omitido. |
-| `max_handoffs_per_turn` | `int` | `5` | Número máximo de transferências de agentes permitidas dentro de um mesmo turno. |
-| `max_tool_iterations` | `int` | `10` | Número máximo de iterações modelo-ferramenta permitidas antes do encerramento forçado. |
+| `max_handoffs_per_turn` | `int` | `5` | Número máximo de transferências de agentes permitidas dentro de um mesmo turno. Deve ser um inteiro maior ou igual a `0` (`0` desativa os handoffs); outros valores lançam `ConfigurationError` <VersionBadge version="0.5.0" status="beta" />. |
+| `max_tool_iterations` | `int` | `10` | Número máximo de rodadas modelo/ferramenta por turno. Deve ser um inteiro maior ou igual a `1`; outros valores lançam `ConfigurationError` <VersionBadge version="0.5.0" status="beta" />. Atingi-lo sem uma resposta final lança `MaxIterationsError` <VersionBadge version="0.5.0" status="beta" />. |
 
 ---
 
@@ -103,23 +103,27 @@ Na v0.4.0, cada chamada a `runner.run_async()` segue uma sequência determiníst
    │      ├── Se Handoff: valida max_handoffs_per_turn e então troca agente ativo
    │      └── Adiciona Message(role=Role.TOOL, tool_results=[...])
    │      └── Continua o loop para avaliação do próximo agente
-   └── E. Se Texto Final for Gerado:
-          └── Adiciona Message(role=Role.MODEL, content=final_text)
-          └── Retorna AgentResponse
+   ├── E. Se Texto Final for Gerado:
+   │      └── Adiciona Message(role=Role.MODEL, content=final_text)
+   │      └── Retorna AgentResponse
+   └── F. Se a Última Rodada Ainda Solicitou Ferramentas:
+          └── Lança MaxIterationsError (tratado como no passo 5)
 
 5. Tratamento de Exceção / Cancelamento / Timeout
    └── Em uma exceção, um cancelamento ou turn_timeout, o checkpoint é
        restaurado (session.restore_history) antes que o erro seja lançado.
 ```
 
+Desde a `0.5.0`, cada turno também recebe um `turn_id` ao adquirir o bloqueio da sessão, e o logger `chatflow_agent.runner` registra seu início, as chamadas ao modelo, as ferramentas, os handoffs e o fim sob esse ID. Veja [Observabilidade](/docs/v0.5/production/observability#logs-de-turno-com-turn_id).
+
 ---
 
 ## Segurança Transacional de Estado e Reversão (Rollback)
 
-Oscilações de rede, limites de taxa de API e exceções em ferramentas podem deixar o estado conversacional corrompido (como uma chamada de ferramenta órfã sem o resultado correspondente). Na v0.4.0, o `Runner` torna cada turno do tipo tudo-ou-nada:
+Oscilações de rede, limites de taxa de API e exceções em ferramentas podem deixar o estado conversacional corrompido (como uma chamada de ferramenta órfã sem o resultado correspondente). O `Runner` torna cada turno do tipo tudo-ou-nada:
 
 * **Ponto de Controle Pré-Turno:** Depois de adquirir o bloqueio e atualizar a sessão, o `Runner` cria um checkpoint com uma cópia do histórico, o agente ativo e uma cópia profunda dos metadados.
-* **Reversão Automática:** Se uma exceção escapar do turno (por exemplo, um `ProviderError` ou um erro inesperado de ferramenta), o turno for cancelado (`asyncio.CancelledError`) ou o `turn_timeout` expirar, o `Runner` restaura os três através de `session.restore_history(...)` e então relança a exceção. Com SQLite, uma escrita que já está em andamento pode terminar primeiro, de modo que a reversão nunca se sobrepõe a ela.
+* **Reversão Automática:** Se uma exceção escapar do turno (por exemplo, um `ProviderError`, um `MaxIterationsError` ou um erro inesperado de ferramenta), o turno for cancelado (`asyncio.CancelledError`) ou o `turn_timeout` expirar, o `Runner` restaura os três através de `session.restore_history(...)` e então relança a exceção. Com SQLite, uma escrita que já está em andamento pode terminar primeiro, de modo que a reversão nunca se sobrepõe a ela.
 * **Garantia de Integridade:** Histórico, agente ativo e metadados retornam ao estado anterior ao turno, de modo que chamadas de ferramentas órfãs nunca chegam a requisições subsequentes aos provedores. Uma reversão que falha é reportada como erro, nunca como sucesso.
 * **Limites:** Uma reversão não pode desfazer efeitos colaterais externos de uma ferramenta (pagamentos, e-mails, chamadas de API). Uma ferramenta síncrona que ainda está rodando em uma thread trabalhadora após um timeout continua em execução; turnos posteriores da mesma sessão aguardam por ela.
 * **Primeiro Turno de uma Sessão Nova:** `get_or_create()` cria a sessão e salva os `metadata` dessa primeira chamada antes de tirar o ponto de controle. Se o primeiro turno falhar, for cancelado ou exceder `turn_timeout`, a sessão fica com esses metadados, o agente inicial e um histórico vazio (também em um `SQLiteSessionStore` baseado em arquivo depois de fechado e reaberto). Metadados mesclados depois do ponto de controle, como os de um turno posterior ou os `context_updates` de um handoff, são revertidos. Use `store.delete(session_id)` para remover uma sessão assim.
@@ -239,9 +243,9 @@ Não invoque <code>runner.run()</code> de dentro de um loop de eventos asyncio a
 
 ---
 
-## Diferenças entre Versões (v0.3.4 vs v0.4.0)
+## Diferenças entre Versões (v0.3.4 vs v0.5.0)
 
-O motor de execução do `Runner` recebeu melhorias essenciais de concorrência e desempenho entre versões:
+O motor de execução do `Runner` recebeu melhorias essenciais de concorrência, segurança de sessão e desempenho na `v0.4.0`, e limites mais estritos e logging por turno na `v0.5.0`:
 
 ### Versão Estável (`v0.3.4`)
 * <VersionBadge version="0.3.4" status="stable" /> Loop multiagente principal com `max_handoffs_per_turn` e `max_tool_iterations`.
@@ -268,6 +272,11 @@ async def handle_requests():
 * <VersionBadge version="0.4.0" status="stable" /> **Rastreamento de Cancelamento em Threads Trabalhadoras:** Quando um turno assíncrono é cancelado enquanto uma ferramenta síncrona executa em uma thread, o `chatflow-agent` rastreia a thread para assegurar que a reversão nunca colida com escritas pendentes.
 * <VersionBadge version="0.4.0" status="stable" /> **Proteção contra Loop de Eventos no `run()`:** Invocar `run()` síncrono dentro de um loop de eventos ativo gera um `RuntimeError` explícito em vez de travar indefinidamente.
 * <VersionBadge version="0.4.1" status="stable" /> **Um Loop de Eventos por Sessão do `SessionStore`:** Se uma sessão do `SessionStore` em memória já está em uso em um loop de eventos, um turno ou reset para ela vindo de outro loop lança `CrossLoopTurnError` imediatamente, em vez de esperar por um lock que não pode ser compartilhado entre loops. Tasks do mesmo loop continuam na fila, em ordem. `SQLiteSessionStore` não lança esse erro.
+
+### Mudanças na `v0.5.0`
+* <VersionBadge version="0.5.0" status="beta" /> **`MaxIterationsError`:** Um turno que atinge `max_tool_iterations` sem uma resposta final lança `MaxIterationsError` e é revertido. Na `0.4.x`, ele salvava e retornava um texto de fallback. Veja [Tratamento de Erros](/docs/v0.5/production/error-handling#limite-de-iterações-de-ferramentas-maxiterationserror).
+* <VersionBadge version="0.5.0" status="beta" /> **Limites Validados:** `max_tool_iterations` e `max_handoffs_per_turn` rejeitam booleanos, valores não inteiros e valores fora do intervalo com `ConfigurationError`.
+* <VersionBadge version="0.5.0" status="beta" /> **Logging de Turno com `turn_id`:** Cada turno registra eventos estruturados em `chatflow_agent.runner` sob um único `turn_id`, e o `trace_id` dos erros de ferramenta o reutiliza. O `AgentResponse` e o histórico salvo não mudam.
 
 ---
 

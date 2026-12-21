@@ -1,0 +1,11 @@
+{
+  "title": "Getting Started",
+  "defaultOpen": true,
+  "pages": [
+    "installation",
+    "quickstart",
+    "core-concepts",
+    "whats-new",
+    "migration"
+  ]
+}

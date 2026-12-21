@@ -1,0 +1,138 @@
+---
+title: Security Best Practices
+description: Defense-in-depth security guidelines for chatflow-agent, credential isolation, prompt injection mitigations, webhook signatures, and data privacy.
+---
+
+import { Callout } from 'fumadocs-ui/components/callout';
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
+import { Step, Steps } from 'fumadocs-ui/components/steps';
+import { Card, Cards } from 'fumadocs-ui/components/card';
+import { VersionBadge } from '@/components/docs/VersionBadge';
+
+Autonomous AI agents capable of invoking tools, querying internal databases, and communicating over external messaging channels present unique security challenges. Defense-in-depth requires securing the LLM boundary, protecting credentials from exfiltration, and enforcing strict authorization on channel webhooks.
+
+`chatflow-agent` embeds defense mechanisms directly into its core engines, runners, and channel implementations.
+
+## Core Security Architecture
+
+```text
+Untrusted Input (Webhooks / Chat Channels)
+          │
+          ▼
+1. Inbound Authentication (WhatsApp HMAC SHA-256 / Verify Token / Telegram Admin Check)
+          │
+          ▼
+2. Session Concurrency & Reentrancy Guards (Session Lock / ReentrantTurnError)
+          │
+          ▼
+3. Agent Boundaries (Per-Agent Tool Scoping / Runtime Pydantic Validation / Iteration Limits)
+          │
+          ▼
+4. Credential Isolation & Egress Guards (ConfigurationError on Custom Host / Shared Redaction)
+```
+
+The SDK does not sandbox tools: they run in the application process with its full privileges, though in `v0.4.0` model-supplied tool arguments are validated against Python type hints with Pydantic before calling the function (`validate_args=True` by default). Inbound authentication for custom channels, such as Bearer tokens, is implemented by your application.
+
+## Credential Protection & Egress Guards
+
+When connecting to private inference gateways or proxies, developers often override `base_url`. If an engine were to send official cloud credentials (such as an `OPENAI_API_KEY`) to an arbitrary third-party endpoint, secret tokens could be leaked.
+
+`chatflow-agent` enforces an automatic credential guard in `OpenAIEngine`:
+
+```python
+from chatflow_agent.core.engines.openai_compatible import OpenAIEngine
+
+# [SAFE] Official endpoint with environment variable
+official_engine = OpenAIEngine(provider="openai")
+
+# [SAFE] Custom endpoint with explicitly provided internal token
+internal_engine = OpenAIEngine(
+    base_url="https://gateway.internal.corp/v1",
+    api_key="internal-bearer-token",
+)
+
+# [SAFE] Local offline inference: no key is required. The engine uses
+# OLLAMA_API_KEY if it is set, otherwise the placeholder key "ollama".
+local_engine = OpenAIEngine(
+    base_url="http://localhost:11434/v1",
+    provider="ollama",
+)
+```
+
+<Callout type="warn" title="Automatic ConfigurationError Protection">
+If you supply a custom remote `base_url` without providing an explicit `api_key`, `OpenAIEngine` and `AnthropicEngine` refuse to reuse `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` from the environment and raise `ConfigurationError` (a `ValueError` subclass). This prevents accidental credential exfiltration to untrusted proxies. Loopback hosts (`localhost`, `127.0.0.1`, `::1`, `0.0.0.0`) are exempt and get a placeholder key instead. In `v0.4.0`, `GeminiEngine` and `WhatsAppChannel` also never follow HTTP redirects (`follow_redirects=False`), and all engines redact secrets (plain, JSON-escaped, and percent-encoded) from error messages and logs.
+</Callout>
+
+## Channel Security Protocols
+
+### WhatsApp HMAC SHA-256 Signatures
+
+Meta delivers WhatsApp webhook events with an `X-Hub-Signature-256` header calculated as `HMAC-SHA256(payload, app_secret)`.
+
+`WhatsAppChannel` validates every inbound payload before parsing JSON or dispatching turns:
+
+```python
+import os
+from chatflow_agent.channels import WhatsAppChannel
+
+# Always enable signature verification in production
+channel = WhatsAppChannel(
+    verify_token=os.environ["WHATSAPP_VERIFY_TOKEN"],
+    access_token=os.environ["WHATSAPP_ACCESS_TOKEN"],
+    phone_number_id=os.environ["WHATSAPP_PHONE_NUMBER_ID"],
+    app_secret=os.environ["WHATSAPP_APP_SECRET"],
+    verify_signature=True,  # Missing/invalid request signatures receive HTTP 403
+)
+```
+
+With `verify_signature=True` (the default), constructing the channel without an `app_secret` raises `ValueError`. Read secrets without fallback values: a non-empty placeholder such as `"secret"` would pass that check and let anyone who knows it forge signed requests.
+
+### Automatic Phone Number Masking
+
+Customer phone numbers received through WhatsApp are Personally Identifiable Information (PII). In `v0.4.0`, `WhatsAppChannel` masks values both in its own log messages and in the webhook's JSON HTTP response (`"sender"`) by retaining the first four and last three input characters; for example, the Meta sender `14155552671` becomes `1415***671`. The raw number is still used as the session ID and metadata stored by the session store and passed to `on_24h_window_expired`. Applications and external tools must apply their own redaction policies to persisted session data.
+
+### Telegram Group Chat Administration
+
+In group chats, multiple users interact with the same bot. Allowing any arbitrary member to execute `/reset` could disrupt ongoing workflows for other participants.
+
+`TelegramChannel` enforces authorization checks on `/reset`: it queries `get_chat_member` and permits the reset only if the sender has `creator` or `administrator` status in the group chat, then delegates to `await runner.reset_session_async(session_id)` under the session turn lock.
+
+## Prompt Injection & Tool Boundaries
+
+Prompt injection occurs when untrusted user input tricks the LLM into overriding system instructions or invoking unauthorized tools.
+
+To mitigate prompt injection risks:
+
+1. **Principle of Least Privilege:** Grant each specialized agent only the tools it strictly needs. A `BillingAgent` should not have access to database deletion or server restart tools.
+2. **Combine Runtime Type Validation with Domain Checks:** In `v0.4.0`, `@tool` validates and coerces argument types at runtime via Pydantic (`validate_args=True` by default, raising `ToolArgumentValidationError` on invalid types). Always pair type annotations with domain-specific business validation inside the tool before acting on sensitive inputs:
+
+```python
+from chatflow_agent import tool
+
+@tool
+def update_email(user_id: int, new_email: str) -> str:
+    """Update a user's verified email address."""
+    if user_id <= 0:
+        raise ValueError("user_id must be a positive integer.")
+    if "@" not in new_email or "." not in new_email:
+        raise ValueError("Invalid email format.")
+    # Execute update
+    return f"Email updated for user {user_id}."
+```
+
+3. **Multi-Agent Triage:** Use an initial unprivileged triage agent to classify requests before routing to agents with write access to production databases.
+
+## Reentrancy and Concurrency Security
+
+<VersionBadge version="0.4.0" status="stable" />
+
+In `v0.4.0`, `Runner` protects sessions against reentrant turns and concurrent reset races:
+- If code started by a running turn (a tool, or a task or thread it starts: `create_task`, `gather`, `wait_for`, `TaskGroup`, `asyncio.to_thread`) calls `runner.run_async`, `runner.run`, `runner.reset_session_async`, or `runner.reset_session` for the same session, `Runner` raises `ReentrantTurnError` immediately instead of deadlocking. Use `Runner.spawn_turn()` to queue a follow-up turn.
+- Independent requests for the same session—including `Runner.reset_session_async(session_id)` (used by `TelegramChannel` `/reset`)—are serialized by the session lock (per store instance, session ID, and event loop).
+- `CLIChannel`'s interactive `/reset` command calls `session.clear_history()` directly in `v0.4.0`, without the runner's per-session lock. <VersionBadge version="0.4.1" status="stable" /> Since `v0.4.1` it uses `Runner.reset_session()`, so it is serialized with turns of the same session like any other reset.
+
+Architectural boundaries in `v0.4.0`:
+- Serialization is scoped to a single store instance and event loop; multi-process or distributed deployments require external coordination.
+- A tool that waits for work done by an external task that was not started from the turn can still deadlock if that work runs a turn of the same session; awaiting a `spawn_turn()` task inside the turn that spawned it deadlocks as well.
+- Direct calls to `store.clear_history()` or `store.delete()` bypass `Runner.reset_session_async()` and are only guarded by turn rollback and `SessionDeletedError`. Always prefer `await runner.reset_session_async(session_id)` to clear a session while turns may be active.
+

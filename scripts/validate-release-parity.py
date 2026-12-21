@@ -31,7 +31,7 @@ CACHE_DIR = os.path.join(ROOT_DIR, ".cache")
 VENVS_DIR = os.path.join(CACHE_DIR, "sdk-venvs")
 WHEELS_DIR = os.path.join(CACHE_DIR, "sdk-wheels")
 
-SEMVER_ORDER = ["0.3.0", "0.3.1", "0.3.2", "0.3.3", "0.3.4", "0.4.0rc1", "0.4.0", "0.4.1"]
+SEMVER_ORDER = ["0.3.0", "0.3.1", "0.3.2", "0.3.3", "0.3.4", "0.4.0rc1", "0.4.0", "0.4.1", "0.5.0"]
 
 
 def semver_gte(v1: str, v2: str) -> bool:
@@ -565,6 +565,9 @@ def run_validation(target_version: str, track: str | None = None) -> dict[str, A
     return stats
 
 
+# Published releases that are not documented by any track yet.
+AUDIT_ONLY_VERSIONS = ["0.5.0"]
+
 CONTENT_ROOTS = [
     os.path.join(ROOT_DIR, "content", "docs"),
     os.path.join(ROOT_DIR, "content", "changelog"),
@@ -662,6 +665,14 @@ def main() -> int:
                 print(f"    - {f['file']}:{f['line']} -> {f['error']}")
 
     if len(inspectors) > 1:
+        # Published releases that no track documents yet still count as published
+        # for the prose audit (for example, changelog entries for 0.5.0).
+        for extra in AUDIT_ONLY_VERSIONS:
+            py_exec = get_venv_python(extra)
+            if not os.path.isfile(py_exec):
+                ensure_script = os.path.join(ROOT_DIR, "scripts", "ensure-sdk-releases.py")
+                subprocess.check_call([sys.executable, ensure_script, "--version", extra])
+            inspectors.append(ReleaseInspector(extra, py_exec))
         problems = audit_prose_symbols(inspectors)
         print(f"\n[Inline symbol audit against published releases: {', '.join(i.target_version for i in inspectors)}]")
         print(f"  Unknown SDK names in prose:  {len(problems)}")

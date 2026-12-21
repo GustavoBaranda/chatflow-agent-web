@@ -1,8 +1,8 @@
 ---
-title: "Novedades en 0.4.0"
-description: Resumen completo de nuevas funciones, validación de argumentos de herramientas, motor REST directo de Gemini, reversiones transaccionales y guardas de concurrencia en chatflow-agent v0.4.0.
-sourceRevision: "5510264"
-sourceHash: "caf108373397bdf83b9449024e25d10f7a3bb796a2be157fe969cbc92919b5eb"
+title: "Novedades en 0.5.0"
+description: Resumen de chatflow-agent 0.5.0 (Beta) — MaxIterationsError, registros de turno con turn_id, TurnUsage, ScriptedEngine, turn_timeout en CLIChannel, reglas de sesión más estrictas y el extra webhook obsoleto.
+sourceRevision: "2ea0f4b"
+sourceHash: "418700aec210bf8590d1cb3c5f2393dcd90c9c02e8c5eb68fb00645d64e9dfeb"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -10,123 +10,121 @@ import { Card, Cards } from 'fumadocs-ui/components/card';
 import { VersionBadge } from '@/components/docs/VersionBadge';
 
 <div className="mb-4 flex flex-wrap items-center gap-2">
-  <VersionBadge version="0.4.0" status="stable" />
-  <span className="text-xs text-slate-500 dark:text-slate-400">Comparación de versiones: v0.3.4 Estable → v0.4.0 Estable</span>
+  <VersionBadge version="0.5.0" status="beta" />
+  <span className="text-xs text-slate-500 dark:text-slate-400">Comparación de versiones: v0.4.1 → v0.5.0</span>
 </div>
 
-**`chatflow-agent` `0.4.0`** es la primera versión estable de la línea `0.4`. Consolida todas las mejoras arquitectónicas, la validación en tiempo de ejecución, el endurecimiento de seguridad y las correcciones del ciclo `0.4.0` en una línea base estable unificada. La versión actual, `0.4.1`, agrega los cambios que se detallan en el [historial de versiones](/es/changelog), marcados además con el badge `0.4.1` en toda esta documentación.
+**`chatflow-agent` `0.5.0`** se publicó en PyPI el 21 de diciembre de 2026. Es la primera versión con el clasificador de paquete `Development Status :: 4 - Beta` e incluye cambios incompatibles para las aplicaciones que actualizan desde `0.4.x`.
 
-<Callout type="info" title="¿Actualizando un proyecto existente desde v0.3.4?">
-Esta página resume todas las capacidades nuevas y mejoras de comportamiento entre `0.3.4` y `0.4.0`. Para instrucciones paso a paso y ejemplos antes/después de los 4 cambios incompatibles oficiales, consulta la [Guía de Migración (0.3.4 → 0.4.0)](/es/docs/v0.5/getting-started/migration).
+<Callout type="warn" title="Cambios incompatibles">
+Dos cambios pueden romper código existente: agotar las iteraciones de herramientas ahora lanza `MaxIterationsError`, y los metadatos de `SQLiteSessionStore` rechazan números no finitos. Además, los almacenes de sesión personalizados que se usan con `WhatsAppChannel` deben implementar la deduplicación de mensajes. Lee la [guía de migración](/docs/v0.5/getting-started/migration) antes de actualizar.
 </Callout>
 
-## Aspectos Destacados (`0.3.4` → `0.4.0`)
+## Aspectos Destacados de la Versión (`0.4.1` → `0.5.0`)
 
-| Área | `v0.3.4` (Estable Anterior) | `v0.4.0` |
+| Área | `0.4.1` | `0.5.0` |
 | :--- | :--- | :--- |
-| **Validación de argumentos en herramientas** | Solo esquema; argumentos crudos pasados directamente a la función | **Validación Pydantic en tiempo de ejecución activada por defecto (`validate_args=True`)**, lanzando `ToolArgumentValidationError` |
-| **Generación de esquemas de herramientas** | Mapeo básico; fallbacks silenciosos en uniones | **Esquemas enriquecidos de colecciones/uniones**, **`ToolSchemaError`** en uniones no mapeables y `Tool.to_openai_parameters()` (tipos no-unión desconocidos mantienen fallback `STRING`/`string`) |
-| **Transporte de Gemini** | Dependía del SDK `google-genai` (con Vertex AI / ADC implícito) | **API REST directa de Gemini vía `httpx.AsyncClient`** (`google-genai`, `GeminiEngine.client` y Vertex AI / ADC implícito eliminados; falta de clave lanza `ProviderError` en el primer turno) |
-| **Reversión de turnos y timeouts** | Revertía mensajes y `active_agent` solo en `Exception` estándar | **Reversión transaccional completa de historial, `active_agent` y `metadata`** en `Exception`, `CancelledError` y `run_async(..., turn_timeout=...)` |
-| **Concurrencia y reinicio de sesión** | `asyncio.Lock` por sesión (las llamadas reentrantes sufrían deadlock) | **Detección de reentrancia (`ReentrantTurnError`)**, `Runner.spawn_turn()` y **`Runner.reset_session*()` devolviendo `bool`** |
-| **Ciclo de vida y agentes** | Limpieza manual de motores; nombres duplicados en ramas distintas conservaban el primero | **Gestor `async with runner:`**, rechazo estricto de `Agent.name` duplicados (`ValueError`) entre instancias distintas y reenvío de historial `Role.SYSTEM` |
-| **SQLite `:memory:` y persistencia** | Abría una base vacía nueva en cada conexión; `user_version = 1` | **Conexión compartida persistente `:memory:`**, lecturas en una transacción, `ThreadPoolExecutor` dedicado de 4 workers (`_run_blocking`) y **esquema `user_version = 1` idéntico** |
-| **Handoffs y resolución de motores** | Nombres ASCII básicos; `handoffs` estático | **Transliteración Unicode, fallback hash, desambiguación de colisiones, `add_handoff()` dinámico** y `resolve_engine(..., prefer_default_engine=True)` |
-| **Configuración y códec JSON** | `ValueError` o `TypeError` genéricos | **`ConfigurationError`** y **`JsonCodecError`** dedicadas (serialización JSON estricta para `metadata` de sesión) |
-| **Canales (`CLI`, `Telegram`, `WhatsApp`)** | `WhatsAppChannel` `llm_timeout_seconds=30.0`, `dedup_ttl_hours` sin efecto | **`CLIChannel` `/reset`** (`clear_history()` directo en `v0.4.0`; mediante `Runner.reset_session()` desde `v0.4.1`), `TelegramChannel` con `concurrent_updates` + `RetryAfter` (`max_retry_after_seconds=60.0`), `WhatsAppChannel` sin `dedup_ttl_hours` + `llm_timeout_seconds=120.0 \| None` + `queue_timeout_seconds=120.0` |
+| **Límite de iteraciones de herramientas** | Guarda y devuelve un texto de respaldo | Lanza **`MaxIterationsError`** y revierte el turno |
+| **Límites de `Runner`** | Sin validar | Los booleanos, los valores no enteros y los valores fuera de rango lanzan **`ConfigurationError`** |
+| **Registros de turno** | Fallos de herramientas registrados con un `trace_id` aleatorio | Cada turno se registra bajo un único **`turn_id`**, con campos estructurados |
+| **Uso de tokens** | No se expone | **`EngineTurnResult.usage`** con **`TurnUsage`** |
+| **Pruebas** | Sin motor de pruebas | **`chatflow_agent.testing.ScriptedEngine`** |
+| **`CLIChannel`** | Sin límite por turno | **`turn_timeout`** solo por palabra clave |
+| **Metadatos de SQLite** | Guarda `NaN` e `Infinity` como JSON inválido | Lanza **`JsonCodecError`** |
+| **Deduplicación en almacenes personalizados** | Cada ID de mensaje se trata como nuevo | Lanza **`MessageDedupNotSupportedError`** hasta que se implemente |
+| **Extra `webhook`** | Soportado | Obsoleto, con eliminación prevista para `0.6.0` |
 
 ---
 
-## 1. Validación de Argumentos en Tiempo de Ejecución (`validate_args=True`)
+## 1. Cambios Incompatibles
 
-En `v0.4.0`, **la validación de argumentos en tiempo de ejecución está activada por defecto (`validate_args=True`)**:
+### Agotar las Iteraciones de Herramientas Lanza `MaxIterationsError`
 
-* Cada invocación de herramienta valida y coacciona los argumentos del modelo contra las anotaciones de tipo en Python usando un `TypeAdapter` de Pydantic en caché.
-* **Coerción práctica para LLMs:** Enteros y flotantes finitos se convierten limpiamente a `str` (rechazando booleanos, listas, diccionarios y `None`); cadenas booleanas (`"true"`, `"false"`) se convierten a `bool`; los parámetros `int` y `float` rechazan booleanos (`True`/`False`) y valores no finitos (`NaN`, `inf`).
-* **Uniones independientes del orden:** En uniones que incluyen `str` (como `str | int`), primero se evalúan las ramas sin coerción para que valores enteros como `5` sigan siendo `int`.
-* **Parámetros reservados y errores saneados:** Soporta parámetros con guion bajo inicial (`_id`), `model_config`, `self` y `cls`; los errores lanzan **`ToolArgumentValidationError`** (subclase de `ToolExecutionError`) con resúmenes acotados.
-* **Exclusión selectiva y clonación:** Usa `validate_args=False` por herramienta o al registrarla; `agent.add_tool()` clona la herramienta (`Tool.clone()`) cuando se comparte con una política distinta.
+Cuando un turno alcanza `max_tool_iterations` mientras el modelo sigue solicitando herramientas, `Runner` lanza `MaxIterationsError` y restaura el historial, el agente activo y los metadatos de la sesión. En `0.4.x` guardaba un texto de respaldo como respuesta del modelo y lo devolvía. La excepción expone `agent_name`, `max_tool_iterations` y `tool_calls_executed`. `TelegramChannel` y `WhatsAppChannel` responden con su `fallback_message`; `CLIChannel` muestra el error y sigue leyendo la entrada.
 
-```python
-# [min-version: 0.4.0]
-# [executable]
-from chatflow_agent import ToolArgumentValidationError, tool
+Ahora `max_tool_iterations` debe ser un entero de al menos `1`, y `max_handoffs_per_turn` un entero de al menos `0`. Cualquier otro valor lanza `ConfigurationError` al construir `Runner`. Contribución de [@curforever](https://github.com/curforever) en [#280](https://github.com/GustavoBaranda/chatflow-agent/pull/280).
 
-@tool
-def create_order(sku: str, quantity: int) -> str:
-    """Create a warehouse order."""
-    return f"Ordered {quantity}x {sku}"
+Consulta [Manejo de Errores](/docs/v0.5/production/error-handling#límite-de-iteraciones-de-herramientas-maxiterationserror).
 
-assert create_order.execute(sku=1042, quantity="3") == "Ordered 3x 1042"
+### Los Metadatos de Sesión en SQLite Rechazan Números No Finitos
 
-try:
-    create_order.execute(sku="A-100", quantity="not-a-number")
-except ToolArgumentValidationError as exc:
-    assert "quantity" in str(exc)
-```
+Escribir `NaN`, `Infinity` o `-Infinity` en los metadatos de `SQLiteSessionStore`, en el nivel superior o anidados, lanza `JsonCodecError` en lugar de guardar texto que los parsers de JSON estricto rechazan. Dentro de un turno, la comprobación se hace al confirmarlo y el turno se revierte. Las filas escritas por versiones anteriores se siguen cargando. El `SessionStore` en memoria no cambia.
+
+Consulta [Sesiones y Estado](/docs/v0.5/guides/sessions-state#números-finitos-en-los-metadatos-de-sqlite).
 
 ---
 
-## 2. Generación de Esquemas (`ToolSchemaError`) y `Tool.to_openai_parameters()`
+## 2. Nuevas Funcionalidades
 
-* **Tipos de esquema soportados:** Mapea `str`, `int`, `float`, `bool`, `list[T]`, `Sequence[T]`, `set[T]`, `frozenset[T]`, `tuple[T, ...]`, `tuple`, `dict`, `Optional[T]` / `T | None`, uniones de tipos soportados (`int | float`, `str | int`) y `typing.Annotated[T, ...]`.
-* **`ToolSchemaError` inmediato en uniones no mapeables:** Si una anotación de unión contiene un miembro sin mapeo concreto (como `CustomClass | None`, `BaseModel | None` o `int | datetime`), `Tool` lanza **`ToolSchemaError`** al registrarse. Las anotaciones no-unión no soportadas (`CustomClass`, `BaseModel`, `TypedDict`, `dataclass`, `Enum`, `Literal`) conservan el fallback compatible `STRING` / `string` y la validación `Any`.
-* **`Tool.to_openai_parameters()` y `@overload`:** Helper público que devuelve una copia profunda del objeto JSON Schema de parámetros, además de firmas `@overload` en `@tool` y `@agent.tool` para `mypy` y `pyright`.
+### Registros por Turno con `turn_id`
 
----
+Cada turno recibe un `turn_id` UUIDv4. El logger `chatflow_agent.runner` registra el inicio del turno, las llamadas al modelo, las llamadas a herramientas, los handoffs y el final con campos estructurados `extra` (`event`, `turn_id`, `session_id`, `agent_name`, y `outcome` y `duration_ms` al final). El `trace_id` de los errores de herramientas reutiliza el `turn_id`, y los registros de errores de herramientas nombran las clases de excepción sin registrar el texto de la excepción ni un stack trace. `AgentResponse` y el historial guardado no cambian.
 
-## 3. Ciclo de Vida del `Runner`, Reversión Completa y Guardas de Concurrencia
+Consulta [Observabilidad](/docs/v0.5/production/observability#registros-de-turno-con-turn_id).
 
-* **`async with runner:`:** Cierra limpiamente el `httpx.AsyncClient` compartido de Gemini al salir del contexto.
-* **`turn_timeout: float | None = None` en `run_async()`:** Parámetro *keyword-only* de **`await runner.run_async(session_id, user_message, metadata=None, *, turn_timeout=None)`** (en `v0.4.0` el envoltorio síncrono `runner.run()` no acepta este argumento; `v0.4.1` le agrega el mismo `turn_timeout` *keyword-only*). Si el turno excede el límite (contado tras adquirir el bloqueo de sesión), se cancela, revierte los cambios y lanza `TimeoutError`. Los booleanos (`True`/`False`) y valores no positivos o no finitos lanzan `ValueError`.
-* **Rechazo de nombres de `Agent` duplicados y reenvío de `Role.SYSTEM`:** `Runner` rechaza instancias distintas de `Agent` con el mismo `.name` en el árbol lanzando `ValueError`. En `0.3.4`, los mensajes `Role.SYSTEM` del historial se preservaban al recortar la ventana pero no se reenviaban a los proveedores; en `0.4.0`, los motores los reenvían junto a las instrucciones del agente.
-* **Reversión transaccional completa:** Restaura historial, `active_agent` y `metadata` ante `Exception`, `CancelledError` y `TimeoutError` (mediante journal de reversión en memoria sobre el esquema SQLite `user_version = 1` existente; lanza **`SessionDeletedError`** si la sesión fue eliminada durante el turno).
-* **Detección de turnos reentrantes (`ReentrantTurnError`) y `Runner.spawn_turn()`:** Evita deadlocks al llamar a `runner.run()`, `runner.run_async()` o `runner.reset_session*()` para el mismo `session_id` desde dentro de un turno activo; usa `runner.spawn_turn()` para encolar un turno independiente.
-* **Reinicio seguro de sesión (`reset_session_async` y `reset_session` devolviendo `bool`):** Limpia el historial bajo el bloqueo de turno, espera trabajo síncrono pendiente y delega escrituras SQLite en archivo al `ThreadPoolExecutor` dedicado de 4 workers (`_run_blocking`). Devuelve **`True`** si existía una sesión y se limpió, o **`False`** si no existía sesión para ese `session_id`.
+### Uso de Tokens con `TurnUsage`
 
----
+`EngineTurnResult` incorpora un `usage: TurnUsage | None` solo por palabra clave. `OpenAIEngine` (incluidos los proveedores compatibles con OpenAI), `GeminiEngine` y `AnthropicEngine` lo completan cuando el proveedor informa el uso, y dejan en `None` los campos que falten. Los conteos también aparecen en el registro `turn.llm_call`. `TurnUsage` y `EngineTurnResult` se exportan desde `chatflow_agent`.
 
-## 4. Handoffs y Resolución de Motores
+Consulta [Uso de Tokens](/docs/v0.5/providers#uso-de-tokens-turnusage).
 
-* **Nombres de herramientas de handoff seguros para Unicode:** Transliteración a slugs ASCII, fallback por hash determinista y desambiguación automática de colisiones entre destinos distintos.
-* **Handoffs dinámicos (`agent.add_handoff()`):** Registro dinámico. Agregar un handoff con el mismo `.name` bajo el **mismo padre** reemplaza la entrada anterior en ese padre (a diferencia de la verificación global de `Runner` entre instancias distintas en ramas diferentes).
-* **Precedencia en `resolve_engine()` (`prefer_default_engine=True`):** Respeta `prefer_default_engine=True`, clona el `GeminiEngine` por defecto con la `api_key` del agente cuando corresponde, soporta proveedores `gemini`, `google`, `gemma`, `openai`, `grok`, `xai`, `groq`, `ollama`, `anthropic`, `claude` y `deepseek`, y reconoce prefijos `deepseek-`.
+### `ScriptedEngine` para Pruebas
 
----
+`chatflow_agent.testing.ScriptedEngine` reproduce un guion fijo de turnos del modelo (`reply()`, `call_tool()`, `call_tools()`, `handoff_to()`, `fail()` o un callable), así que puedes probar agentes, herramientas y handoffs a través de un `Runner` real sin llamar a ningún proveedor. Una llamada posterior al último paso lanza `ScriptExhaustedError`.
 
-## 5. Motor REST Directo de Gemini y Mejoras de Proveedores
+Consulta [Pruebas con ScriptedEngine](/docs/v0.5/guides/testing).
 
-* **`GeminiEngine` directo con `httpx` (sin `google-genai` ni Vertex AI / ADC implícito):** Elimina la dependencia `google-genai`, `GeminiEngine.client` y el fallback implícito a Vertex AI / ADC (ejecutar un turno sin clave API lanza `ProviderError`); admite `http_client`, `timeout_seconds`, `max_retries`, `base_delay`, `max_delay`, `api_key_in_query`, `Retry-After` y `GOOGLE_GEMINI_BASE_URL`.
-* **`AnthropicEngine(max_tokens=4096)` configurable:** Validado con `ConfigurationError` y con advertencia cuando `stop_reason == "max_tokens"`.
-* **IDs sintéticos resistentes a colisiones y normalización:** `OpenAIEngine` genera `call_<24 hex>`, `GeminiEngine` genera `cf_gemini_<24 hex>` y la normalización entre proveedores utiliza `replacement_tool_call_id`.
-* **Payloads malformados y redacción compartida de credenciales:** Los payloads no JSON o malformados se envuelven en `ProviderError` saneados sin cadenas `__cause__`/`__context__` crudas; todos los motores y `WhatsAppChannel` comparten el pipeline de redacción de secretos.
+### Timeout de Turno en `CLIChannel`
+
+`CLIChannel(..., *, turn_timeout=None)` limita cada turno que despacha. Al vencer, el runner revierte la sesión y `run()` muestra el timeout y lee la siguiente línea. `BaseChannel.dispatch()` incorpora el mismo `turn_timeout` solo por palabra clave que `dispatch_async()`.
+
+Consulta [Inicio Rápido](/docs/v0.5/getting-started/quickstart#limitar-cada-turno-del-cli) y [Webhooks y Canales Personalizados](/docs/v0.5/integrations/webhook).
 
 ---
 
-## 6. Almacenes de Sesión, Compatibilidad SQLite y Validaciones
+## 3. Correcciones y Obsolescencias
 
-* **Esquema SQLite idéntico (`user_version = 1`):** `v0.3.4` y `v0.4.0` comparten exactamente el mismo esquema SQLite (`chatflow_sessions`, `chatflow_messages`, `chatflow_processed_messages`), abriendo bases existentes sin migración de esquema.
-* **Conexión compartida persistente en `:memory:` y executor dedicado:** `SQLiteSessionStore(db_path=":memory:")` mantiene una única conexión compartida; las llamadas asíncronas sobre SQLite en archivo descargan I/O bloqueante en un `ThreadPoolExecutor` dedicado de 4 workers (`_run_blocking`).
-* **Lecturas en una transacción, copia profunda de `metadata` y `JsonCodecError`:** `SQLiteSessionStore.get()` lee en una transacción, `SessionStore` aísla `metadata` con copias profundas y deduplicación thread-safe, y **`JsonCodecError`** protege la serialización JSON estricta de `metadata` (con soporte ISO-8601 para `datetime`/`date`/`time`).
-* **Validaciones puntuales de constructores:** `Agent(name=...)` rechaza nombres vacíos/en blanco (`ValueError`); `SessionContext(max_turns=...)` y `SQLiteSessionStore(default_max_turns=...)` rechazan booleanos (`True`/`False`) y `<= 0` (`ValueError`); `Runner.run_async(..., turn_timeout=...)` rechaza booleanos y valores no positivos/no finitos (`ValueError`).
+### Los Almacenes de Sesión Personalizados Ya No Aceptan Cualquier ID de Mensaje
+
+Un almacén personalizado construido sobre `BaseSessionStore` heredaba métodos que trataban cada ID de mensaje como nuevo, por lo que `WhatsAppChannel` nunca omitía una entrega duplicada. Desde `0.5.0`, esos métodos lanzan `MessageDedupNotSupportedError` hasta que el almacén los implementa y define `supports_message_dedup = True`; de lo contrario, el webhook de WhatsApp responde HTTP 500. `SessionStore` y `SQLiteSessionStore` no cambian.
+
+Consulta [Almacenes Personalizados y Deduplicación](/docs/v0.5/guides/sessions-state#almacenes-personalizados-y-deduplicación).
+
+### Extra `webhook` Obsoleto
+
+El extra `webhook` instala los mismos paquetes que `whatsapp` y no tiene ningún componente integrado. Sigue disponible en `0.5.x` y su eliminación está prevista para `0.6.0`. `chatflow-agent[all]` ahora referencia `[telegram,whatsapp]` e instala el mismo conjunto de paquetes.
+
+Consulta [Instalación](/docs/v0.5/getting-started/installation).
 
 ---
 
-## 7. Mejoras en Canales (`CLIChannel`, `TelegramChannel`, `WhatsAppChannel`)
+## 4. Cambios en el Proyecto
 
-* **`CLIChannel`:** El comando interactivo `/reset` limpia el historial de la sesión sin reiniciar la terminal. En `v0.4.0` llama directamente a `session.clear_history()`, sin el bloqueo de sesión del `Runner`. Desde `v0.4.1` pasa por `Runner.reset_session()`, así que espera a que termine un turno activo de esa sesión y mantiene el bloqueo mientras limpia; se conservan los metadatos y el agente activo, y `/reset` sobre una sesión que no existe no crea nada.
-* **`TelegramChannel`:** `concurrent_updates`, reintentos acotados para `telegram.error.RetryAfter` (`max_retry_after_seconds=60.0` — si `retry_after` supera el límite, registra un error y aborta inmediatamente sin esperar ni duplicar bloques ya enviados) y `/reset` mediante `Runner.reset_session_async()`.
-* **`WhatsAppChannel`:** Eliminación de `dedup_ttl_hours` (cambio incompatible), parámetros *keyword-only* (`max_body_size`, `enable_docs`, `queue_timeout_seconds=120.0`), `llm_timeout_seconds` cambiado de `30.0` a `120.0` (`float | None`) con advertencias estructuradas de timeout, validación en construcción con `ConfigurationError` sobre los parámetros salientes existentes (incluido `outbound_max_delay`, que mantiene su valor predeterminado `30.0` de `v0.3.4`), enmascaramiento de `sender`, ID determinista `gen_<sha256>` y validación estricta `2xx`.
+Estos cambios afectan a cómo se publica y mantiene el SDK, no a su API:
 
----
+* **Estado de desarrollo Beta:** el clasificador de PyPI pasa de `Development Status :: 5 - Production/Stable` a `Development Status :: 4 - Beta`. Los artefactos publicados de `0.4.1` no cambian, y la política de seguridad del SDK ahora solo da soporte a `0.5.0`.
+* **Auditoría de dependencias:** un workflow ejecuta `pip-audit` sobre el wheel principal y el extra `all` en los pull requests, en los pushes a `main` y una vez por semana; Dependabot propone actualizaciones semanales.
+* **Acciones de CI y herramientas de build fijadas:** las acciones de los workflows usan SHAs de commit fijados y las herramientas de build usan versiones exactas. Contribución de [@rahul05ranjan](https://github.com/rahul05ranjan) en [#285](https://github.com/GustavoBaranda/chatflow-agent/pull/285).
+* **Alcance y límites documentados:** el README del SDK enumera qué garantiza un turno en un proceso y qué no. La conversión de voz a texto y de texto a voz queda fuera de la instalación principal.
 
-## 8. Resumen de las 6 Nuevas Excepciones Públicas en `0.4.0`
+## 5. Nuevos Nombres Públicos en `0.5.0`
 
-| Excepción | Clase(s) Base | Cuándo se Lanza |
+| Nombre | Se importa desde | Tipo |
 | :--- | :--- | :--- |
-| `ConfigurationError` | `ChatFlowError`, `ValueError` | Configuración inválida de proveedor, motor, `base_url`, `max_tokens` o parámetros de canal. |
-| `JsonCodecError` | `ChatFlowError` | `metadata` de sesión o entrada del códec JSON estricto contiene un objeto no serializable o circular. |
-| `ToolSchemaError` | `ChatFlowError` | Una función `@tool` o `Tool` usa una anotación de unión con un miembro sin mapeo concreto de esquema (ej. `CustomClass \| None` o `int \| datetime`). |
-| `ToolArgumentValidationError` | `ToolExecutionError` | Los argumentos suministrados a una herramienta fallan la validación de Pydantic (`validate_args=True`). |
-| `ReentrantTurnError` | `ChatFlowError`, `RuntimeError` | Se invoca `runner.run()`, `runner.run_async()` o `runner.reset_session*()` para el mismo `session_id` desde dentro de un turno activo. |
-| `SessionDeletedError` | `ChatFlowError` | Un turno en curso intenta confirmar o revertir una sesión eliminada concurrentemente. |
+| `MaxIterationsError` | `chatflow_agent` | Excepción (`ChatFlowError`) |
+| `MessageDedupNotSupportedError` | `chatflow_agent` | Excepción (`ChatFlowError`) |
+| `TurnUsage` | `chatflow_agent`, `chatflow_agent.core.engines` | Dataclass congelada |
+| `EngineTurnResult` | `chatflow_agent` (también `chatflow_agent.core.engines.base`) | Clase de resultado del motor |
+| `ScriptedEngine`, `ScriptExhaustedError`, `reply`, `call_tool`, `call_tools`, `handoff_to`, `fail` | `chatflow_agent.testing` | Utilidades de prueba |
+| `BaseSessionStore.supports_message_dedup` | `chatflow_agent` | Atributo de clase |
+
+Las notas completas de la versión, con las referencias a los issues, están en el [historial de versiones](/es/changelog#v0.5.0) y en el [CHANGELOG del SDK](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.0/CHANGELOG.md).
+
+<Cards>
+  <Card title="Migración de 0.4.x a 0.5.0" href="/es/docs/v0.5/getting-started/migration">
+    Cambios incompatibles con ejemplos de antes y después, y una lista de verificación para actualizar.
+  </Card>
+  <Card title="Pruebas con ScriptedEngine" href="/es/docs/v0.5/guides/testing">
+    Prueba agentes, herramientas y handoffs sin llamar a ningún proveedor.
+  </Card>
+</Cards>

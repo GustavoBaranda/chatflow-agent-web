@@ -1,8 +1,8 @@
 ---
-title: Visão Geral da Documentação
-description: Documentação técnica oficial do chatflow-agent v0.4.1 (Última Estável) — o framework leve e assíncrono em Python para fluxos conversacionais multiagente.
-sourceRevision: "f6d69bf"
-sourceHash: "5e0e27a637cd37257767e9365ef1ccf6e6aca83172648c4e0892f51dc6c17336"
+title: Visão Geral da Documentação (v0.5 Beta)
+description: Documentação técnica oficial do chatflow-agent 0.5.0 (Beta) — o framework leve e assíncrono em Python para fluxos conversacionais multiagente.
+sourceRevision: "d06f72f"
+sourceHash: "f4a33ccf5dec90c0d44d296bb7198114da3a1133116fd562a550e2d10a6c566d"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -11,18 +11,14 @@ import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
 import { VersionBadge } from '@/components/docs/VersionBadge';
 
 <div className="mb-4 flex flex-wrap items-center gap-2">
-  <VersionBadge version="0.4.1" status="stable" />
+  <VersionBadge version="0.5.0" status="beta" />
   <span className="text-xs text-slate-500 dark:text-slate-400">Python &gt;= 3.10 • Licença MIT • Autor: Gustavo Baranda</span>
 </div>
 
-O **`chatflow-agent`** é um framework Python open-source, leve e assíncrono projetado para orquestrar agentes conversacionais de IA, chamadas de funções validadas em tempo de execução, transferências (*handoffs*) multiagente e pipelines multicanal sem o peso de frameworks monolíticos.
+O **`chatflow-agent`** é um framework Python open-source, leve e assíncrono projetado para orquestrar agentes conversacionais de IA, chamadas de funções validadas em tempo de execução, transferências (*handoffs*) multiagente e pipelines multicanal sem um framework monolítico.
 
-<Callout type="info" title="chatflow-agent v0.4.1 — Última Versão Estável">
-Você está consultando a documentação oficial do **`chatflow-agent` `v0.4.1` (`Última Estável`)**. Entre os principais recursos da `v0.4.0` estão validação Pydantic em tempo de execução para argumentos de ferramentas ativada por padrão (`validate_args=True` e `ToolArgumentValidationError`), transporte REST direto do Gemini via `httpx` (removendo a dependência `google-genai`), reversão transacional completa de turnos (histórico, agente ativo e metadados em exceções, cancelamentos e timeouts), prevenção de deadlocks por reentrância (`ReentrantTurnError` e `Runner.spawn_turn()`), `Runner.reset_session_async() -> bool`, SQLite persistente em memória (`db_path=":memory:"`) e validação estrita `ConfigurationError`. Atualizando da `v0.3.4`? Leia [Novidades na 0.4.0](/pt-BR/docs/v0.5/getting-started/whats-new) e o [Guia de Migração (0.3.4 → 0.4.0)](/pt-BR/docs/v0.5/getting-started/migration).
-</Callout>
-
-<Callout type="warn" title="chatflow-agent 0.5.0 (Beta) já está disponível">
-O `chatflow-agent` `0.5.0` foi publicado em 21 de dezembro de 2026 como versão Beta com mudanças incompatíveis, e um `pip install chatflow-agent` sem versão fixa agora a instala. Esta documentação cobre a `0.4.1`: fixe `chatflow-agent==0.4.1` para segui-la. Consulte o [histórico de versões](/pt-BR/changelog#v0.5.0) e o [guia de migração para a 0.5](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.0/docs/MIGRATION_0.5.md) para ver o que mudou.
+<Callout type="warn" title="chatflow-agent 0.5.0 — Versão Beta">
+Você está consultando a documentação do **`chatflow-agent` `0.5.0`**, publicado em 21 de dezembro de 2026 com o status de desenvolvimento Beta. Ele adiciona `MaxIterationsError`, logs de turno com `turn_id`, uso de tokens via `TurnUsage`, o motor de testes `ScriptedEngine` e um timeout de turno no `CLIChannel`, e contém mudanças incompatíveis em relação à `0.4.x`. Atualizando da `0.4.x`? Leia [Novidades na 0.5.0](/pt-BR/docs/v0.5/getting-started/whats-new) e o [Guia de Migração (0.4.x → 0.5.0)](/pt-BR/docs/v0.5/getting-started/migration).
 </Callout>
 
 ## Arquitetura do Sistema em Resumo
@@ -64,13 +60,13 @@ O `chatflow-agent` desacopla claramente o **raciocínio conversacional** (`Agent
 1. **Zero Magia Oculta:** Toda transição de agente, chamada de ferramenta e transação de banco de dados é explícita e inspecionável. Handoffs são sintetizados como ferramentas determinísticas (`transfer_to_<agent_name>`).
 2. **Concorrência Async-First:** Construído nativamente sobre `asyncio` e `httpx.AsyncClient`. O `Runner` usa `asyncio.Lock` por sessão para evitar condições de corrida, detecta turnos reentrantes na mesma sessão (`ReentrantTurnError`) e suporta `async with runner:` para limpeza automática do motor.
 3. **Validação de Argumentos em Tempo de Execução:** Ferramentas decoradas com `@tool` ou `@agent.tool` validam e coagem os argumentos fornecidos pelo modelo com Pydantic antes de chamar a função (`validate_args=True` por padrão), lançando `ToolArgumentValidationError` para entradas inválidas.
-4. **Integridade Transacional de Estado:** Bancos `SQLiteSessionStore` baseados em arquivo operam em modo `WAL` (Write-Ahead Logging) com o mesmo esquema `user_version = 1` da `v0.3.4` e um journal de reversão em memória. Se uma exceção não tratada, cancelamento ou `turn_timeout` interromper um turno, histórico, `active_agent` e `metadata` retornam ao estado anterior ao turno. Passar `db_path=":memory:"` mantém uma conexão compartilhada persistente durante todo o ciclo de vida da instância.
+4. **Integridade Transacional de Estado:** Bancos `SQLiteSessionStore` baseados em arquivo operam em modo `WAL` (Write-Ahead Logging) com o mesmo esquema `user_version = 1` usado desde a `v0.3.4` e um journal de reversão em memória. Se uma exceção não tratada, cancelamento ou `turn_timeout` interromper um turno, histórico, `active_agent` e `metadata` retornam ao estado anterior ao turno. Passar `db_path=":memory:"` mantém uma conexão compartilhada persistente durante todo o ciclo de vida da instância.
 5. **Liberdade Multi-Provedor:** Alterne facilmente entre OpenAI (`gpt-4o`), Google Gemini (`gemini-2.5-flash`), Anthropic Claude (`claude-3-5-sonnet-latest`), DeepSeek, Groq, xAI Grok e modelos locais Ollama — ou combine provedores diferentes no mesmo enxame.
 
 ## Instalação Rápida
 
-<Tabs items={['pip (Estável)', 'uv', 'Com Extras de Canais']}>
-  <Tab value="pip (Estável)">
+<Tabs items={['pip', 'uv', 'Com Extras de Canais']}>
+  <Tab value="pip">
 ```bash
 pip install chatflow-agent==0.5.0
 ```
@@ -82,7 +78,7 @@ uv add chatflow-agent==0.5.0
   </Tab>
   <Tab value="Com Extras de Canais">
 ```bash
-# Instalar com todos os canais opcionais (Telegram, WhatsApp, Webhook/FastAPI)
+# Instalar com todos os canais opcionais (Telegram, WhatsApp)
 pip install "chatflow-agent[all]==0.5.0"
 ```
   </Tab>
@@ -92,18 +88,18 @@ pip install "chatflow-agent[all]==0.5.0"
 
 <Cards>
   <Card
-    title="Novidades na 0.4.0"
-    description="Explore cada novo recurso, validação em tempo de execução, motor REST direto do Gemini e melhorias de confiabilidade na 0.4.0."
+    title="Novidades na 0.5.0"
+    description="MaxIterationsError, logs de turno com turn_id, TurnUsage, ScriptedEngine e as demais mudanças da 0.5.0."
     href="/pt-BR/docs/v0.5/getting-started/whats-new"
   />
   <Card
-    title="Guia de Migração (0.3.4 → 0.4.0)"
-    description="Guia passo a passo cobrindo as 4 mudanças incompatíveis oficiais, exemplos antes/depois e tabela de compatibilidade."
+    title="Guia de Migração (0.4.x → 0.5.0)"
+    description="O que mudar ao atualizar da 0.4.x, com exemplos antes e depois e um checklist de atualização."
     href="/pt-BR/docs/v0.5/getting-started/migration"
   />
   <Card
     title="Instalação e Extras"
-    description="Configure ambientes virtuais, dependências opcionais (telegram, whatsapp, webhook) e credenciais de API."
+    description="Configure ambientes virtuais, dependências opcionais (telegram, whatsapp) e credenciais de API."
     href="/pt-BR/docs/v0.5/getting-started/installation"
   />
   <Card

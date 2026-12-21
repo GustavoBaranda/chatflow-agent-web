@@ -1,8 +1,8 @@
 ---
 title: "Tratamento de Erros e Recuperação"
 description: "Estratégias de tratamento de erros em produção no chatflow-agent v0.4.0, a hierarquia de exceções do SDK, validação de argumentos de ferramentas e reversão transacional de turnos."
-sourceRevision: "dac5fff"
-sourceHash: "2695c2e2e783dad015d28a324951d558054218eb8b324f2962b5932e3f0c8825"
+sourceRevision: "e918057"
+sourceHash: "9b0a252af1639967453a17d89960cd638eaca914bca560d86b1756467e9c9183"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -40,7 +40,7 @@ ChatFlowError (Base)
 | :--- | :--- | :--- | :--- |
 | `ChatFlowError` | `Exception` | Classe base para todas as exceções do SDK. | Capture nas fronteiras de requisição de nível superior. |
 | `ConfigurationError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError`, `ValueError` | Configuração inválida de provedor ou motor, falta `api_key` em `base_url` remota customizada, `AnthropicEngine(max_tokens=...)` inválido ou limites de canal inválidos. | Corrija os parâmetros de configuração na inicialização. |
-| `DependencyError` | `ChatFlowError` | Um extra opcional de canal (ex.: `[telegram]`, `[whatsapp]`) não está instalado. | Instale o extra requerido via `pip install "chatflow-agent[extra]"`. |
+| `DependencyError` | `ChatFlowError` | Um extra opcional de canal (ex.: `[telegram]`, `[whatsapp]`) não está instalado. | Instale o extra requerido via `pip install "chatflow-agent[extra]==0.4.1"`. |
 | `JsonCodecError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError` | `metadata` da sessão contém um objeto não serializável em JSON (`datetime`, `date` e `time` são serializados automaticamente como ISO-8601). | Armazene apenas valores serializáveis em JSON em `metadata`. |
 | `ToolExecutionError` | `ChatFlowError` | Uma função de ferramenta levanta uma exceção não tratada durante a execução. | Dentro de um turno, o `Runner` a registra no log e retorna ao modelo um `ToolResult(is_error=True)` genérico. |
 | `ToolArgumentValidationError` <VersionBadge version="0.4.0" status="stable" /> | `ToolExecutionError` | Argumentos passados a uma ferramenta falham na validação do Pydantic em tempo de execução (`validate_args=True`). | Capturado pelo `Runner` durante os turnos para que o modelo se autocorrija, ou passe `validate_args=False`. |

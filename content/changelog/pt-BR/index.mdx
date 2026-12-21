@@ -1,11 +1,50 @@
 ---
 title: Histórico de versões
 description: Histórico de versões do SDK Python chatflow-agent, da versão estável mais recente até a primeira publicação, com notas de atualização para cada linha.
-sourceRevision: 7fadca2
-sourceHash: 05140a97d4904a24418e8749d0ad55b02d25386c3b01363e52a456a315c52edb
+sourceRevision: "864a11e"
+sourceHash: "deb6202c152e955c9e0bf448805d2bba868582c075d61b15211f45ed16471c06"
 ---
 
-Versões estáveis do `chatflow-agent` publicadas no PyPI, da mais recente para a mais antiga. Cada entrada resume o que mudou e, quando necessário, o que verificar antes de atualizar. O registro técnico completo, com referências a issues e pull requests e o crédito a cada colaborador, está no [changelog do SDK no GitHub](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.4.1/CHANGELOG.md).
+Versões do `chatflow-agent` publicadas no PyPI, da mais recente para a mais antiga; builds publicados antes de uma versão final não são listados. Cada entrada resume o que mudou e, quando necessário, o que verificar antes de atualizar. O registro técnico completo, com referências a issues e pull requests e o crédito a cada colaborador, está no [changelog do SDK no GitHub](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.0/CHANGELOG.md).
+
+## Linha 0.5
+
+<Release version="0.5.0" date="2026-12-21">
+
+Versão Beta com mudanças incompatíveis. O SDK agora classifica o projeto como `Development Status :: 4 - Beta`. Este site ainda documenta a `0.4.1` na linha `v0.4`: se você segue esta documentação, mantenha fixado `chatflow-agent==0.4.1` e leia o [guia de migração para a 0.5](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.0/docs/MIGRATION_0.5.md) antes de atualizar.
+
+#### Mudanças incompatíveis desde a 0.4.x
+
+1. Quando um turno esgota `max_tool_iterations`, o `Runner` lança `MaxIterationsError` e reverte o turno. `max_tool_iterations` e `max_handoffs_per_turn` agora rejeitam booleanos, valores não inteiros e valores fora do intervalo com `ConfigurationError`.
+2. Os metadados do `SQLiteSessionStore` rejeitam `NaN`, `Infinity` e `-Infinity`, no nível superior ou aninhados, com `JsonCodecError`; dentro de um turno a verificação acontece na confirmação e o turno é revertido. As linhas gravadas por versões anteriores continuam carregando. O `SessionStore` em memória não muda.
+
+#### Novidades
+
+- Cada turno do `Runner` recebe um `turn_id` no logger `chatflow_agent.runner`, com campos estruturados da sessão, do agente, do resultado e da duração. Mensagens de exceção e tracebacks não são registrados.
+- `TurnUsage`: o uso de tokens informado pelo provedor, disponível como `EngineTurnResult.usage`. Os valores ausentes ficam como `None`.
+- `chatflow_agent.testing.ScriptedEngine`: um motor de teste que reproduz um roteiro fixo de turnos do modelo.
+- `CLIChannel` aceita `turn_timeout` como argumento somente nomeado.
+
+#### Alterações
+
+- O projeto é classificado como Beta, e a política de segurança do SDK agora dá suporte apenas à `0.5.0`.
+
+#### Obsoleto
+
+- O extra `webhook` instala os mesmos pacotes que `whatsapp`. Continua disponível na `0.5.x` e será removido na `0.6.0`; use `chatflow-agent[whatsapp]` ou instale `fastapi` e `uvicorn` diretamente.
+
+#### Correções
+
+- Os métodos base `is_message_processed()` e `record_processed_message()` de um armazenamento de sessões personalizado lançam `MessageDedupNotSupportedError` em vez de aceitar qualquer id de mensagem. Um armazenamento que deduplica deve implementar os dois métodos e definir `supports_message_dedup = True`. Os armazenamentos incluídos não mudam.
+
+#### O que verificar ao atualizar da 0.4.1
+
+- Trate `MaxIterationsError` onde um turno puder esgotar as iterações de ferramentas.
+- Não armazene `NaN` nem `Infinity` nos metadados do `SQLiteSessionStore`.
+- Um armazenamento de sessões personalizado usado com `WhatsAppChannel` deve implementar os dois métodos de deduplicação; caso contrário, o webhook responde HTTP 500.
+- Substitua o extra `webhook` antes da `0.6.0`.
+
+</Release>
 
 ## Linha 0.4
 

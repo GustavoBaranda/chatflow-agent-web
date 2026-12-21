@@ -39,7 +39,9 @@ export function CodeShowcase() {
   const [copiedPip, setCopiedPip] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
 
-  const activeCommand = pm === 'pip' ? 'pip install chatflow-agent' : 'uv add chatflow-agent';
+  const sdkVersion = DOC_VERSIONS[DEFAULT_STABLE_TRACK].sdkVersion;
+  const activeCommand =
+    pm === 'pip' ? `pip install chatflow-agent==${sdkVersion}` : `uv add chatflow-agent==${sdkVersion}`;
 
   const handleCopyPip = async () => {
     try {
@@ -101,7 +103,7 @@ export function CodeShowcase() {
           <div className="flex items-center gap-3 code-scroll-container text-left font-mono text-sm text-foreground flex-1 min-w-0 px-1">
             <Terminal className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
             <span className="text-muted-foreground select-none">$</span>
-            <code className="font-semibold text-primary truncate">{activeCommand}</code>
+            <code className="min-w-0 break-all font-semibold text-primary">{activeCommand}</code>
           </div>
 
           <button

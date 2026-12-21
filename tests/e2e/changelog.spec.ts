@@ -16,8 +16,8 @@ test.describe('Changelog page', () => {
       await expect(page.locator('h1')).toHaveText(title);
 
       const releases = page.locator('section[data-release]');
-      await expect(releases).toHaveCount(10);
-      await expect(releases.first()).toHaveAttribute('data-release', '0.4.1');
+      await expect(releases).toHaveCount(11);
+      await expect(releases.first()).toHaveAttribute('data-release', '0.5.0');
       await expect(releases.last()).toHaveAttribute('data-release', '0.1.0');
       await expect(page.locator('#v0\\.4\\.1')).toBeVisible();
 
@@ -25,6 +25,8 @@ test.describe('Changelog page', () => {
       await expect(page.locator(`section[data-release="0.4.1"] a[href="/${locale}/docs/v0.4"]`)).toHaveCount(1);
       await expect(page.locator(`section[data-release="0.3.4"] a[href="/${locale}/docs/v0.3"]`)).toHaveCount(1);
       await expect(page.locator(`section[data-release="0.4.0"] a[href="/${locale}/docs/v0.4"]`)).toHaveCount(0);
+      // 0.5.0 has no documentation track yet.
+      await expect(page.locator(`section[data-release="0.5.0"] a[href^="/${locale}/docs"]`)).toHaveCount(0);
 
       await expect(
         page.locator('section[data-release="0.4.1"] a[href="https://github.com/GustavoBaranda/chatflow-agent/releases/tag/v0.4.1"]'),

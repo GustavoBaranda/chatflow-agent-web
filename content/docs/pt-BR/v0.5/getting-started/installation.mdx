@@ -1,8 +1,8 @@
 ---
 title: "Instalação"
-description: "Instale o chatflow-agent v0.4.0 via PyPI, configure extras opcionais de canais e credenciais de provedores LLM."
-sourceRevision: "5510264"
-sourceHash: "220fbec94ef71c8c90aa01906dfca1619cb2ffd0acb57e1e32e62409c4f0e712"
+description: "Instale o chatflow-agent 0.5.0 (Beta) via PyPI, escolha extras opcionais de canais e configure credenciais de provedores LLM."
+sourceRevision: "f6d69bf"
+sourceHash: "3df28d7e35d2068cdc0cceb227511c79c5f9fe8de5cdc7f52952f9fa6b4770de"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -11,13 +11,13 @@ import { Step, Steps } from 'fumadocs-ui/components/steps';
 import { VersionBadge } from '@/components/docs/VersionBadge';
 
 <div className="mb-4">
-  <VersionBadge version="0.4.1" status="stable" />
+  <VersionBadge version="0.5.0" status="beta" />
 </div>
 
-O `chatflow-agent` é distribuído no [PyPI](https://pypi.org/project/chatflow-agent/) com um núcleo enxuto. Na **`v0.4.0`**, o pacote principal depende apenas de **`pydantic>=2.6.0`** e **`httpx>=0.27.0,<1.0`** (`google-genai` foi removido na `v0.4.0` porque o `GeminiEngine` agora chama diretamente a API REST do Gemini sobre `httpx.AsyncClient`). As integrações de canais (`telegram`, `whatsapp`, `webhook`) são empacotadas como extras opcionais para manter os contêineres de produção leves.
+O `chatflow-agent` é distribuído no [PyPI](https://pypi.org/project/chatflow-agent/) com um núcleo enxuto. O pacote principal depende apenas de **`pydantic>=2.6.0`** e **`httpx>=0.27.0,<1.0`** (`google-genai` foi removido na `v0.4.0` porque o `GeminiEngine` agora chama diretamente a API REST do Gemini sobre `httpx.AsyncClient`). As integrações de canais (`telegram`, `whatsapp`) são empacotadas como extras opcionais para manter os contêineres de produção leves.
 
-<Callout type="warn" title="chatflow-agent 0.5.0 (Beta) já está disponível">
-O `chatflow-agent` `0.5.0` foi publicado em 21 de dezembro de 2026 como versão Beta com mudanças incompatíveis, e um `pip install chatflow-agent` sem versão fixa agora a instala. Esta documentação cobre a `0.4.1`: fixe `chatflow-agent==0.4.1` para segui-la. Consulte o [histórico de versões](/pt-BR/changelog#v0.5.0) e o [guia de migração para a 0.5](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.0/docs/MIGRATION_0.5.md) para ver o que mudou.
+<Callout type="warn" title="O chatflow-agent 0.5.0 é uma versão Beta">
+Esta documentação cobre o `chatflow-agent` `0.5.0`, publicado em 21 de dezembro de 2026 com o status de desenvolvimento Beta e mudanças incompatíveis em relação à `0.4.x`. Um `pip install chatflow-agent` sem versão fixa o instala; fixe `chatflow-agent==0.5.0` para obter exatamente a versão descrita aqui. Antes de atualizar a partir da `0.4.x`, leia o [histórico de versões](/pt-BR/changelog#v0.5.0) e o [guia de migração para a 0.5](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.0/docs/MIGRATION_0.5.md).
 </Callout>
 
 ## Requisitos do Sistema
@@ -58,41 +58,36 @@ source .venv/bin/activate
       </Tab>
       <Tab value="poetry">
 ```bash
-poetry add chatflow-agent@0.4.1
+poetry add chatflow-agent@0.5.0
 ```
       </Tab>
     </Tabs>
   </Step>
 
   <Step>
-    ### Instale o `chatflow-agent` v0.4.0
+    ### Instale o `chatflow-agent` 0.5.0
 
     Escolha o comando de instalação adequado à sua implantação:
 
-    <Tabs items={['Core SDK (0.4.0)', 'Extra Telegram', 'Extra WhatsApp', 'Extra Webhook', 'Todos os Extras']}>
-      <Tab value="Core SDK (0.4.0)">
+    <Tabs items={['Core SDK (0.5.0)', 'Extra Telegram', 'Extra WhatsApp', 'Todos os Extras']}>
+      <Tab value="Core SDK (0.5.0)">
 ```bash
-pip install chatflow-agent==0.4.1
+pip install chatflow-agent==0.5.0
 ```
       </Tab>
       <Tab value="Extra Telegram">
 ```bash
-pip install "chatflow-agent[telegram]==0.4.1"
+pip install "chatflow-agent[telegram]==0.5.0"
 ```
       </Tab>
       <Tab value="Extra WhatsApp">
 ```bash
-pip install "chatflow-agent[whatsapp]==0.4.1"
-```
-      </Tab>
-      <Tab value="Extra Webhook">
-```bash
-pip install "chatflow-agent[webhook]==0.4.1"
+pip install "chatflow-agent[whatsapp]==0.5.0"
 ```
       </Tab>
       <Tab value="Todos os Extras">
 ```bash
-pip install "chatflow-agent[all]==0.4.1"
+pip install "chatflow-agent[all]==0.5.0"
 ```
       </Tab>
     </Tabs>
@@ -115,16 +110,24 @@ print("Installed version:", chatflow_agent.__version__)
 
 ## Matriz de Dependências Principais e Extras Opcionais
 
-A tabela abaixo reflete exatamente os metadados (`Requires-Dist` e `Provides-Extra`) publicados na wheel **`chatflow-agent==0.4.1`**:
+A tabela abaixo reflete exatamente os metadados (`Requires-Dist` e `Provides-Extra`) publicados na wheel **`chatflow-agent==0.5.0`**:
 
 | Linha / Extra | Comando de Instalação | Pacotes Adicionados | Exigido Por |
 | :--- | :--- | :--- | :--- |
-| *(Core — sempre instalado)* | `pip install chatflow-agent==0.4.1` | `pydantic>=2.6.0`, `httpx>=0.27.0,<1.0` | `Agent`, `Runner`, `OpenAIEngine`, `GeminiEngine`, `AnthropicEngine`, `SessionStore`, `SQLiteSessionStore`, `CLIChannel` |
-| `telegram` | `pip install "chatflow-agent[telegram]==0.4.1"` | `python-telegram-bot>=21.0` | `TelegramChannel` |
-| `whatsapp` | `pip install "chatflow-agent[whatsapp]==0.4.1"` | `fastapi>=0.110.0`, `uvicorn>=0.29.0` | `WhatsAppChannel` |
-| `webhook` | `pip install "chatflow-agent[webhook]==0.4.1"` | `fastapi>=0.110.0`, `uvicorn>=0.29.0` | Endpoints HTTP FastAPI personalizados (não existe canal genérico embutido; consulte [Webhooks e Canais Customizados](/pt-BR/docs/v0.5/integrations/webhook)) |
-| `all` | `pip install "chatflow-agent[all]==0.4.1"` | `python-telegram-bot>=21.0`, `fastapi>=0.110.0`, `uvicorn>=0.29.0` | Implantações multicanal completas |
-| `dev` | `pip install "chatflow-agent[dev]==0.4.1"` | `pytest>=8.0.0`, `pytest-asyncio>=0.23.0`, `ruff>=0.4.0`, `mypy>=1.9.0` | Contribuir e executar a suíte de testes do SDK |
+| *(Core — sempre instalado)* | `pip install chatflow-agent==0.5.0` | `pydantic>=2.6.0`, `httpx>=0.27.0,<1.0` | `Agent`, `Runner`, `OpenAIEngine`, `GeminiEngine`, `AnthropicEngine`, `SessionStore`, `SQLiteSessionStore`, `CLIChannel` |
+| `telegram` | `pip install "chatflow-agent[telegram]==0.5.0"` | `python-telegram-bot>=21.0` | `TelegramChannel` |
+| `whatsapp` | `pip install "chatflow-agent[whatsapp]==0.5.0"` | `fastapi>=0.110.0`, `uvicorn>=0.29.0` | `WhatsAppChannel` |
+| `webhook` <VersionBadge version="0.5.0" status="deprecated">Obsoleto na 0.5.0</VersionBadge> | `pip install "chatflow-agent[webhook]==0.5.0"` | `fastapi>=0.110.0`, `uvicorn>=0.29.0` | Nada: não tem nenhum componente embutido e instala os mesmos pacotes que `whatsapp`. Sua remoção está prevista para a `0.6.0`. |
+| `all` | `pip install "chatflow-agent[all]==0.5.0"` | `python-telegram-bot>=21.0`, `fastapi>=0.110.0`, `uvicorn>=0.29.0` | Implantações multicanal completas. Desde a `0.5.0`, é definido como `[telegram,whatsapp]` e instala o mesmo conjunto de pacotes de antes. |
+| `dev` | `pip install "chatflow-agent[dev]==0.5.0"` | `pytest>=8.0.0`, `pytest-asyncio>=0.23.0`, `ruff>=0.4.0`, `mypy>=1.9.0` | Contribuir e executar a suíte de testes do SDK |
+
+<Callout type="warn" title="O extra webhook está obsoleto">
+O extra `webhook` continua disponível durante toda a `0.5.x` e sua remoção está prevista para a `0.6.0`. Ele afeta apenas o empacotamento: o `WhatsAppChannel` e os endpoints de webhook customizados funcionam como antes. Atualize seu comando de instalação antes de migrar para a `0.6.0`:
+
+* Para o `WhatsAppChannel`: `pip install "chatflow-agent[whatsapp]==0.5.0"`
+* Para um serviço FastAPI customizado: `pip install chatflow-agent==0.5.0 fastapi uvicorn`
+* Para o [`examples/webhook_api_service.py`](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.0/examples/webhook_api_service.py) do SDK: `pip install chatflow-agent==0.5.0 starlette uvicorn`
+</Callout>
 
 <Callout type="info" title="Importações Preguiçosas de Canais e DependencyError">
 Se você tentar instanciar `TelegramChannel` ou `WhatsAppChannel` sem instalar o extra correspondente, o `chatflow-agent` lança um `DependencyError` descritivo com o comando `pip install` exato necessário.

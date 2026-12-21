@@ -1,8 +1,8 @@
 ---
 title: Inicio Rápido
 description: Construye y ejecuta tu primer agente conversacional de IA con herramientas y memoria persistente en menos de 5 minutos.
-sourceRevision: "5510264"
-sourceHash: "34613f4f5e1a2d94a0fa85d3085f158676d2d5feef6545be4c9868b38db13102"
+sourceRevision: "f6d69bf"
+sourceHash: "c422d8cb01594c4d8596e40d9ffde86d44455c8b27061535ac12d33dbfb40044"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -146,4 +146,46 @@ cli.attach(runner)
 if __name__ == "__main__":
     # Escribe mensajes en consola; usa '/reset' para limpiar el historial o 'exit' para salir
     cli.run()
+```
+
+### Limitar Cada Turno del CLI
+
+<VersionBadge version="0.5.0" status="beta" />
+
+Desde `0.5.0`, `CLIChannel` acepta un `turn_timeout` keyword-only en segundos. Se pasa a `Runner.run()` en cada turno que despacha el canal, tanto desde `run()` como desde `send_message()`. Cuando un turno se queda sin tiempo, el runner revierte la sesión, y `run()` imprime el timeout en la salida de error estándar y lee la línea siguiente. `None`, el valor predeterminado, deja los turnos sin límite. Un booleano, cero, un valor negativo, no finito o no numérico lanza `ConfigurationError` al crear el canal. Una herramienta síncrona que ya comenzó sigue ejecutándose; `Runner.run()` espera a que termine antes de retornar.
+
+```python
+# [min-version: 0.5.0]
+# [executable]
+import asyncio
+
+from chatflow_agent import Agent, CLIChannel, ConfigurationError, Runner, SessionStore
+from chatflow_agent.core.engines.base import BaseEngine, EngineTurnResult
+
+
+class SlowEngine(BaseEngine):
+    async def generate_turn_async(self, agent, history):
+        await asyncio.sleep(5)
+        return EngineTurnResult(text="Done")
+
+
+store = SessionStore()
+agent = Agent(name="LocalHelper", instructions="Be concise.", engine=SlowEngine())
+cli = CLIChannel(session_id="local-dev-session", turn_timeout=0.5)
+cli.attach(Runner(starting_agent=agent, session_store=store))
+
+try:
+    cli.send_message("Summarize my day.")
+    raise AssertionError("Expected TimeoutError")
+except asyncio.TimeoutError:  # el TimeoutError integrado en Python 3.11+
+    pass
+# El turno que agotó el tiempo se revirtió.
+assert store.get("local-dev-session").history == []
+
+for invalid in (0, -1, True, float("inf"), "30"):
+    try:
+        CLIChannel(turn_timeout=invalid)
+        raise AssertionError(f"Expected ConfigurationError for {invalid!r}")
+    except ConfigurationError:
+        pass
 ```

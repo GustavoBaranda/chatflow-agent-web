@@ -6,6 +6,8 @@
  * Verifies internal documentation links across all MDX content trees:
  * 1. Detects broken internal links (pointing to non-existent topics or files).
  * 2. Detects accidental cross-version links (e.g., v0.4 linking to unversioned/v0.3 paths).
+ *    Unversioned /docs routes resolve to the default track, so they count as a leak in any track.
+ * 5. Checks both Markdown links `[text](href)` and JSX `href="..."` attributes (e.g. on Cards).
  * 3. Validates relative and absolute paths against known topics and file paths.
  * 4. Preserves external links (http/https, mailto, anchors).
  */
@@ -19,6 +21,14 @@ const __dirname = path.dirname(__filename);
 const rootDir = path.resolve(__dirname, '..');
 const docsDir = path.join(rootDir, 'content', 'docs');
 const changelogDir = path.join(rootDir, 'content', 'changelog');
+
+// Unversioned /docs routes redirect to the default track declared in the version registry.
+const registrySource = fs.readFileSync(path.join(rootDir, 'src', 'config', 'docs-versions.ts'), 'utf8');
+const DEFAULT_TRACK = (registrySource.match(/DEFAULT_DOC_TRACK\s*:\s*DocVersionTrack\s*=\s*'(v\d+\.\d+)'/) || [])[1];
+if (!DEFAULT_TRACK) {
+  console.error('❌ Could not read DEFAULT_DOC_TRACK from src/config/docs-versions.ts');
+  process.exit(1);
+}
 
 function getAllMdxFiles(dir) {
   let results = [];
@@ -50,8 +60,8 @@ function buildPageIndex(files) {
     index.add(`/${locale}/docs/${track}${cleanSlug ? `/${cleanSlug}` : ''}`);
     index.add(`/docs/${track}${cleanSlug ? `/${cleanSlug}` : ''}`);
 
-    // If default stable v0.4, also register unversioned alias paths
-    if (track === 'v0.4') {
+    // The default track is also served by unversioned alias paths
+    if (track === DEFAULT_TRACK) {
       index.add(`/${locale}/docs${cleanSlug ? `/${cleanSlug}` : ''}`);
       index.add(`/docs${cleanSlug ? `/${cleanSlug}` : ''}`);
     }
@@ -75,7 +85,8 @@ function auditLinks() {
     pageIndex.add(`/${locale}/changelog`);
   }
   const files = [...docFiles, ...changelogFiles];
-  const markdownLinkRegex = /\[([^\]]+)\]\(([^)]+)\)/g;
+  // Markdown links and JSX href attributes (Cards and other components).
+  const linkRegex = /\[([^\]]+)\]\(([^)]+)\)|href="([^"]+)"/g;
 
   let totalLinks = 0;
   let brokenLinks = 0;
@@ -90,9 +101,9 @@ function auditLinks() {
     const currentTrack = trackMatch ? trackMatch[1] : 'unknown';
 
     let match;
-    while ((match = markdownLinkRegex.exec(content)) !== null) {
-      const linkText = match[1];
-      const rawHref = match[2].trim();
+    while ((match = linkRegex.exec(content)) !== null) {
+      const linkText = match[1] ?? 'href attribute';
+      const rawHref = (match[2] ?? match[3]).trim();
 
       // Skip external links and pure hash anchors
       if (
@@ -115,7 +126,7 @@ function auditLinks() {
       if (currentTrack !== 'unknown') {
         const linkedTrack = (hrefWithoutHash.match(/\/docs\/(v\d+\.\d+)(?:\/|$)/) || [])[1];
         const isDocsLink = /^(\/[a-z]{2}(-[A-Z]{2})?)?\/docs(\/|$)/.test(hrefWithoutHash);
-        const isLeak = linkedTrack ? linkedTrack !== currentTrack : isDocsLink && currentTrack !== 'v0.3';
+        const isLeak = linkedTrack ? linkedTrack !== currentTrack : isDocsLink;
         if (isLeak) {
           console.error(
             `❌ CROSS-VERSION LEAK in [${relPath}]:\n   Link: "${linkText}" -> ${rawHref}\n   Track: ${currentTrack} content must link only to ${currentTrack} routes.\n`

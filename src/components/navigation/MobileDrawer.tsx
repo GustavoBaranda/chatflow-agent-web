@@ -297,8 +297,10 @@ export function MobileDrawer({ isOpen, onClose, triggerRef }: MobileDrawerProps)
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
-                        src="/brand/gustavo-baranda.svg"
+                        src="/brand/gustavo-baranda-mark.svg"
                         alt="Gustavo Baranda"
+                        loading="lazy"
+                        decoding="async"
                         width={20}
                         height={20}
                         className="h-5 w-5 object-contain dark:brightness-0 dark:invert dark:opacity-65 transition-opacity hover:opacity-80"

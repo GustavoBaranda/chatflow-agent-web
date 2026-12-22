@@ -1,8 +1,8 @@
 ---
 title: "Transferências Multiagente (Handoffs)"
 description: "Orquestração de enxames autônomos, delegação ponto a ponto, ferramentas sintéticas de transferência e prevenção de ciclos no chatflow-agent."
-sourceRevision: "4dd5b6e"
-sourceHash: "c4e1676b6f51329bdcfedeb64ab5702bc8c5546f34781d8fde8a5736654c7a00"
+sourceRevision: "f5a839b"
+sourceHash: "c88c43ffe60d45d94a89a8fcc049ec8ac48a2bc6d94e0e1e96b8fda990e8575c"
 ---
 
 import { VersionBadge } from '@/components/docs/VersionBadge';
@@ -128,7 +128,7 @@ Quando `runner.run_async()` processa um turno:
 ```
 
 1. **Invocação da Ferramenta:** O LLM emite uma chamada de ferramenta para `transfer_to_billingspecialist`.
-2. **Verificação de Autorização:** Na v0.4.0, o destino deve estar declarado nos `handoffs` do **agente atual**; estar registrado no `Runner` não é suficiente. Caso contrário, é lançado um `AgentHandoffError` (`"Agent 'X' is not authorized to hand off to 'Y'."`). Pares adicionados com `add_handoff()` depois da criação do `Runner` são registrados automaticamente quando usados pela primeira vez.
+2. **Verificação de Autorização:** Desde a v0.4.0, o destino deve estar declarado nos `handoffs` do **agente atual**; estar registrado no `Runner` não é suficiente. Caso contrário, é lançado um `AgentHandoffError` (`"Agent 'X' is not authorized to hand off to 'Y'."`). Pares adicionados com `add_handoff()` depois da criação do `Runner` são registrados automaticamente quando usados pela primeira vez.
 3. **Atualização do Agente Ativo:** O `Runner` atualiza `session.set_active_agent(target_agent)`.
 4. **Injeção do Resultado do Handoff:** Um `ToolResult` contendo `status: "HANDOFF_SUCCESS"` e o motivo da transferência é adicionado ao histórico da sessão.
 5. **Continuação Imediata do Turno:** Dentro da mesma chamada `runner.run()`, o novo agente ativo é acionado com o histórico atualizado para formular sua resposta.
@@ -246,7 +246,7 @@ print("Handoff:", response.handoff)
 ## Armadilhas Comuns e Boas Práticas
 
 ### 1. Destinos de Handoff Devem Ser Declarados no Agente Atual
-O `Runner` indexa automaticamente todos os agentes alcançáveis através da árvore de handoffs do `starting_agent`. Na v0.4.0, registrar um agente com `runner.register_agent(...)` **não** o torna um destino de handoff: um agente só pode transferir para os pares em seus próprios `handoffs`. Para adicionar um destino dinamicamente, declare-o no agente que fará a transferência; o `Runner` o registra no primeiro uso:
+O `Runner` indexa automaticamente todos os agentes alcançáveis através da árvore de handoffs do `starting_agent`. Desde a v0.4.0, registrar um agente com `runner.register_agent(...)` **não** o torna um destino de handoff: um agente só pode transferir para os pares em seus próprios `handoffs`. Para adicionar um destino dinamicamente, declare-o no agente que fará a transferência; o `Runner` o registra no primeiro uso:
 ```python
 # Tornar specialist_agent alcançável a partir de triage_agent em tempo de execução:
 triage_agent.add_handoff(specialist_agent)

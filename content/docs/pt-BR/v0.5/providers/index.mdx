@@ -1,8 +1,8 @@
 ---
 title: "Visão Geral dos Provedores de LLM"
 description: "Arquitetura de motores, resolução dinâmica de provedores, metadados de uso de tokens, políticas de segurança e execução de múltiplos modelos no chatflow-agent."
-sourceRevision: "94d0dc3"
-sourceHash: "5e8839f0c38d3bdbfda7de678d33662cd7b7b1b75f7bac4f3420fb3296d7fa41"
+sourceRevision: "f5a839b"
+sourceHash: "2639b421bdfcddf2c4853b1a3b72593b1b2de8051c2ba3988a04d57b49a08701"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -238,8 +238,8 @@ Compreender as diferenças arquiteturais entre as versões ajuda a escolher a co
 | **Proteção de Credenciais** | `_resolve_api_key` restringe as chaves de ambiente aos endpoints oficiais exatos e exige credenciais explícitas para URLs remotas customizadas. | A mesma proteção; além disso, o `GeminiEngine` nunca segue redirecionamentos e remove sua chave dos erros. |
 | **Resolução de Motores** | O motor padrão de um `Runner` tem prioridade sobre os prefixos de nome de modelo, portanto modelos não Gemini precisam de `provider=` ou `engine=`. | Os prefixos de nome de modelo têm prioridade sobre o motor padrão implícito; um `Runner(engine=...)` explícito continua tendo prioridade sobre os prefixos. |
 
-<Callout type="info" title="Pool de Conexões do Runner na v0.4.0">
-Na `v0.4.0`, envolva as execuções do runner dentro de `async with runner:` para que as requisições Gemini reutilizem um único cliente HTTP em pool entre turnos. `Runner.run()`, `TelegramChannel.run()` e o app do `WhatsAppChannel` abrem esse escopo automaticamente:
+<Callout type="info" title="Pool de Conexões do Runner">
+Desde a `v0.4.0`, envolva as execuções do runner dentro de `async with runner:` para que as requisições Gemini reutilizem um único cliente HTTP em pool entre turnos. `Runner.run()`, `TelegramChannel.run()` e o app do `WhatsAppChannel` abrem esse escopo automaticamente:
 
 ```python
 # [min-version: 0.4.0]

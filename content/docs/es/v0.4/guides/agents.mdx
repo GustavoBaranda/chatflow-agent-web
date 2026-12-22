@@ -1,8 +1,8 @@
 ---
 title: "Agentes e Instrucciones Dinámicas"
 description: "Profundiza en la abstracción de Agent, funciones invocables para instrucciones dinámicas en tiempo de ejecución, vinculación de herramientas y parámetros de configuración en chatflow-agent."
-sourceRevision: "b4b2133"
-sourceHash: "f3da7e784df02a7a8666f9c8777000d4982cb0697ab511a8ecfca40001f52450"
+sourceRevision: "4b7f2a6"
+sourceHash: "a521536f413026b1cb2d7a5424b038d13b84819ae70909b3813badae28689c4e"
 ---
 
 import { VersionBadge } from '@/components/docs/VersionBadge';
@@ -187,6 +187,7 @@ except ValueError as err:
 * <VersionBadge version="0.4.0" status="stable" /> **Transliteración Unicode NFKD:** Nombres de agentes con acentos o caracteres especiales (ej. `AtenciónAlCliente`) se transliteran limpiamente a identificadores ASCII válidos (`transfer_to_atencionalcliente`).
 * <VersionBadge version="0.4.0" status="stable" /> **Desambiguación de Colisiones:** Si múltiples agentes objetivo producen nombres de herramientas sintéticas equivalentes, se anexan automáticamente sufijos numéricos (`_2`, `_3`).
 * <VersionBadge version="0.4.0" status="stable" /> **Límite de Longitud en Nombres de Herramientas:** Los nombres de herramientas sintéticas se acotan estrictamente a un máximo de 60 caracteres para cumplir con los límites de las APIs de todos los proveedores.
+* <VersionBadge version="0.4.0" status="stable" /> **`api_key` del Agente en el Motor Gemini por Defecto:** Cuando un `Agent(api_key=...)` usa un modelo Gemini sin `engine`, `provider` ni `base_url` explícitos, y el `Runner` no recibió un `engine` explícito, la resolución del motor (`resolve_engine()` en `chatflow_agent.core.engines.factory`) usa una copia del `GeminiEngine` por defecto del runner con la `api_key` del agente.
 
 ---
 

@@ -1,8 +1,8 @@
 ---
 title: Conceptos Fundamentales
 description: Análisis profundo de las cinco abstracciones fundamentales de chatflow-agent — Agents, Runners, Engines, Tools y Sessions.
-sourceRevision: "cd0e7b8"
-sourceHash: "d02a29cbfe7ac7ac1b0e5bc503a92a90acc2cd6da2ec9ab2bdb33249f9351d82"
+sourceRevision: "f5a839b"
+sourceHash: "34aa2143580f015e61e8c70ef294ca79523a700863e0513b5f507c81f418d371"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -10,7 +10,7 @@ import { Card, Cards } from 'fumadocs-ui/components/card';
 import { VersionBadge } from '@/components/docs/VersionBadge';
 
 <div className="mb-4">
-  <VersionBadge version="0.4.0" status="stable" />
+  <VersionBadge version="0.5.0" status="beta" />
 </div>
 
 `chatflow-agent` está construido alrededor de cinco abstracciones componibles. Entender cómo interactúan facilita diseñar desde un chatbot con herramientas hasta un enjambre multi-proveedor.
@@ -49,7 +49,7 @@ assert "Current server time:" in agent.get_instructions()
 El `Runner` (`chatflow_agent.core.runner.Runner`) coordina la ejecución entre sesiones, agentes, motores y herramientas:
 
 1. **Descubrimiento del Registro de Agentes:** Al inicializarse, `Runner` recorre todas las instancias de `Agent` alcanzables desde `starting_agent` sobre las aristas `.handoffs`, registrando cada `Agent` alcanzable. Si dos instancias distintas de `Agent` comparten el mismo `.name`, `Runner` lanza `ValueError` inmediatamente.
-2. **Bloqueo de Concurrencia por Sesión:** Las llamadas a `run_async()` para un mismo `session_id` adquieren un `asyncio.Lock` dedicado para evitar corrupción del historial. En `v0.4.0`, si una herramienta o tarea en segundo plano iniciada dentro de un turno intenta llamar a `run()` o `run_async()` sobre el **mismo** `session_id`, `Runner` lanza `ReentrantTurnError` de inmediato en lugar de sufrir un interbloqueo. Desde `v0.4.1`, una sesión del `SessionStore` en memoria que ya está en uso en un bucle de eventos rechaza con `CrossLoopTurnError` un turno que llega desde otro bucle.
+2. **Bloqueo de Concurrencia por Sesión:** Las llamadas a `run_async()` para un mismo `session_id` adquieren un `asyncio.Lock` dedicado para evitar corrupción del historial. Desde `v0.4.0`, si una herramienta o tarea en segundo plano iniciada dentro de un turno intenta llamar a `run()` o `run_async()` sobre el **mismo** `session_id`, `Runner` lanza `ReentrantTurnError` de inmediato en lugar de sufrir un interbloqueo. Desde `v0.4.1`, una sesión del `SessionStore` en memoria que ya está en uso en un bucle de eventos rechaza con `CrossLoopTurnError` un turno que llega desde otro bucle.
 3. **Reinicio Seguro de Sesión (`reset_session_async`):** `await runner.reset_session_async(session_id) -> bool` y `runner.reset_session(session_id) -> bool` coordinan el borrado del historial con el bloqueo de turno, la barrera de trabajo síncrono y la guarda de reentrancia, devolviendo `True` si existía una sesión y fue limpiada, o `False` en caso contrario.
 4. **Bucle de Ejecución Acotado:** Dentro de un turno, `Runner` aplica `max_tool_iterations` (por defecto `10`) y `max_handoffs_per_turn` (por defecto `5`) para evitar bucles infinitos. Desde `0.5.0`, un turno que alcanza `max_tool_iterations` sin una respuesta final lanza `MaxIterationsError` y se revierte.
 5. **Reversión Transaccional de Turno:** Si un motor lanza `ProviderError`, falla un handoff, o el turno es cancelado o excede `turn_timeout`, `Runner` restaura el historial de mensajes, `active_agent` y `metadata` al estado exacto previo al turno.

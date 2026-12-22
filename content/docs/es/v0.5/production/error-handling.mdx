@@ -1,8 +1,8 @@
 ---
 title: "Manejo de Errores y Recuperación"
 description: "Manejo de errores en chatflow-agent 0.5, la jerarquía de excepciones del SDK, MaxIterationsError, la validación de argumentos de herramientas en tiempo de ejecución y la reversión transaccional de turnos."
-sourceRevision: "cd0e7b8"
-sourceHash: "bef1ca6ccf287ae453f48afe5d0a49446e593fe089395b6a94c5f701ceaaa5fb"
+sourceRevision: "f5a839b"
+sourceHash: "de37f9f1cfa94f19541d1f3001e02415fb089583ffd2a804f29971960ecc82fa"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -57,7 +57,7 @@ ChatFlowError (Base)
 
 ## Validación de Argumentos y Autocorrección Autónoma de Herramientas
 
-En `v0.4.0`, las herramientas validan los argumentos suministrados por el modelo frente a sus anotaciones de tipo en Python mediante Pydantic (`validate_args=True` por defecto) antes de invocar la función. Si la validación falla (`ToolArgumentValidationError`) o la función lanza una excepción, `Runner` captura la falla y retorna un error estructurado al modelo en lugar de abortar el turno:
+Desde `v0.4.0`, las herramientas validan los argumentos suministrados por el modelo frente a sus anotaciones de tipo en Python mediante Pydantic (`validate_args=True` por defecto) antes de invocar la función. Si la validación falla (`ToolArgumentValidationError`) o la función lanza una excepción, `Runner` captura la falla y retorna un error estructurado al modelo en lugar de abortar el turno:
 
 ```python
 import logging

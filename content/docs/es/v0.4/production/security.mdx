@@ -62,7 +62,7 @@ local_engine = OpenAIEngine(
 ```
 
 <Callout type="warn" title="Protección Automática con ValueError">
-Si especificas una `base_url` remota personalizada sin suministrar una `api_key` explícita, `OpenAIEngine` se niega a reutilizar `OPENAI_API_KEY` (o la clave de cualquier otro proveedor) del entorno y lanza un `ValueError`. Esto previene la exfiltración accidental de credenciales hacia proxies no confiables. Los hosts de loopback (`localhost`, `127.0.0.1`, `::1`, `0.0.0.0`) quedan exentos y reciben en su lugar una clave provisional. En v0.4.0, `GeminiEngine` además nunca sigue redirecciones HTTP y elimina la clave de API de sus mensajes de error.
+Si especificas una `base_url` remota personalizada sin suministrar una `api_key` explícita, `OpenAIEngine` y `AnthropicEngine` se niegan a reutilizar `OPENAI_API_KEY` o `ANTHROPIC_API_KEY` del entorno y lanzan `ConfigurationError` (una subclase de `ValueError`). Esto previene la exfiltración accidental de credenciales hacia proxies no confiables. Los hosts de loopback (`localhost`, `127.0.0.1`, `::1`, `0.0.0.0`) quedan exentos y reciben en su lugar una clave provisional. En `v0.4.0`, `GeminiEngine` y `WhatsAppChannel` además nunca siguen redirecciones HTTP (`follow_redirects=False`), y todos los motores eliminan los secretos (en texto plano, escapados en JSON y codificados con porcentaje) de los mensajes de error y los logs.
 </Callout>
 
 ## Protocolos de Seguridad en Canales

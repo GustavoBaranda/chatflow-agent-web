@@ -1,8 +1,8 @@
 ---
 title: "Modelos Locales con Ollama"
 description: "Ejecuta modelos de pesos abiertos como Google Gemma 2, Llama 3 y Mistral en hardware local sin costos en la nube."
-sourceRevision: "5510264"
-sourceHash: "214a6ddcd6ea52a8bf0ffe98827a0192b16ff1f725fd9c5ebd33acb0ae8de8bf"
+sourceRevision: "f5a839b"
+sourceHash: "3fc060483d5896c08266d3eb4900080368daa60a068c52c0d44548fe872bbd58"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -32,7 +32,7 @@ import { VersionBadge } from '@/components/docs/VersionBadge';
   <Step>
     ### Definir un Agente Local
 
-    En v0.4.0, `chatflow-agent` enruta automáticamente nombres de modelo que comiencen con `gemma`, `llama`, `mistral`, `qwen` o `phi` al preajuste del motor Ollama, salvo que el agente defina `provider`, `base_url` o `engine`, o que el `Runner` haya recibido un `engine=` explícito:
+    Desde v0.4.0, `chatflow-agent` enruta automáticamente nombres de modelo que comiencen con `gemma`, `llama`, `mistral`, `qwen` o `phi` al preajuste del motor Ollama, salvo que el agente defina `provider`, `base_url` o `engine`, o que el `Runner` haya recibido un `engine=` explícito:
 
 ```python
 from chatflow_agent import Agent, Runner

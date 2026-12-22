@@ -2,7 +2,9 @@
   "common": {
     "title": "chatflow-agent",
     "description": "Conversational AI agents, tools, sessions, and channel integrations in Python.",
-    "skipToContent": "Skip to content"
+    "skipToContent": "Skip to content",
+    "homeTitle": "Python Chatflows & Multi-Agent Workflows",
+    "homeDescription": "Build chatflows and conversational AI agents in Python with chatflow-agent: a lightweight async framework for tools, handoffs, sessions, and channels."
   },
   "navigation": {
     "home": "Home",
@@ -185,7 +187,7 @@
   },
   "community": {
     "metaTitle": "Community — Open Source Ecosystem",
-    "metaDescription": "Join the chatflow-agent open source community. Contribute code, report issues, request features, explore discussions, and build conversational AI with developers worldwide.",
+    "metaDescription": "Join the chatflow-agent open source community: contribute code, report issues, request features, and build conversational AI with developers worldwide.",
     "badge": "Community & Ecosystem",
     "title": "chatflow-agent Community",
     "subtitle": "An open source ecosystem built by and for developers creating conversational AI agents, tools, and multi-channel workflows in Python.",

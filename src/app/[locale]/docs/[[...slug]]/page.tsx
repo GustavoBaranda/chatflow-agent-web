@@ -11,7 +11,7 @@ import { TranslationNotice } from '@/components/docs/TranslationNotice';
 import { OutdatedNotice } from '@/components/docs/OutdatedNotice';
 import { VersionBadge } from '@/components/docs/VersionBadge';
 import { DEFAULT_DOC_TRACK, isPublicTrack, isValidVersionTrack } from '@/config/docs-versions';
-import { resolveDocSeo, createSocialMetadata } from '@/config/docs-seo';
+import { buildDocDescription, buildDocTitle, createSocialMetadata, resolveDocSeo } from '@/config/docs-seo';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { getDocStructuredData } from '@/lib/structured-data';
 import { getAuthoritativeSourceHash, isTranslationOutdated } from '@/lib/translation-freshness';
@@ -79,16 +79,18 @@ export async function generateMetadata({
     isFallback,
   });
 
+  const title = buildDocTitle(page.data.title, track);
+  const description = buildDocDescription(page.data.description ?? '', track);
   const social = createSocialMetadata({
-    title: `${page.data.title} | chatflow-agent`,
-    description: page.data.description ?? '',
+    title: `${title} | chatflow-agent`,
+    description,
     url: seo.canonicalUrl,
     locale,
   });
 
   return {
-    title: page.data.title,
-    description: page.data.description,
+    title,
+    description,
     alternates: {
       canonical: seo.canonicalUrl,
       languages: seo.languages,

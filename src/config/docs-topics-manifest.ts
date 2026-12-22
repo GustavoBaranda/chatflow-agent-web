@@ -78,6 +78,7 @@ export const TRACK_AVAILABLE_TOPICS: Record<DocVersionTrack, readonly string[]> 
     'production/deployment',
     'production/error-handling',
     'production/observability',
+    'production/scope-and-limits',
     'production/security',
     'providers',
     'providers/gemini-anthropic',

@@ -1,0 +1,70 @@
+---
+title: Scope and Limits
+description: What one chatflow-agent 0.5.0 turn guarantees inside one process, and what it does not — streaming, concurrency, SQLite, synchronous tools, WhatsApp delivery, custom stores, and audio.
+---
+
+import { Callout } from 'fumadocs-ui/components/callout';
+import { VersionBadge } from '@/components/docs/VersionBadge';
+
+<div className="mb-4">
+  <VersionBadge version="0.5.0" status="beta" />
+</div>
+
+`chatflow-agent` `0.5.0` runs one complete turn inside one process. This page lists that contract in one place, so you can check it before you design around a capability that other agent frameworks offer. It describes the published release; it is not a roadmap.
+
+## Complete Turns, No Streaming
+
+`Runner.run_async()` finishes a turn and returns one `AgentResponse`, or restores the session checkpoint and raises. `BaseEngine.generate_turn_async()` returns one `EngineTurnResult` (`text`, `tool_calls`, `raw_response`, and the optional `usage`) after the provider response is complete. There is no token-streaming method: a user sees the reply only when the turn ends.
+
+## Concurrency Within One Process
+
+Turns of one session take an `asyncio.Lock` for one store instance and one running event loop, so they run one at a time; other sessions proceed in parallel.
+
+* `SessionStore` raises `CrossLoopTurnError` when the session is already in use on another event loop.
+* `SQLiteSessionStore` does not raise that error, and turns of the same session from different event loops can interleave.
+* Separate processes and separate store instances are not coordinated. Run one worker per store, or route each session to a single worker.
+
+See [Runner & Execution Lifecycle](/docs/v0.5/guides/runner-lifecycle).
+
+## SQLite Persistence
+
+During a `Runner` turn, `SQLiteSessionStore` keeps history, the active agent, and metadata in memory and writes them once, at the end of the turn. A crash before that write leaves the previous committed turn. Writes made outside a turn still commit immediately.
+
+* A file-backed store persists in its file; `SQLiteSessionStore(db_path=":memory:")` is lost when the store is closed or the process exits.
+* Each SQLite operation waits up to 10 seconds for a locked database (`busy_timeout`).
+* It is not a distributed lock: several processes sharing one database file are not serialized per session.
+
+See [Sessions & State](/docs/v0.5/guides/sessions-state).
+
+## Synchronous Tools Are Not Interrupted
+
+A tool defined with `def` runs on a worker thread. A `turn_timeout` or a cancellation does not stop it after it has started: the turn is rolled back, but the tool keeps running, and that session stays blocked until the function returns or raises. Other sessions continue. An `async def` tool is different: it is cancelled together with the turn, so prefer `async def` for slow I/O, or give synchronous tools their own timeouts.
+
+## Side Effects Are Not Rolled Back
+
+A failed turn restores the session's history, active agent, and metadata. It does not undo what tools already did outside the SDK, such as a payment, an email, or a database write. Because the history is rolled back, a retry no longer shows that the tool ran, so design tools with external effects to be idempotent, for example with an idempotency key.
+
+See [Error Handling & Recovery](/docs/v0.5/production/error-handling).
+
+## WhatsApp Delivery Is At-Most-Once
+
+With an attached `Runner`, `WhatsAppChannel` records the message ID (`wamid`), queues the background turn, and returns HTTP 200. If the process stops after that record and before the turn finishes, the ID stays stored and a later delivery of the same message is skipped: delivery is at-most-once, not exactly-once.
+
+* A provider failure during the background turn does not change that HTTP 200; the user receives `fallback_message`.
+* A store that does not implement deduplication, or a deduplication write that stays locked beyond `busy_timeout`, makes the webhook return HTTP 500 without recording the ID.
+
+See [WhatsApp Integration](/docs/v0.5/integrations/whatsapp).
+
+## Custom Session Stores Must Implement Deduplication
+
+`BaseSessionStore.supports_message_dedup` is `False`, and the inherited `is_message_processed()` and `record_processed_message()` raise `MessageDedupNotSupportedError` without storing the ID. A store that records IDs overrides both methods and sets `supports_message_dedup = True`; setting the flag alone still raises. `SessionStore` and `SQLiteSessionStore` already record IDs, and a store that never calls these methods can leave the flag `False`.
+
+See [Custom Stores and Deduplication](/docs/v0.5/guides/sessions-state#custom-stores-and-deduplication).
+
+## No Speech or Audio
+
+There is no speech-to-text, text-to-speech, or audio API. A WhatsApp message that is not text, including a voice note, is not transcribed; when outbound credentials are set, the channel replies with `unsupported_media_message`. Convert audio to text before calling `Runner.run_async()`, and the reply back to audio afterwards, in your application.
+
+<Callout type="info" title="Source">
+This page follows the "Scope and limits" section of the [SDK README at `v0.5.0`](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.0/README.md#scope-and-limits) and its [architecture guide](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.0/docs/ARCHITECTURE.md#scope-and-limits).
+</Callout>

@@ -1,10 +1,15 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
-import DefaultSearchDialog, {
-  type DefaultSearchDialogProps,
-} from 'fumadocs-ui/components/dialog/search-default';
+import type { DefaultSearchDialogProps } from 'fumadocs-ui/components/dialog/search-default';
 import { detectTrackFromPathname, type DocVersionTrack } from '@/config/docs-versions';
+
+// The search dialog and its search client are only needed once the dialog opens, so they
+// are loaded on demand instead of being part of every page's initial JavaScript.
+const DefaultSearchDialog = dynamic(() => import('fumadocs-ui/components/dialog/search-default'), {
+  ssr: false,
+});
 
 /**
  * Version-Aware Search Dialog component.

@@ -154,6 +154,7 @@ except ToolArgumentValidationError as exc:
 * <VersionBadge version="0.4.0" status="stable" /> **Collection, Union & Optional Typing:**
   * Introspects item schemas for `list[T]`, `Sequence[T]`, `set[T]`, `frozenset[T]`, homogeneous tuples `tuple[T, ...]`, bare `tuple`, `dict`, and `typing.Annotated[T, ...]`.
   * `Optional[T]` or `T | None` (where `T` is a supported type) generates `{ "type": "...", "nullable": True }` for Gemini and standard JSON Schema nullable unions for OpenAI/Anthropic.
+  * Unions of distinct supported types (for example `int | str`) keep every member in an `anyOf` list.
   * `int | float` broadens deterministically to `"NUMBER"` regardless of declaration order.
   * Non-union unsupported annotations (such as custom classes, `BaseModel`, `TypedDict`, `dataclass`, `Enum`, or `Literal`) retain the backward-compatible `"STRING"` / `"string"` schema fallback and `Any` runtime validation rather than deep schema introspection.
 * <VersionBadge version="0.4.0" status="stable" /> **`to_openai_parameters()`:** Public helper returning a deep copy of the JSON Schema formatted parameters (`{"type": "object", "properties": ..., "required": ...}`) for OpenAI and Anthropic engines.

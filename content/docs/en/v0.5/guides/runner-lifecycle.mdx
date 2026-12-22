@@ -251,7 +251,7 @@ The `Runner` execution engine received major concurrency, session-safety, and pe
 * Checkpoint-based rollback on turn exceptions.
 
 ### Enhancements in `v0.4.0`
-* <VersionBadge version="0.4.0" status="stable" /> **Connection Pooling (`async with runner:`):** Inside the scope, the Gemini requests the runner makes on that event loop share one pooled `httpx` client, closed automatically when the scope exits. `Runner.run()`, `TelegramChannel.run()`, and the `WhatsAppChannel` app open this scope automatically:
+* <VersionBadge version="0.4.0" status="stable" /> **Connection Pooling (`async with runner:`):** Inside the scope, the Gemini requests the runner makes on that event loop share one pooled `httpx` client, closed automatically when the scope exits. <VersionBadge version="0.4.1" status="stable" /> Since `v0.4.1`, `OpenAIEngine` and `AnthropicEngine` requests use that pooled client too. `Runner.run()`, `TelegramChannel.run()`, and the `WhatsAppChannel` app open this scope automatically:
 ```python
 # [min-version: 0.4.0]
 # [no-exec: illustrative async connection pool pattern]

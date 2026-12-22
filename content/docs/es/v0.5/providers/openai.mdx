@@ -1,8 +1,8 @@
 ---
 title: "OpenAI y Endpoints Compatibles"
 description: "Configuración, preajustes, pasarelas personalizadas y políticas de seguridad para OpenAI, Groq, DeepSeek y xAI Grok."
-sourceRevision: "f5a839b"
-sourceHash: "5386393c9295945f526ca3e655948ad0693289f7976ed544943dd834fdcad4b6"
+sourceRevision: "f45ca0e"
+sourceHash: "55cea9e193cf6b4b9def69f25bb293b3f06c82e61b6ed4bc0e1bb3af58dfdf80"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -15,15 +15,19 @@ import { VersionBadge } from '@/components/docs/VersionBadge';
 
 ## Preajustes de Proveedores Integrados
 
-Para minimizar la configuración manual de endpoints, `chatflow-agent` incluye preajustes verificados para los principales proveedores compatibles con OpenAI:
+Para minimizar la configuración manual de endpoints, `chatflow-agent` incluye preajustes para los principales proveedores compatibles con OpenAI. Cada preajuste define el endpoint y la variable de entorno; los nombres de modelo que aparecen abajo son ejemplos de modelos que esos proveedores sirven:
 
-| Clave de Proveedor | Endpoint Oficial (`base_url`) | Variable de Entorno | Modelo Predeterminado |
+| Clave de Proveedor | Endpoint Oficial (`base_url`) | Variable de Entorno | Modelo de Ejemplo |
 | :--- | :--- | :--- | :--- |
 | `"openai"` | `https://api.openai.com/v1` | `OPENAI_API_KEY` | `gpt-4o-mini` |
 | `"grok"` / `"xai"` | `https://api.x.ai/v1` | `XAI_API_KEY` | `grok-2` |
 | `"deepseek"` | `https://api.deepseek.com/v1` | `DEEPSEEK_API_KEY` | `deepseek-chat` |
 | `"groq"` | `https://api.groq.com/openai/v1` | `GROQ_API_KEY` | `llama-3.3-70b-versatile` |
 | `"ollama"` | `http://localhost:11434/v1` | `OLLAMA_API_KEY` | `gemma2:9b` |
+
+<Callout type="warn" title="Configura siempre el modelo">
+Un preajuste no elige el modelo. Las peticiones siempre envían `Agent.model`, cuyo valor predeterminado es `gemini-2.5-flash`, así que un agente creado solo con `provider="openai"` (u otro preajuste compatible con OpenAI) envía `gemini-2.5-flash` a ese proveedor, un modelo que no sirve. Define `model` en cada agente que use `OpenAIEngine`.
+</Callout>
 
 ## Configuración de Modelos Oficiales de OpenAI
 

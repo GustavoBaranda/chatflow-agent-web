@@ -37,7 +37,7 @@ ChatFlowError (Base)
 | `ToolExecutionError` | `ChatFlowError` | A tool function raises an uncaught exception during execution. | Inside a turn, `Runner` logs it and returns a generic `ToolResult(is_error=True)` to the model. |
 | `ToolSchemaError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError` | A tool is created with a union annotation that contains a member with no schema mapping. Unannotated parameters are allowed. | Fix function type signatures at development time. |
 | `AgentHandoffError` | `ChatFlowError` | The handoff target does not exist in the `Runner` registry. Exceeding `max_handoffs_per_turn` does not raise: it adds an error tool result instead. | Verify handoff targets. |
-| `ProviderError` | `ChatFlowError` | Upstream model provider returns an HTTP error code (e.g. 429, 500, 503). | Implement exponential backoff or failover to a fallback engine. |
+| `ProviderError` | `ChatFlowError` | Upstream model provider returns an HTTP error code (e.g. 429, 500, 503). | The engine already retried transient failures before raising (see [Provider Errors and Built-In Retries](#provider-errors-and-built-in-retries)), so do not wrap the turn in a second backoff loop. Tell the user to try again later, or fail over to a different engine. |
 | `ReentrantTurnError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError`, `RuntimeError` | Code executing inside a turn starts another turn for the same session. | Use background job queues or follow-up turn dispatchers. |
 | `SessionDeletedError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError` | A message is processed for a session that was purged during execution. | Re-create session or notify the user to restart the workflow. |
 
@@ -94,6 +94,15 @@ runner = Runner(starting_agent=agent)
 <Callout type="info" title="Loop Limit Protection">
 To prevent infinite retry loops where an agent repeatedly fails a tool call, `Runner` enforces `max_tool_iterations` (default: `10`). If the limit is reached without a final text response, the runner returns a controlled fallback message without hanging.
 </Callout>
+
+## Provider Errors and Built-In Retries
+
+In `0.3.4`, the engines already retry transient failures before raising `ProviderError`:
+
+* `OpenAIEngine` and `AnthropicEngine` retry HTTP `429`, `500`, `502`, `503`, and `504` (plus `529` on `AnthropicEngine`) and connection failures, up to 3 retries with exponential backoff from 1 second, up to 25% jitter, and a 10-second cap. A numeric `Retry-After` header replaces the computed delay, still capped at 10 seconds. These values are fixed in `0.3.4`.
+* `GeminiEngine` retries errors that report `429`, `RESOURCE_EXHAUSTED`, `500`, `502`, `503`, `504`, `UNAVAILABLE`, or `INTERNAL`, and attempts that exceed `timeout_seconds` (default `30.0`), using its `max_retries`, `base_delay`, and `max_delay` arguments (defaults `3`, `1.0`, `10.0`).
+
+Adding your own exponential backoff around the turn therefore stacks a second wait on top of the engine's. Answer the user with a short "try again later" message, or fail over to an agent that uses a different engine.
 
 ## Transactional Turn Rollback
 
@@ -178,6 +187,7 @@ async def run_with_external_timeout(runner: Runner):
 
 ## Best Practices Checklist
 
+- **Do Not Stack Retries:** The engines already retry rate limits, server errors, and connection failures. Handle `ProviderError` with a message or a failover instead of a second backoff loop.
 - **Catch `ChatFlowError`:** Intercept framework exceptions before letting them propagate to HTTP handlers.
 - **Set Bounded Iterations:** Never set `max_tool_iterations` or `max_handoffs_per_turn` to unbounded values.
 - **Return Meaningful Tool Errors:** The model never sees the text of an exception raised by a tool, only a generic error with a `trace_id`. If the model should react to a specific problem (for example a malformed order ID), have the tool **return** a short, user-safe error message instead of raising.

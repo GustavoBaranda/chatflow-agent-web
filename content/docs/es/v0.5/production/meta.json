@@ -1,6 +1,7 @@
 {
   "title": "Patrones de Producción",
   "pages": [
+    "scope-and-limits",
     "error-handling",
     "configuration",
     "observability",

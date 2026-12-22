@@ -1,8 +1,8 @@
 ---
 title: "Visión General de Proveedores de LLM"
 description: "Arquitectura de motores, resolución dinámica de proveedores, metadatos de uso de tokens, políticas de seguridad y ejecución multimodelo en chatflow-agent."
-sourceRevision: "f5a839b"
-sourceHash: "2639b421bdfcddf2c4853b1a3b72593b1b2de8051c2ba3988a04d57b49a08701"
+sourceRevision: "f45ca0e"
+sourceHash: "3d72d812ee8519e02e46bd1443face75e77828c84a1de012a6add811fe55589c"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -162,6 +162,26 @@ safe_id = replacement_tool_call_id(original_id)
 # Retorna: "call_" seguido de 24 caracteres hexadecimales deterministas
 # El historial preserva original_id mientras las peticiones al proveedor usan safe_id
 ```
+
+## Matriz de Capacidades de los Proveedores
+
+<VersionBadge version="0.5.0" status="beta" />
+
+Los tres motores integrados comparten una misma interfaz, pero difieren en el transporte, los tiempos límite y los datos que informan. Esta matriz describe el código de los motores publicado en `0.5.0`; los nombres de modelo que aparecen en el resto de este sitio son ejemplos, no una lista de modelos probados o certificados.
+
+| | `GeminiEngine` | `OpenAIEngine` | `AnthropicEngine` |
+| :--- | :--- | :--- | :--- |
+| **Endpoint** | Gemini Developer API `https://generativelanguage.googleapis.com/v1beta`. Vertex AI y Application Default Credentials no están soportados. | El endpoint del preajuste (`openai`, `grok`/`xai`, `groq`, `deepseek`, `ollama`/`gemma`) o cualquier `base_url` compatible con OpenAI. | `https://api.anthropic.com/v1` (Messages API, `anthropic_version="2023-06-01"`). |
+| **Credenciales** | `GEMINI_API_KEY`, con `GOOGLE_API_KEY` como respaldo; se envía en el encabezado `x-goog-api-key` salvo que `api_key_in_query=True`. | La variable del preajuste (por ejemplo `OPENAI_API_KEY`), enviada solo al endpoint HTTPS oficial de ese proveedor; el preajuste local `ollama` lee una `OLLAMA_API_KEY` opcional. | `ANTHROPIC_API_KEY`, enviada solo al endpoint oficial. |
+| **Llamadas a herramientas** | Sí, normalizadas a `ToolCall`. | Sí, normalizadas a `ToolCall`. | Sí, normalizadas a `ToolCall`. |
+| **Streaming** | No soportado. | No soportado. | No soportado. |
+| **Uso de tokens** (`EngineTurnResult.usage`) | Tokens de entrada, de salida, totales y de razonamiento cuando la respuesta los informa. | Tokens de entrada, de salida y totales, y tokens de razonamiento desde `completion_tokens_details`, cuando se informan. | Tokens de entrada y de salida; `total_tokens` y `reasoning_tokens` son siempre `None`. |
+| **Estados HTTP reintentados** | `429`, `500`, `502`, `503`, `504`. | `429`, `500`, `502`, `503`, `504`. | `429`, `500`, `502`, `503`, `504`, `529`. |
+| **Tiempo límite de la petición** | `timeout_seconds=30.0` limita el tiempo total de cada intento. | `timeout=60.0` por cada operación de conexión, lectura, escritura y pool; el argumento opcional `attempt_timeout_seconds`, solo por nombre, limita cada intento. | Igual que `OpenAIEngine`. |
+| **Ajustes de reintento** | `max_retries=3`, `base_delay=1.0`, `max_delay=10.0` como argumentos del constructor. | Los mismos tres, solo por nombre. | Los mismos tres, solo por nombre. |
+| **Específico del motor** | Autenticación por encabezado de forma predeterminada (`api_key_in_query=False`). | El modelo es siempre `Agent.model`: defínelo explícitamente (consulta [OpenAI y Endpoints Compatibles](/docs/v0.5/providers/openai)). | `max_tokens=4096`, solo por nombre; se registra una advertencia cuando una respuesta se corta por ese límite. |
+
+Cada motor lanza `ProviderError` cuando agota sus reintentos; consulta [Errores del Proveedor y Reintentos Integrados](/docs/v0.5/production/error-handling#errores-del-proveedor-y-reintentos-integrados).
 
 ## Resolución Dinámica de Motores
 

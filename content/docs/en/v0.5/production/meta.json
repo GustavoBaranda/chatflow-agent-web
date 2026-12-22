@@ -1,6 +1,7 @@
 {
   "title": "Production Patterns",
   "pages": [
+    "scope-and-limits",
     "error-handling",
     "configuration",
     "observability",
@@ -8,4 +9,3 @@
     "deployment"
   ]
 }
-

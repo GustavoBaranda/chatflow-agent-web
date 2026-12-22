@@ -1,0 +1,72 @@
+---
+title: "Alcance y Límites"
+description: "Qué garantiza un turno de chatflow-agent 0.5.0 dentro de un proceso y qué no: streaming, concurrencia, SQLite, herramientas síncronas, entrega de WhatsApp, almacenes personalizados y audio."
+sourceRevision: "9466d96"
+sourceHash: "40e45a26e2b8b15412935907f86ddb08713da87b5224f2ba3afa55137c08e6de"
+---
+
+import { Callout } from 'fumadocs-ui/components/callout';
+import { VersionBadge } from '@/components/docs/VersionBadge';
+
+<div className="mb-4">
+  <VersionBadge version="0.5.0" status="beta" />
+</div>
+
+`chatflow-agent` `0.5.0` ejecuta un turno completo dentro de un proceso. Esta página reúne ese contrato en un solo lugar, para que puedas revisarlo antes de diseñar alrededor de una capacidad que ofrecen otros frameworks de agentes. Describe la versión publicada; no es una hoja de ruta.
+
+## Turnos Completos, Sin Streaming
+
+`Runner.run_async()` termina un turno y devuelve un único `AgentResponse`, o restaura el punto de control de la sesión y lanza la excepción. `BaseEngine.generate_turn_async()` devuelve un único `EngineTurnResult` (`text`, `tool_calls`, `raw_response` y el `usage` opcional) una vez que la respuesta del proveedor está completa. No existe un método de streaming de tokens: el usuario ve la respuesta solo cuando el turno termina.
+
+## Concurrencia Dentro de un Proceso
+
+Los turnos de una sesión adquieren un `asyncio.Lock` por instancia de almacén y bucle de eventos en ejecución, así que se ejecutan de uno en uno; las demás sesiones avanzan en paralelo.
+
+* `SessionStore` lanza `CrossLoopTurnError` cuando la sesión ya está en uso en otro bucle de eventos.
+* `SQLiteSessionStore` no lanza ese error, y los turnos de la misma sesión provenientes de distintos bucles de eventos pueden intercalarse.
+* Los procesos separados y las instancias de almacén separadas no se coordinan entre sí. Ejecuta un único worker por almacén, o enruta cada sesión a un único worker.
+
+Consulta [Runner y Ciclo de Vida de Ejecución](/docs/v0.5/guides/runner-lifecycle).
+
+## Persistencia en SQLite
+
+Durante un turno del `Runner`, `SQLiteSessionStore` mantiene en memoria el historial, el agente activo y los metadatos, y los escribe una sola vez, al final del turno. Una caída antes de esa escritura deja el último turno confirmado. Las escrituras hechas fuera de un turno se siguen confirmando de inmediato.
+
+* Un almacén respaldado por archivo persiste en ese archivo; `SQLiteSessionStore(db_path=":memory:")` se pierde cuando se cierra el almacén o termina el proceso.
+* Cada operación de SQLite espera hasta 10 segundos a que se libere una base de datos bloqueada (`busy_timeout`).
+* No es un bloqueo distribuido: varios procesos que comparten un mismo archivo de base de datos no se serializan por sesión.
+
+Consulta [Sesiones y Estado de Conversación](/docs/v0.5/guides/sessions-state).
+
+## Las Herramientas Síncronas No Se Interrumpen
+
+Una herramienta definida con `def` se ejecuta en un hilo de trabajo. Un `turn_timeout` o una cancelación no la detiene una vez iniciada: el turno se revierte, pero la herramienta sigue ejecutándose, y esa sesión queda bloqueada hasta que la función retorne o lance una excepción. Las demás sesiones continúan. Una herramienta `async def` es distinta: se cancela junto con el turno, así que prefiere `async def` para E/S lenta, o dale a las herramientas síncronas sus propios tiempos límite.
+
+## Los Efectos Secundarios No Se Revierten
+
+Un turno fallido restaura el historial, el agente activo y los metadatos de la sesión. No deshace lo que las herramientas ya hicieron fuera del SDK, como un pago, un correo electrónico o una escritura en una base de datos. Como el historial se revierte, un reintento ya no muestra que la herramienta se ejecutó, así que diseña las herramientas con efectos externos para que sean idempotentes, por ejemplo con una clave de idempotencia.
+
+Consulta [Manejo de Errores y Recuperación](/docs/v0.5/production/error-handling).
+
+## La Entrega de WhatsApp Es Como Máximo Una Vez
+
+Con un `Runner` asociado, `WhatsAppChannel` registra el ID del mensaje (`wamid`), encola el turno en segundo plano y devuelve HTTP 200. Si el proceso se detiene después de ese registro y antes de que el turno termine, el ID queda almacenado y una entrega posterior del mismo mensaje se omite: la entrega es como máximo una vez (*at-most-once*), no exactamente una vez.
+
+* Un fallo del proveedor durante el turno en segundo plano no cambia ese HTTP 200; el usuario recibe `fallback_message`.
+* Un almacén que no implementa la deduplicación, o una escritura de deduplicación que sigue bloqueada más allá de `busy_timeout`, hace que el webhook devuelva HTTP 500 sin registrar el ID.
+
+Consulta [WhatsApp Business Cloud API](/docs/v0.5/integrations/whatsapp).
+
+## Los Almacenes de Sesión Personalizados Deben Implementar la Deduplicación
+
+`BaseSessionStore.supports_message_dedup` es `False`, y los métodos heredados `is_message_processed()` y `record_processed_message()` lanzan `MessageDedupNotSupportedError` sin almacenar el ID. Un almacén que registra IDs sobrescribe ambos métodos y establece `supports_message_dedup = True`; establecer solo el indicador sigue lanzando el error. `SessionStore` y `SQLiteSessionStore` ya registran IDs, y un almacén que nunca llama a estos métodos puede dejar el indicador en `False`.
+
+Consulta [Almacenes Personalizados y Deduplicación](/docs/v0.5/guides/sessions-state#almacenes-personalizados-y-deduplicación).
+
+## Sin Voz ni Audio
+
+No hay API de voz a texto, de texto a voz ni de audio. Un mensaje de WhatsApp que no es de texto, incluida una nota de voz, no se transcribe; cuando las credenciales de salida están configuradas, el canal responde con `unsupported_media_message`. Convierte el audio a texto antes de llamar a `Runner.run_async()`, y la respuesta de vuelta a audio después, en tu aplicación.
+
+<Callout type="info" title="Fuente">
+Esta página sigue la sección "Scope and limits" del [README del SDK en `v0.5.0`](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.0/README.md#scope-and-limits) y de su [guía de arquitectura](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.0/docs/ARCHITECTURE.md#scope-and-limits).
+</Callout>

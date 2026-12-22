@@ -1,8 +1,8 @@
 ---
 title: "Gestión de Errores y Recuperación"
 description: "Estrategias de gestión de errores en producción en chatflow-agent v0.3.4, la jerarquía de excepciones del SDK, el aislamiento de errores de herramientas y la reversión del historial en turnos fallidos."
-sourceRevision: "332a286"
-sourceHash: "f798cc0686e75dbedbb9d2e4a1bef2ecde2b7311fcb88205f00c75b962197e87"
+sourceRevision: "501fb18"
+sourceHash: "da2935cb5687cc5d9fec36cd3c05d9dc05552db6897e17e59265a6ede93e2493"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -39,7 +39,7 @@ ChatFlowError (Base)
 | `ToolExecutionError` | `ChatFlowError` | Una función de herramienta lanza una excepción no controlada en su ejecución. | Dentro de un turno, el `Runner` lo registra y devuelve al modelo un `ToolResult(is_error=True)` genérico. |
 | `ToolSchemaError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError` | Se crea una herramienta con una anotación de unión que contiene un miembro sin mapeo de esquema. Los parámetros sin anotar están permitidos. | Corregir las firmas de tipo de la función en tiempo de desarrollo. |
 | `AgentHandoffError` | `ChatFlowError` | El destino del handoff no existe en el registro del `Runner`. Superar `max_handoffs_per_turn` no lanza la excepción: en su lugar añade un resultado de herramienta con error. | Verificar destinos de handoff. |
-| `ProviderError` | `ChatFlowError` | El proveedor de modelos retorna un código de error HTTP (ej. 429, 500, 503). | Implementar retroceso exponencial o alternar a un motor de respaldo. |
+| `ProviderError` | `ChatFlowError` | El proveedor de modelos retorna un código de error HTTP (ej. 429, 500, 503). | El motor ya reintentó los fallos transitorios antes de lanzarla (ver [Errores del Proveedor y Reintentos Integrados](#errores-del-proveedor-y-reintentos-integrados)), así que no envuelvas el turno en un segundo bucle de retroceso exponencial. Indica al usuario que lo intente más tarde, o alterna a un motor diferente. |
 | `ReentrantTurnError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError`, `RuntimeError` | Código dentro de un turno inicia otro turno para la misma sesión. | Utilizar colas de trabajos en segundo plano o despachadores de seguimiento. |
 | `SessionDeletedError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError` | Se procesa un mensaje para una sesión eliminada durante la ejecución. | Recrear la sesión o notificar al usuario para reiniciar el flujo. |
 
@@ -96,6 +96,15 @@ runner = Runner(starting_agent=agent)
 <Callout type="info" title="Protección Contra Bucles de Reintento">
 Para evitar bucles de reintento infinitos en los que un agente falla reiteradamente la llamada a una herramienta, el `Runner` impone `max_tool_iterations` (predeterminado: `10`). Si se alcanza este límite sin una respuesta final de texto, el runner retorna un mensaje de respaldo controlado sin bloquearse.
 </Callout>
+
+## Errores del Proveedor y Reintentos Integrados
+
+En `0.3.4`, los motores ya reintentan los fallos transitorios antes de lanzar `ProviderError`:
+
+* `OpenAIEngine` y `AnthropicEngine` reintentan HTTP `429`, `500`, `502`, `503` y `504` (además de `529` en `AnthropicEngine`) y los errores de conexión, con hasta 3 reintentos mediante retroceso exponencial desde 1 segundo, hasta un 25% de jitter y un tope de 10 segundos. Una cabecera `Retry-After` numérica sustituye a la demora calculada, siempre limitada a 10 segundos. Estos valores son fijos en `0.3.4`.
+* `GeminiEngine` reintenta los errores que informan `429`, `RESOURCE_EXHAUSTED`, `500`, `502`, `503`, `504`, `UNAVAILABLE` o `INTERNAL`, y los intentos que superan `timeout_seconds` (predeterminado `30.0`), usando sus argumentos `max_retries`, `base_delay` y `max_delay` (predeterminados `3`, `1.0`, `10.0`).
+
+Por eso, agregar tu propio retroceso exponencial alrededor del turno suma una segunda espera a la del motor. Responde al usuario con un mensaje breve de "inténtalo más tarde", o alterna a un agente que use un motor diferente.
 
 ## Reversión Transaccional de Turnos (Rollback)
 
@@ -180,6 +189,7 @@ async def run_with_external_timeout(runner: Runner):
 
 ## Lista de Verificación de Buenas Prácticas
 
+- **No Apilar Reintentos:** Los motores ya reintentan los límites de tasa, los errores del servidor y los errores de conexión. Gestiona `ProviderError` con un mensaje o alternando a otro motor en lugar de un segundo bucle de retroceso exponencial.
 - **Capturar `ChatFlowError`:** Intercepta excepciones del framework antes de propagarlas a los controladores HTTP.
 - **Configurar Iteraciones Acotadas:** Nunca definas `max_tool_iterations` o `max_handoffs_per_turn` con valores infinitos.
 - **Retornar Errores Descriptivos en Herramientas:** El modelo nunca ve el texto de una excepción lanzada por una herramienta, solo un error genérico con un `trace_id`. Si el modelo debe reaccionar ante un problema concreto (por ejemplo, un ID de pedido mal formado), haz que la herramienta **devuelva** un mensaje de error breve y seguro para el usuario en lugar de lanzar una excepción.

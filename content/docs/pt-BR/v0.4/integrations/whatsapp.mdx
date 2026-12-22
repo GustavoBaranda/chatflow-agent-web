@@ -180,7 +180,7 @@ O `WhatsAppChannel` inclui um hook de callback dedicado chamado `on_24h_window_e
 
 ```python
 async def handle_expired_window(phone_number: str) -> None:
-    """Acionado quando uma resposta não pode ser entregue como mensagem livre."""
+    """Triggered when a reply cannot be delivered as a free-form message."""
     print(f"24h window closed for {phone_number}. Queuing template notification...")
     # Disparar mensagem de modelo aprovada do WhatsApp, ticket de CRM ou fallback por email
 

@@ -265,7 +265,9 @@ Las siguientes mejoras de `0.4.0` son **compatibles hacia atrás para uso válid
 
 ### Validación de Argumentos de Herramientas en Tiempo de Ejecución (`validate_args=True` por defecto)
 
-En `0.4.0`, cada herramienta valida y coacciona los argumentos del modelo según sus anotaciones de tipo con Pydantic antes de ejecutar la función. Los argumentos inválidos lanzan **`ToolArgumentValidationError`** (subclase de `ToolExecutionError`), que `Runner` captura y devuelve al LLM como error estructurado para autocorrección.
+En `0.4.0`, cada herramienta valida y coacciona los argumentos del modelo según sus anotaciones de tipo con Pydantic antes de ejecutar la función. Los argumentos inválidos lanzan **`ToolArgumentValidationError`** (subclase de `ToolExecutionError`), que `Runner` captura y devuelve al LLM como error de herramienta saneado para que el modelo pueda autocorregirse.
+
+Si una herramienta heredada recibe intencionalmente valores que no coinciden con sus anotaciones de tipo, amplía la anotación o pasa `validate_args=False`:
 
 ```python
 # [min-version: 0.4.0]
@@ -280,7 +282,7 @@ def typed_lookup(payload: int | str) -> str:
 
 @tool(validate_args=False)
 def legacy_lookup(payload: Any) -> str:
-    """Desactiva la validación Pydantic en tiempo de ejecución cuando sea necesario."""
+    """Opt out of runtime Pydantic argument checking when needed."""
     return str(payload)
 
 assert typed_lookup.execute(payload=42) == "42"
@@ -292,7 +294,7 @@ assert legacy_lookup.execute(payload={"raw": True}) == "{'raw': True}"
 `chatflow-agent` mapea tipos primitivos y colecciones soportadas (`str`, `int`, `float`, `bool`, `list[T]`, `Sequence[T]`, `set[T]`, `frozenset[T]`, `tuple[T, ...]`, `tuple`, `dict`, `Optional[T]` / `T | None`, uniones de tipos soportados y `Annotated[T, ...]`) a JSON Schema:
 
 * **Anotaciones no-unión no soportadas** (como clases personalizadas, `BaseModel`, `TypedDict`, `dataclass`, `Enum` o `Literal`) **no lanzan `ToolSchemaError`**: conservan el fallback compatible `STRING` / `string` en el esquema y validación `Any` en tiempo de ejecución (no se realiza introspección profunda de esquemas de Pydantic o dataclasses).
-* **Anotaciones de unión que contienen un miembro sin mapeo** (como `CustomClass | None`, `BaseModel | None` o `int | datetime`) **lanzan `ToolSchemaError` inmediatamente al crear la herramienta**.
+* **Anotaciones de unión que contienen un miembro sin mapeo** (como `CustomClass | None`, `BaseModel | None` o `int | datetime`) **lanzan `ToolSchemaError` inmediatamente al crear la herramienta**, porque la unión no puede expresarse como un esquema de proveedor válido.
 
 ```python
 # [min-version: 0.4.0]
@@ -351,19 +353,23 @@ good_agent = Agent(
 )
 assert resolve_engine(good_agent) is mistral_engine
 ```
-* **Serialización de `metadata` (`JsonCodecError`):** `datetime`, `date` y `time` se serializan automáticamente como ISO-8601; valores no serializables en `metadata` de sesión (o estructuras circulares pasadas al códec JSON estricto) lanzan `JsonCodecError`. Los valores de retorno de herramientas siguen convirtiéndose a texto durante la serialización al cable.
+* **Serialización de `metadata` (`JsonCodecError`):** `datetime`, `date` y `time` se serializan automáticamente como ISO-8601; valores no serializables en `metadata` de sesión (o estructuras circulares pasadas al códec JSON estricto) lanzan `JsonCodecError` en lugar de llamar silenciosamente a `str()`. Los valores de retorno de herramientas siguen convirtiéndose a texto durante la serialización al cable.
 * **Validaciones de Constructores Verificadas:** `Agent(name=...)` rechaza nombres vacíos o en blanco (`ValueError`); `SessionContext(max_turns=...)` y `SQLiteSessionStore(default_max_turns=...)` rechazan booleanos (`True`/`False`) y `<= 0` (`ValueError`); `Runner.run_async(..., turn_timeout=...)` rechaza booleanos y valores no positivos o no finitos (`ValueError`); `WhatsAppChannel`, `TelegramChannel` y `AnthropicEngine` validan límites de configuración con `ConfigurationError`.
 * **Reenvío de Historial `Role.SYSTEM`:** En `0.3.4`, los mensajes `Role.SYSTEM` en `session.history` se preservaban al recortar la ventana pero no se reenviaban a los proveedores; en `0.4.0`, los motores los reenvían junto con las instrucciones del agente.
 * **Manejo de `RetryAfter` en Telegram (`max_retry_after_seconds=60.0`):** Reintenta hasta 3 veces cuando `retry_after <= max_retry_after_seconds`, y registra un error abortando el envío inmediatamente sin esperar cuando `retry_after > max_retry_after_seconds`.
-* **Respuestas Malformadas del Proveedor:** Se envuelven en `ProviderError` saneados sin exponer cadenas `__cause__` crudas de `httpx` o `JSONDecodeError`.
+* **Respuestas Malformadas del Proveedor:** Las respuestas no JSON o estructuralmente malformadas de los proveedores de modelos se envuelven en excepciones `ProviderError` saneadas, con el encadenamiento crudo de `httpx` / `JSONDecodeError` suprimido.
 
 ---
 
 ## 5. Mejoras Recomendadas Posteriores a la Actualización
 
+Una vez que tu código funcione en `0.4.0`, considera adoptar estos nuevos patrones de `0.4.0`:
+
 <Steps>
   <Step>
     ### Usa `async with runner:` en Ejecuciones Asíncronas
+
+    Usa `async with runner:` para que el `httpx.AsyncClient` compartido del runner para Gemini se cierre limpiamente al salir del ámbito:
 
 ```python
 # [min-version: 0.4.0]
@@ -380,13 +386,13 @@ async def run_once() -> None:
   <Step>
     ### Sustituye `store.clear_history()` Directo en Endpoints Activos por `Runner.reset_session_async()`
 
-    Si tu API o bot expone una acción para reiniciar la conversación mientras puede haber turnos activos, utiliza `cleared = await runner.reset_session_async(session_id)`. `Runner.reset_session_async(session_id) -> bool` adquiere el bloqueo de sesión, espera cualquier trabajo síncrono pendiente, delega el I/O de SQLite en archivo al `ThreadPoolExecutor` dedicado de 4 workers (`_run_blocking`) y devuelve `True` si existía una sesión y fue limpiada, o `False` si no existía sesión para ese `session_id`.
+    Si tu API o bot expone una acción para reiniciar la conversación mientras puede haber turnos activos, utiliza `cleared = await runner.reset_session_async(session_id)` en lugar de llamar directamente a `store.clear_history(session_id)`. `Runner.reset_session_async(session_id) -> bool` adquiere el bloqueo por sesión, espera cualquier trabajo síncrono en hilos que esté en curso, delega el I/O de SQLite en archivo al `ThreadPoolExecutor` dedicado de 4 workers (`_run_blocking`) y devuelve `True` si existía una sesión y fue limpiada, o `False` si no existía sesión para ese `session_id`.
   </Step>
 
   <Step>
     ### Usa `SQLiteSessionStore(db_path=":memory:")` en Pruebas Unitarias
 
-    En `0.4.0`, `SQLiteSessionStore(db_path=":memory:")` conserva una conexión compartida persistente durante toda la vida de la instancia y se cierra limpiamente con `store.close()`.
+    En `0.3.4`, las bases SQLite `:memory:` perdían sus tablas entre conexiones, lo que obligaba a las pruebas a crear archivos temporales en disco. En `0.4.0`, `SQLiteSessionStore(db_path=":memory:")` reutiliza una conexión compartida persistente durante toda la vida del almacén y se cierra limpiamente con `store.close()`.
   </Step>
 </Steps>
 

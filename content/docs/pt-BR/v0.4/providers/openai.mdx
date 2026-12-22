@@ -1,8 +1,8 @@
 ---
 title: "OpenAI e Endpoints Compatíveis"
 description: "Configuração, presets, gateways customizados e políticas de segurança para OpenAI, Groq, DeepSeek e xAI Grok."
-sourceRevision: "f45ca0e"
-sourceHash: "8adc4a7040add9fb0c632057573eee0851bb9b0a31447433d92ae1028da15e25"
+sourceRevision: "7aa9d9d"
+sourceHash: "d45a5c6dfccc92a9090e76bec806b8091153005ff180807cd8b0c3b03c37a3b7"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -157,12 +157,12 @@ internal_agent = Agent(
 <Callout type="warn" title="Credenciais Explícitas Obrigatórias em Hosts Customizados">
 O `chatflow-agent` verifica rigorosamente o host de destino antes de enviar tokens de API:
 * A chave de ambiente (ex.: `OPENAI_API_KEY`) é **transmitida exclusivamente para o endpoint oficial** (`https://api.openai.com/v1`).
-* Se uma `base_url` customizada for informada sem uma `api_key` explícita, o `OpenAIEngine` levanta um `ValueError` em vez de encaminhar sua chave de nuvem para um host externo.
+* Se uma `base_url` customizada for informada sem uma `api_key` explícita, o `OpenAIEngine` levanta `ConfigurationError` (subclasse de `ValueError`) em vez de encaminhar sua chave de nuvem para um host externo.
 * Caso seu proxy local ou interno não exija autenticação, passe explicitamente `api_key=""`.
 </Callout>
 
 ```python
-# [INCORRECT] Levanta ValueError para proteger sua OPENAI_API_KEY contra vazamento acidental:
+# [INCORRECT] Levanta ConfigurationError para proteger sua OPENAI_API_KEY contra vazamento acidental:
 # engine = OpenAIEngine(base_url="https://untrusted-proxy.example.com/v1")
 
 # [CORRECT] Forneça credenciais explicitamente para hosts customizados:
@@ -182,13 +182,13 @@ open_engine = OpenAIEngine(
 
 A OpenAI impõe um limite rígido de no máximo 40 caracteres para o `tool_call_id` em respostas de chamada de função. Em ambientes multiagente onde os agentes transferem sessões entre diferentes provedores (por exemplo, ferramentas do Anthropic Claude gerando IDs com mais de 40 caracteres), o `chatflow-agent` assegura a conformidade com o protocolo:
 
-1. **Substituição Determinística:** Com `provider="openai"`, se uma mensagem histórica contiver um ID de chamada de ferramenta vazio ou com mais de 40 caracteres, o `OpenAIEngine` envia em seu lugar um identificador determinístico derivado de SHA-256 (`call_` + 24 caracteres hexadecimais), o mesmo na chamada e em seu resultado. Outros provedores (Groq, DeepSeek, Ollama etc.) recebem o ID original. O histórico de sessão armazenado mantém o ID original.
+1. **Substituição Determinística e IDs de Fallback sem Estado:** Com `provider="openai"`, se uma mensagem histórica contiver um ID de chamada de ferramenta vazio ou com mais de 40 caracteres, o `OpenAIEngine` envia em seu lugar um identificador determinístico derivado de SHA-256 (`call_` + 24 caracteres hexadecimais), o mesmo na chamada e em seu resultado. Quando uma resposta compatível com OpenAI omite o `id` de uma chamada de ferramenta, o `OpenAIEngine` gera um ID sintético único e sem estado de 29 caracteres (`call_<24 hex>`), para que chamadas de ferramenta em vários turnos nunca colidam.
 2. **Normalização de Tipos de Esquema:** O motor normaliza automaticamente os tipos de parâmetros do JSON schema (`_lowercase_schema_types`) enquanto preserva esquemas de propriedades customizadas, garantindo a compatibilidade de ferramentas entre diferentes versões de modelos da OpenAI.
 
 ## Solução de Problemas
 
 | Erro | Causa | Resolução |
 | :--- | :--- | :--- |
-| `ValueError: A custom or unofficial base_url was provided ... without an explicit api_key` | A proteção de segurança detectou uma `base_url` customizada sem uma `api_key` passada explicitamente. | Passe `api_key="sua-chave"` ou `api_key=""` explicitamente para confirmar o host de destino. |
+| `ConfigurationError: A custom or unofficial base_url was provided ... without an explicit api_key` | A proteção de segurança detectou uma `base_url` customizada sem uma `api_key` passada explicitamente (observação: `ConfigurationError` é uma subclasse de `ValueError`). | Passe `api_key="sua-chave"` ou `api_key=""` explicitamente para confirmar o host de destino. |
 | `ProviderError: 401 Unauthorized` | Chave de API inválida ou expirada. | Verifique `OPENAI_API_KEY`, `GROQ_API_KEY` ou `DEEPSEEK_API_KEY` no seu ambiente. |
 | `ProviderError: 429 Too Many Requests` | Limite de taxa ou cota esgotada. | Implemente controle de taxa, aumente seu limite ou use um preset alternativo de provedor. |

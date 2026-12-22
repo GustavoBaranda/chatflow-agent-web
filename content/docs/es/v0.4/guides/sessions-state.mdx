@@ -170,7 +170,7 @@ else:
 
 ## Diferencias de Versión (v0.3.4 vs v0.4.0)
 
-La gestión de sesiones introduce optimizaciones avanzadas de concurrencia en versiones recientes:
+La gestión de sesiones introduce mejoras de alta concurrencia e integridad de datos en `v0.4.0`:
 
 ### Versión Estable (`v0.3.4`)
 * <VersionBadge version="0.3.4" status="stable" /> `SessionContext` con poda por agrupación de turnos y reversión solo del historial ante excepciones ordinarias.
@@ -178,12 +178,14 @@ La gestión de sesiones introduce optimizaciones avanzadas de concurrencia en ve
 * TTL de deduplicación de mensajes de 8 días (`DEFAULT_DEDUP_TTL_HOURS = 192`).
 
 ### Mejoras en `v0.4.0`
-* <VersionBadge version="0.4.0" status="stable" /> **Grupo Dedicado de Hilos para E/S Bloqueante:** Para bases de datos en archivo de `SQLiteSessionStore`, las lecturas y escrituras en disco se delegan a un pool privado de 4 hilos (`_BLOCKING_IO_WORKERS = 4`) vía `_run_blocking`. Esto previene que la latencia del disco o bloqueos de archivos congelen el bucle de eventos asíncrono.
+* <VersionBadge version="0.4.0" status="stable" /> **Grupo Dedicado de Hilos para E/S Bloqueante y Lecturas en una Sola Transacción:** Para bases de datos en archivo de `SQLiteSessionStore`, las lecturas y escrituras en disco se delegan a un pool privado de 4 hilos (`_BLOCKING_IO_WORKERS = 4`) vía `_run_blocking`. `SQLiteSessionStore.get()` lee los metadatos y los mensajes de la sesión dentro de una sola transacción, y `Runner.run_async()` inicia el journal del turno directamente desde `get_or_create()` sin una segunda consulta `refresh()` redundante.
+* <VersionBadge version="0.4.0" status="stable" /> **Aislamiento de Metadatos en Memoria por Copia Profunda y Deduplicación Thread-Safe:** `SessionContext` y `SessionStore` hacen copias profundas de los diccionarios `metadata` al crearse, en las actualizaciones de turno, en los handoffs y en las reversiones, de modo que modificar un diccionario externo nunca modifica el estado de la sesión en vivo. `SessionStore.record_processed_message()` e `is_message_processed()` también están protegidos por un bloqueo interno.
+* <VersionBadge version="0.4.0" status="stable" /> **`JsonCodecError` y Serialización ISO-8601 de Fecha/Hora:** Los metadatos de sesión que contienen instancias de `datetime`, `date` o `time` se serializan automáticamente como cadenas ISO-8601; los objetos no serializables a JSON lanzan **`JsonCodecError`** en lugar de convertirse silenciosamente mediante `str()`.
 * <VersionBadge version="0.4.0" status="stable" /> **`SessionDeletedError`:** Si un turno en ejecución almacena un mensaje después de que su sesión SQLite haya sido eliminada mediante `store.delete(session_id)`, el turno falla con `SessionDeletedError` en lugar de escribir filas huérfanas. Las lecturas no lo lanzan, y un turno que todavía esperaba el bloqueo de la sesión inicia en su lugar una sesión nueva y vacía.
-* <VersionBadge version="0.4.0" status="stable" /> **Serialización por Sesión en SQLite:** Los turnos de una misma sesión SQLite comparten un bloqueo por bucle de eventos y se ejecutan de uno en uno; con un almacén respaldado en archivo, se inician en orden de llegada. Tras adquirir el bloqueo, el `Runner` invoca `session.refresh()`, que recarga el historial, el agente activo y los metadatos confirmados por turnos anteriores (no tiene efecto en sesiones en memoria).
+* <VersionBadge version="0.4.0" status="stable" /> **Serialización por Sesión en SQLite:** Los turnos de una misma sesión SQLite comparten un bloqueo por bucle de eventos y se ejecutan de uno en uno; con un almacén respaldado en archivo, se inician en orden de llegada.
 * <VersionBadge version="0.4.0" status="stable" /> **Ciclo de Vida del Almacén:** `SQLiteSessionStore.close()` y `with SQLiteSessionStore(...) as store:` liberan las conexiones y los hilos de trabajo del almacén.
 * <VersionBadge version="0.4.0" status="stable" /> **Metadatos en Cada Turno:** los `metadata` pasados a `run_async()` se fusionan con la sesión en cada turno (en v0.3.4 solo inicializaban las sesiones nuevas).
-* <VersionBadge version="0.4.0" status="stable" /> **Validación Estricta de Parámetros:** Pasar `max_turns <= 0` o `default_max_turns <= 0` genera inmediatamente un `ValueError`.
+* <VersionBadge version="0.4.0" status="stable" /> **Validación Estricta de Parámetros:** Pasar `max_turns <= 0`, `default_max_turns <= 0` o valores booleanos (`True`/`False`) genera inmediatamente un `ValueError`.
 * <VersionBadge version="0.4.0" status="stable" /> **SQLite en Memoria:** `SQLiteSessionStore(db_path=":memory:")` conserva sus datos durante la vida del almacén mediante una única conexión compartida y protegida por bloqueo, y sus llamadas permanecen en el bucle de eventos. Solo la cadena exacta `":memory:"` recibe este tratamiento; cualquier otra ruta, incluida una URI `file:...?mode=memory`, utiliza los hilos de trabajo.
 
 ### Cambios en `v0.4.1`

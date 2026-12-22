@@ -1,8 +1,8 @@
 ---
 title: "Herramientas y Function Calling"
 description: "Guía arquitectónica completa sobre llamadas a funciones, esquemas de tipos de parámetros, despacho síncrono y asíncrono, y aislamiento de errores en chatflow-agent."
-sourceRevision: "b4b2133"
-sourceHash: "21617bfa8d8296e1d3f09d1f4e754e3f42788fd9a06ddbab96f4f4dea3fbf675"
+sourceRevision: "7aa9d9d"
+sourceHash: "f035ee1aac646ec0686b99697fbfb599f4bf2033ea2a7fcd0a067d8a4609ce13"
 ---
 
 import { VersionBadge } from '@/components/docs/VersionBadge';
@@ -119,33 +119,49 @@ Invocar <code>tool.execute()</code> de forma síncrona sobre una herramienta <co
 
 ## Diferencias de Versión (v0.3.4 vs v0.4.0)
 
-La generación de esquemas y la ejecución de herramientas presentan mejoras sustanciales entre versiones:
+La generación de esquemas y la ejecución de herramientas incorporan importantes mejoras de seguridad en **`v0.4.0`**:
 
 ### Versión Estable (`v0.3.4`)
 * <VersionBadge version="0.3.4" status="stable" /> Formato de declaración canónico para Gemini (`to_gemini_declaration()`).
 * Mapeo de tipos de un solo nivel para tipos primitivos y `list`/`dict` sin parametrizar.
-* Funciones síncronas delegadas mediante `asyncio.to_thread` durante `execute_async()`.
+* Funciones síncronas delegadas mediante `asyncio.to_thread` durante `execute_async()`, sin validación de argumentos en tiempo de ejecución.
 
 ### Mejoras en `v0.4.0`
-* <VersionBadge version="0.4.0" status="stable" /> **Tipado Profundo de Colecciones:** Inspecciona esquemas de elementos internos para `list[T]`, `Sequence[T]`, `set[T]` y tuplas homogéneas `tuple[T, ...]`:
+* <VersionBadge version="0.4.0" status="stable" /> **Validación de Argumentos con Pydantic en Tiempo de Ejecución (`validate_args=True` por defecto):**
+  Cada herramienta valida y coacciona los argumentos suministrados por el modelo o por quien la invoca frente a sus anotaciones de tipo en Python antes de llamar a la función. Los argumentos inválidos lanzan **`ToolArgumentValidationError`** (subclase de `ToolExecutionError`):
+  * Los enteros sin comillas y los flotantes finitos se convierten limpiamente a destinos `str`, mientras que los booleanos, listas, diccionarios y `None` se rechazan para `str`.
+  * Las cadenas booleanas (`"true"`, `"false"`) se convierten a `bool`; los parámetros numéricos `int` y `float` rechazan booleanos (`True`/`False`) y los valores no finitos `NaN`/`inf` (`allow_inf_nan=False`).
+  * En tipos unión que incluyen `str` (como `str | int`), primero se evalúan las ramas sin coerción para que valores enteros como `5` sigan siendo `int`.
+  * Los parámetros con guion bajo inicial (`_id`), `model_config` o las funciones simples que reciben `self` o `cls` se validan sin colisionar con los internos de Pydantic.
+  * Desactívala por herramienta o por registro en un agente pasando `validate_args=False` en `@tool(validate_args=False)`, `@agent.tool(validate_args=False)`, `agent.add_tool(fn, validate_args=False)` o `Tool(fn, validate_args=False)`.
 
 ```python
-from chatflow_agent import tool
+# [min-version: 0.4.0]
+# [executable]
+from chatflow_agent import ToolArgumentValidationError, tool
 
 @tool
 def sum_metrics(values: list[float]) -> float:
     """Sum a list of numeric measurements."""
     return sum(values)
 
-# Genera: {"type": "ARRAY", "items": {"type": "NUMBER"}}
+assert sum_metrics.execute(values=[1.5, 2.5, 3.0]) == 7.0
+
+try:
+    sum_metrics.execute(values=["not-a-float"])
+except ToolArgumentValidationError as exc:
+    assert "values" in str(exc)
 ```
 
-* <VersionBadge version="0.4.0" status="stable" /> **Soporte para Union y Optional:**
-  * `Optional[T]` o `T | None` genera `{ "type": "...", "nullable": True }`.
+* <VersionBadge version="0.4.0" status="stable" /> **Tipado de Colecciones, Union y Optional:**
+  * Inspecciona esquemas de elementos internos para `list[T]`, `Sequence[T]`, `set[T]`, `frozenset[T]`, tuplas homogéneas `tuple[T, ...]`, `tuple` sin parametrizar, `dict` y `typing.Annotated[T, ...]`.
+  * `Optional[T]` o `T | None` (donde `T` es un tipo soportado) genera `{ "type": "...", "nullable": True }` para Gemini y uniones nullable estándar de JSON Schema para OpenAI/Anthropic.
+  * Las uniones de tipos soportados distintos (por ejemplo `int | str`) conservan todos sus miembros en una lista `anyOf`.
   * `int | float` se amplía de forma determinista a `"NUMBER"` sin importar el orden de declaración.
-  * Uniones de múltiples tipos generan una lista de esquemas `anyOf`.
-* <VersionBadge version="0.4.0" status="stable" /> **`to_openai_parameters()`:** Genera parámetros con formato JSON Schema (nombres de tipo en minúsculas, `type: "null"` y sin la clave `nullable`) para motores de OpenAI y Anthropic.
-* <VersionBadge version="0.4.0" status="stable" /> **`ToolSchemaError`:** Se lanza al crear la herramienta si una anotación de unión contiene un miembro sin mapeo de esquema (por ejemplo, `int | datetime`). Las demás anotaciones desconocidas, y los parámetros sin anotar, siguen recurriendo a `"STRING"`.
+  * Las anotaciones no-unión no soportadas (como clases personalizadas, `BaseModel`, `TypedDict`, `dataclass`, `Enum` o `Literal`) conservan el fallback compatible `"STRING"` / `"string"` en el esquema y la validación `Any` en tiempo de ejecución, en lugar de una introspección profunda del esquema.
+* <VersionBadge version="0.4.0" status="stable" /> **`to_openai_parameters()`:** Helper público que devuelve una copia profunda de los parámetros con formato JSON Schema (`{"type": "object", "properties": ..., "required": ...}`) para los motores de OpenAI y Anthropic.
+* <VersionBadge version="0.4.0" status="stable" /> **`ToolSchemaError` Inmediato en Uniones No Mapeables:** Se lanza inmediatamente al crear la herramienta si una anotación de unión contiene un miembro sin mapeo concreto de esquema (por ejemplo `CustomClass | None`, `BaseModel | None` o `int | datetime`). Las anotaciones no-unión desconocidas y los parámetros sin anotar siguen recurriendo a `"STRING"` / `"string"`.
+* <VersionBadge version="0.4.0" status="stable" /> **Tipado Estático con `@overload` y `Tool.clone()`:** `@tool` y `@agent.tool` ofrecen firmas `@overload` que devuelven `Tool`, y `Tool.clone(validate_args=...)` crea una copia superficial aislada cuando la herramienta se comparte entre agentes.
 * <VersionBadge version="0.4.0" status="stable" /> **Exclusión de Argumentos Variables:** `*args` y `**kwargs` se omiten automáticamente de los esquemas de parámetros.
 
 ---

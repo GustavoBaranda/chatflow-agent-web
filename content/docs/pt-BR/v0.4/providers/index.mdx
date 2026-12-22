@@ -1,8 +1,8 @@
 ---
 title: "Visão Geral dos Provedores de LLM"
 description: "Arquitetura de motores, resolução dinâmica de provedores, políticas de segurança e execução de múltiplos modelos no chatflow-agent."
-sourceRevision: "b4b2133"
-sourceHash: "0d88061952ec750a34b686cacd4b2182326b9bb2746e90fceeb585ac67dc5d8c"
+sourceRevision: "7aa9d9d"
+sourceHash: "cbf2be6c11eae7e55f2a8b9ff6a6a25099e27b39f287152615c070614ffcf7fd"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -114,11 +114,11 @@ flowchart TD
 ### Detalhes da Ordem de Resolução
 
 1. **Motor Explícito:** `agent.engine` tem prioridade máxima se atribuído diretamente na instância do agente.
-2. **Provedor Explícito:** `agent.provider` corresponde a strings reconhecidas (`"gemini"`, `"google"`, `"anthropic"`, `"claude"`, `"openai"`, `"grok"`, `"xai"`, `"ollama"`, `"gemma"`, `"deepseek"`, `"groq"`).
-3. **URL Base Customizada:** `agent.base_url` sem provedor. Endpoints oficiais mapeiam para o respectivo provedor; outras URLs usam `OpenAIEngine(provider="openai")` e exigem uma chave explícita, a menos que sejam locais. Definir apenas `agent.api_key` não seleciona um motor.
+2. **Provedor Explícito:** `agent.provider` corresponde a strings reconhecidas (`"gemini"`, `"google"`, `"anthropic"`, `"claude"`, `"openai"`, `"grok"`, `"xai"`, `"ollama"`, `"gemma"`, `"deepseek"`, `"groq"`). Strings de provedor não reconhecidas falham imediatamente com `ConfigurationError` (subclasse de `ValueError`).
+3. **URL Base Customizada:** `agent.base_url` sem provedor. Endpoints oficiais mapeiam para o respectivo provedor; outras URLs usam `OpenAIEngine(provider="openai")` e exigem uma chave explícita, a menos que sejam locais. Combinar `provider="gemini"` ou `"google"` com uma `base_url` customizada lança `ConfigurationError`.
 4. **Sobrescrita do Chamador:** `default_engine` fornecido com `prefer_default_engine=True`. O `Runner` faz isso quando você passa `Runner(engine=...)` explicitamente, de modo que um motor explícito tem prioridade sobre os prefixos de nome de modelo.
 5. **Heurísticas de Prefixo do Nome do Modelo:** Mapeia prefixos reconhecíveis (`claude-`, `gpt-`, `o1`, `o3`, `grok`, `deepseek-`, `gemma`, `llama`, `mistral`, `qwen`, `phi`). Isso evita que um modelo Claude acidentalmente reverta para um padrão Gemini.
-6. **Motor Padrão do Runner:** O `GeminiEngine` implícito construído pelo `Runner` quando nenhum motor foi passado (ex.: a partir de `Runner(starting_agent=..., api_key=...)`), usado para modelos Gemini e não reconhecidos.
+6. **Motor Padrão do Runner:** O `GeminiEngine` implícito construído pelo `Runner` quando nenhum motor foi passado (ex.: a partir de `Runner(starting_agent=..., api_key=...)`), usado para modelos Gemini e não reconhecidos. Se `agent.api_key` estiver definida no agente, `resolve_engine()` clona o `GeminiEngine` padrão com a `api_key` desse agente.
 7. **Fallback Final:** `GeminiEngine(api_key=...)` padrão.
 
 ## Regras de Segurança e Isolamento de Credenciais
@@ -126,7 +126,7 @@ flowchart TD
 Uma vulnerabilidade comum em frameworks de múltiplos provedores é o vazamento de credenciais: enviar chaves de API de nuvem (como `OPENAI_API_KEY`) para endpoints proxy não confiáveis ou gateways de terceiros. O `chatflow-agent` impõe um isolamento rigoroso de credenciais:
 
 <Callout type="warn" title="Política de Isolamento de Credenciais">
-Chaves de ambiente (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `DEEPSEEK_API_KEY`) são **estritamente transmitidas apenas para os endpoints HTTPS oficiais de seus respectivos provedores**. Passar uma `base_url` customizada sem fornecer uma `api_key` explícita levanta um `ValueError` em vez de vazar credenciais globais da nuvem.
+Chaves de ambiente (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `DEEPSEEK_API_KEY`) são **estritamente transmitidas apenas para os endpoints HTTPS oficiais de seus respectivos provedores**. Passar uma `base_url` customizada sem fornecer uma `api_key` explícita levanta `ConfigurationError` (subclasse de `ValueError`) em vez de vazar credenciais globais da nuvem.
 </Callout>
 
 ```python
@@ -156,13 +156,13 @@ Compreender as diferenças arquiteturais entre as versões ajuda a escolher a co
 | Área Arquitetural | Linha Base `v0.3.4` (Estável) | `v0.4.0` e Posteriores |
 | :--- | :--- | :--- |
 | **Runtime do Gemini Engine** | Baseado no SDK `google-genai` do Google (`from google import genai`). | **Zero Bloqueio de SDK**: Reformulado com `httpx` assíncrono nativo diretamente contra `https://generativelanguage.googleapis.com/v1beta`. |
-| **Pools de Conexões** | Handles de conexão separados por requisição. | **Pool de Clientes no Ciclo de Vida do Runner** para o `GeminiEngine`: dentro de `async with runner:`, as requisições Gemini compartilham um único cliente `httpx` em pool. Os motores compatíveis com OpenAI e Anthropic continuam usando um cliente por tentativa de requisição. |
-| **Presets de Provedores** | OpenAI, Grok/xAI, Ollama/Gemma, DeepSeek e Groq. | Os mesmos presets; o prefixo de modelo `deepseek-` agora é reconhecido. |
-| **Proteção de Credenciais** | `_resolve_api_key` restringe as chaves de ambiente aos endpoints oficiais exatos e exige credenciais explícitas para URLs remotas customizadas. | A mesma proteção; além disso, o `GeminiEngine` nunca segue redirecionamentos e remove sua chave dos erros. |
-| **Resolução de Motores** | O motor padrão de um `Runner` tem prioridade sobre os prefixos de nome de modelo, portanto modelos não Gemini precisam de `provider=` ou `engine=`. | Os prefixos de nome de modelo têm prioridade sobre o motor padrão implícito; um `Runner(engine=...)` explícito continua tendo prioridade sobre os prefixos. |
+| **Pools de Conexões** | Handles de conexão separados por requisição. | **Pool de Clientes no Ciclo de Vida do Runner**: dentro de `async with runner:`, as requisições Gemini compartilham um único cliente `httpx` em pool; desde a `v0.4.1`, as requisições do `OpenAIEngine` e do `AnthropicEngine` também o usam. |
+| **Presets e Validação de Provedores** | OpenAI, Grok/xAI, Ollama/Gemma, DeepSeek e Groq. | Os mesmos presets, mais o reconhecimento do prefixo de modelo `deepseek-` e `ConfigurationError` imediato para provedores não reconhecidos. |
+| **Redação de Credenciais e Logs** | `_resolve_api_key` restringe as chaves de ambiente aos endpoints oficiais exatos e exige credenciais explícitas para URLs remotas customizadas. | Pipeline compartilhado de redação de credenciais em todos os motores (texto puro, escapadas em JSON, codificadas com porcentagem), validação de caracteres de controle em cabeçalhos, `follow_redirects=False` no Gemini e `ProviderError` sanitizado sem encadeamento bruto de exceções. |
+| **Resolução de Motores** | O motor padrão de um `Runner` tem prioridade sobre os prefixos de nome de modelo, portanto modelos não Gemini precisam de `provider=` ou `engine=`. | Os prefixos de nome de modelo têm prioridade sobre o motor padrão implícito; `Agent(api_key=...)` é respeitada no fallback padrão para Gemini; um `Runner(engine=...)` explícito continua tendo prioridade sobre os prefixos. |
 
 <Callout type="info" title="Pool de Conexões do Runner na v0.4.0">
-Na `v0.4.0`, envolva as execuções do runner dentro de `async with runner:` para que as requisições Gemini reutilizem um único cliente HTTP em pool entre turnos. `Runner.run()`, `TelegramChannel.run()` e o app do `WhatsAppChannel` abrem esse escopo automaticamente:
+Na `v0.4.0`, envolva as execuções do runner dentro de `async with runner:` para que as requisições Gemini (e, desde a `v0.4.1`, as requisições do `OpenAIEngine` e do `AnthropicEngine`) reutilizem um único cliente HTTP em pool entre turnos. `Runner.run()`, `TelegramChannel.run()` e o app do `WhatsAppChannel` abrem esse escopo automaticamente:
 
 ```python
 # [min-version: 0.4.0]

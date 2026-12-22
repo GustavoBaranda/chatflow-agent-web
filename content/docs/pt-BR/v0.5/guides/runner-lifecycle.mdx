@@ -1,8 +1,8 @@
 ---
 title: "Runner e Ciclo de Vida da Execução"
 description: "Guia detalhado sobre o loop conversacional de múltiplos turnos, resolução de motores, fluxo de ferramentas, timeouts e reversão transacional no chatflow-agent."
-sourceRevision: "f5a839b"
-sourceHash: "a779cc139482b79756556c7a0fb33572697524a46fd1f5c344ff09fee2bbea18"
+sourceRevision: "7aa9d9d"
+sourceHash: "b663b4a777a1b19ea7d2da82132909e6a0c8ae0197fc522188a2e296d159e249"
 ---
 
 import { VersionBadge } from '@/components/docs/VersionBadge';
@@ -122,7 +122,7 @@ Desde a `0.5.0`, cada turno também recebe um `turn_id` ao adquirir o bloqueio d
 
 Oscilações de rede, limites de taxa de API e exceções em ferramentas podem deixar o estado conversacional corrompido (como uma chamada de ferramenta órfã sem o resultado correspondente). O `Runner` torna cada turno do tipo tudo-ou-nada:
 
-* **Ponto de Controle Pré-Turno:** Depois de adquirir o bloqueio e atualizar a sessão, o `Runner` cria um checkpoint com uma cópia do histórico, o agente ativo e uma cópia profunda dos metadados.
+* **Ponto de Controle Pré-Turno:** Depois de adquirir o bloqueio, o `Runner` obtém o `SessionContext` atual via `get_or_create()` e cria imediatamente um checkpoint com uma cópia do histórico, o agente ativo e uma cópia profunda dos metadados (iniciando um journal de reversão em memória sem uma segunda consulta SQLite redundante).
 * **Reversão Automática:** Se uma exceção escapar do turno (por exemplo, um `ProviderError`, um `MaxIterationsError` ou um erro inesperado de ferramenta), o turno for cancelado (`asyncio.CancelledError`) ou o `turn_timeout` expirar, o `Runner` restaura os três através de `session.restore_history(...)` e então relança a exceção. Com SQLite, uma escrita que já está em andamento pode terminar primeiro, de modo que a reversão nunca se sobrepõe a ela.
 * **Garantia de Integridade:** Histórico, agente ativo e metadados retornam ao estado anterior ao turno, de modo que chamadas de ferramentas órfãs nunca chegam a requisições subsequentes aos provedores. Uma reversão que falha é reportada como erro, nunca como sucesso.
 * **Limites:** Uma reversão não pode desfazer efeitos colaterais externos de uma ferramenta (pagamentos, e-mails, chamadas de API). Uma ferramenta síncrona que ainda está rodando em uma thread trabalhadora após um timeout continua em execução; turnos posteriores da mesma sessão aguardam por ela.
@@ -253,7 +253,7 @@ O motor de execução do `Runner` recebeu melhorias essenciais de concorrência,
 * Reversão baseada em checkpoint para exceções durante o turno.
 
 ### Melhorias na `v0.4.0`
-* <VersionBadge version="0.4.0" status="stable" /> **Pool de Conexões (`async with runner:`):** Dentro do escopo, as requisições Gemini que o runner faz naquele event loop compartilham um único cliente `httpx` em pool, fechado quando o escopo termina. `OpenAIEngine` e `AnthropicEngine` continuam abrindo um cliente por tentativa de requisição. `Runner.run()`, `TelegramChannel.run()` e o app do `WhatsAppChannel` abrem esse escopo automaticamente:
+* <VersionBadge version="0.4.0" status="stable" /> **Pool de Conexões (`async with runner:`):** Dentro do escopo, as requisições Gemini que o runner faz naquele event loop compartilham um único cliente `httpx` em pool, fechado quando o escopo termina. <VersionBadge version="0.4.1" status="stable" /> Desde a `v0.4.1`, as requisições do `OpenAIEngine` e do `AnthropicEngine` também usam esse cliente em pool. `Runner.run()`, `TelegramChannel.run()` e o app do `WhatsAppChannel` abrem esse escopo automaticamente:
 ```python
 # [min-version: 0.4.0]
 # [no-exec: illustrative async connection pool pattern]
@@ -268,9 +268,10 @@ async def handle_requests():
         res1 = await runner.run_async("s1", "First query")
         res2 = await runner.run_async("s1", "Second query")
 ```
-* <VersionBadge version="0.4.0" status="stable" /> **Prevenção de Turnos Reentrantes:** Invocar `runner.run_async()` recursivamente na mesma sessão (por exemplo, se uma ferramenta chamar o runner em sua própria sessão) é detectado e bloqueado com `ReentrantTurnError`.
-* <VersionBadge version="0.4.0" status="stable" /> **Rastreamento de Cancelamento em Threads Trabalhadoras:** Quando um turno assíncrono é cancelado enquanto uma ferramenta síncrona executa em uma thread, o `chatflow-agent` rastreia a thread para assegurar que a reversão nunca colida com escritas pendentes.
-* <VersionBadge version="0.4.0" status="stable" /> **Proteção contra Loop de Eventos no `run()`:** Invocar `run()` síncrono dentro de um loop de eventos ativo gera um `RuntimeError` explícito em vez de travar indefinidamente.
+* <VersionBadge version="0.4.0" status="stable" /> **Prevenção de Turnos Reentrantes:** Invocar `runner.run_async()` ou `runner.reset_session_async()` recursivamente na mesma sessão (por exemplo, se uma ferramenta chamar o runner em sua própria sessão) é detectado e bloqueado com `ReentrantTurnError`.
+* <VersionBadge version="0.4.0" status="stable" /> **Redefinição Segura de Sessão (`reset_session_async` / `reset_session`):** Coordena a limpeza do histórico com o lock de turno da sessão, a barreira de trabalho síncrono, a verificação de reentrância e a delegação a threads em segundo plano para stores SQLite.
+* <VersionBadge version="0.4.0" status="stable" /> **Rastreamento de Cancelamento em Threads Trabalhadoras:** Quando um turno assíncrono é cancelado enquanto uma ferramenta síncrona executa em uma thread, o `chatflow-agent` rastreia a thread para assegurar que a reversão e os turnos seguintes nunca colidam com escritas pendentes.
+* <VersionBadge version="0.4.0" status="stable" /> **Proteção contra Loop de Eventos no `run()` e no `reset_session()`:** Invocar `run()` ou `reset_session()` síncronos dentro de um loop de eventos ativo gera um `RuntimeError` explícito em vez de travar indefinidamente.
 * <VersionBadge version="0.4.1" status="stable" /> **Um Loop de Eventos por Sessão do `SessionStore`:** Se uma sessão do `SessionStore` em memória já está em uso em um loop de eventos, um turno ou reset para ela vindo de outro loop lança `CrossLoopTurnError` imediatamente, em vez de esperar por um lock que não pode ser compartilhado entre loops. Tasks do mesmo loop continuam na fila, em ordem. `SQLiteSessionStore` não lança esse erro.
 
 ### Mudanças na `v0.5.0`

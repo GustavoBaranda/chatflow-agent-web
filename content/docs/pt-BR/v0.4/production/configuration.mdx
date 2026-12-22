@@ -75,7 +75,7 @@ from chatflow_agent.core.engines.openai_compatible import OpenAIEngine
 
 @dataclass(frozen=True)
 class AppConfig:
-    """Configuração validada da aplicação."""
+    """Validated application configuration."""
     database_path: str = os.getenv("CHATFLOW_DB_PATH", "production_sessions.db")
     max_tool_iterations: int = int(os.getenv("CHATFLOW_MAX_ITERATIONS", "8"))
     max_handoffs: int = int(os.getenv("CHATFLOW_MAX_HANDOFFS", "4"))

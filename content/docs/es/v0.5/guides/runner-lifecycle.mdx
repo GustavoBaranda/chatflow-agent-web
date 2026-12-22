@@ -1,8 +1,8 @@
 ---
 title: "Runner y Ciclo de Vida de Ejecución"
 description: "Guía detallada del bucle conversacional multi-turno, resolución de motores, flujo de ejecución de herramientas, tiempos límite y reversión transaccional en chatflow-agent."
-sourceRevision: "f5a839b"
-sourceHash: "a779cc139482b79756556c7a0fb33572697524a46fd1f5c344ff09fee2bbea18"
+sourceRevision: "7aa9d9d"
+sourceHash: "b663b4a777a1b19ea7d2da82132909e6a0c8ae0197fc522188a2e296d159e249"
 ---
 
 import { VersionBadge } from '@/components/docs/VersionBadge';
@@ -122,7 +122,7 @@ Desde `0.5.0`, cada turno recibe además un `turn_id` al adquirir el bloqueo de 
 
 Las interrupciones de red, los límites de cuota y las excepciones en herramientas pueden dejar el estado conversacional corrupto (como una llamada a herramienta huérfana sin su resultado correspondiente). El `Runner` hace que cada turno sea de todo o nada:
 
-* **Punto de Control Previo al Turno:** Tras adquirir el bloqueo y actualizar la sesión, el `Runner` guarda como punto de control una copia del historial, el agente activo y una copia profunda de los metadatos.
+* **Punto de Control Previo al Turno:** Tras adquirir el bloqueo, el `Runner` obtiene el `SessionContext` actual mediante `get_or_create()` e inmediatamente guarda como punto de control una copia del historial, el agente activo y una copia profunda de los metadatos (iniciando un journal de reversión en memoria sin una segunda consulta redundante a SQLite).
 * **Reversión Automática:** Si una excepción escapa del turno (por ejemplo, un `ProviderError`, un `MaxIterationsError` o un error inesperado de una herramienta), el turno se cancela (`asyncio.CancelledError`) o expira `turn_timeout`, el `Runner` restaura los tres mediante `session.restore_history(...)` y luego vuelve a lanzar la excepción. Con SQLite, se permite que una escritura ya en curso termine primero, de modo que la reversión nunca se solapa con ella.
 * **Garantía de Integridad:** El historial, el agente activo y los metadatos vuelven a su estado previo al turno, por lo que las llamadas huérfanas a herramientas nunca llegan a solicitudes posteriores al proveedor. Una reversión que falla se notifica como error, nunca como éxito.
 * **Límites:** Una reversión no puede deshacer los efectos secundarios externos de una herramienta (pagos, correos electrónicos, llamadas a APIs). Una herramienta síncrona que sigue ejecutándose en un hilo de trabajo tras un tiempo límite continúa ejecutándose; los turnos posteriores de la misma sesión esperan a que termine.
@@ -253,7 +253,7 @@ El motor de ejecución `Runner` recibió mejoras importantes de concurrencia, se
 * Reversión transaccional basada en puntos de control ante excepciones del turno.
 
 ### Mejoras en `v0.4.0`
-* <VersionBadge version="0.4.0" status="stable" /> **Grupo de Conexiones (`async with runner:`):** Dentro del ámbito, las peticiones a Gemini que el runner realiza en ese bucle de eventos comparten un único cliente `httpx` agrupado, que se cierra al salir del ámbito. `OpenAIEngine` y `AnthropicEngine` siguen abriendo un cliente por cada intento de petición. `Runner.run()`, `TelegramChannel.run()` y la aplicación de `WhatsAppChannel` abren este ámbito automáticamente:
+* <VersionBadge version="0.4.0" status="stable" /> **Grupo de Conexiones (`async with runner:`):** Dentro del ámbito, las peticiones a Gemini que el runner realiza en ese bucle de eventos comparten un único cliente `httpx` agrupado, que se cierra al salir del ámbito. <VersionBadge version="0.4.1" status="stable" /> Desde `v0.4.1`, las peticiones de `OpenAIEngine` y `AnthropicEngine` también usan ese cliente agrupado. `Runner.run()`, `TelegramChannel.run()` y la aplicación de `WhatsAppChannel` abren este ámbito automáticamente:
 ```python
 # [min-version: 0.4.0]
 # [no-exec: illustrative async connection pool pattern]
@@ -268,9 +268,10 @@ async def handle_requests():
         res1 = await runner.run_async("s1", "First query")
         res2 = await runner.run_async("s1", "Second query")
 ```
-* <VersionBadge version="0.4.0" status="stable" /> **Prevención de Turnos Reentrantes:** Invocar `runner.run_async()` de forma recursiva sobre la misma sesión (por ejemplo, si una herramienta ejecuta el runner sobre su propia sesión) es interceptado y bloqueado con un `ReentrantTurnError`.
-* <VersionBadge version="0.4.0" status="stable" /> **Rastreo de Cancelación en Hilos de Trabajo:** Cuando un turno asíncrono se cancela mientras una herramienta síncrona se ejecuta en un hilo, `chatflow-agent` rastrea el hilo trabajador para asegurar que la reversión nunca compita con escrituras pendientes.
-* <VersionBadge version="0.4.0" status="stable" /> **Protección contra Bucles Activos en `run()`:** Llamar al método síncrono `run()` dentro de un bucle de eventos activo lanza un `RuntimeError` explícito en lugar de bloquearse indefinidamente.
+* <VersionBadge version="0.4.0" status="stable" /> **Prevención de Turnos Reentrantes:** Invocar `runner.run_async()` o `runner.reset_session_async()` de forma recursiva sobre la misma sesión (por ejemplo, si una herramienta ejecuta el runner sobre su propia sesión) es interceptado y bloqueado con un `ReentrantTurnError`.
+* <VersionBadge version="0.4.0" status="stable" /> **Reinicio Seguro de Sesión (`reset_session_async` / `reset_session`):** Coordina el borrado del historial con el bloqueo de turno de la sesión, la barrera de trabajo síncrono, la comprobación de reentrancia y la delegación a hilos en segundo plano para los almacenes SQLite.
+* <VersionBadge version="0.4.0" status="stable" /> **Rastreo de Cancelación en Hilos de Trabajo:** Cuando un turno asíncrono se cancela mientras una herramienta síncrona se ejecuta en un hilo, `chatflow-agent` rastrea el hilo trabajador para asegurar que la reversión y los turnos posteriores nunca compitan con escrituras pendientes.
+* <VersionBadge version="0.4.0" status="stable" /> **Protección contra Bucles Activos en `run()` y `reset_session()`:** Llamar a los métodos síncronos `run()` o `reset_session()` dentro de un bucle de eventos activo lanza un `RuntimeError` explícito en lugar de bloquearse indefinidamente.
 * <VersionBadge version="0.4.1" status="stable" /> **Un Bucle de Eventos por Sesión de `SessionStore`:** Si una sesión del `SessionStore` en memoria ya está en uso en un bucle de eventos, un turno o reinicio para ella desde otro bucle lanza `CrossLoopTurnError` de inmediato, en lugar de esperar un lock que no puede compartirse entre bucles. Las tareas del mismo bucle siguen haciendo cola en orden. `SQLiteSessionStore` no lanza este error.
 
 ### Cambios en `v0.5.0`

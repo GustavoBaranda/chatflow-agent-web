@@ -39,13 +39,16 @@ Esta página resume todas as novas capacidades e melhorias de comportamento entr
 
 ## 1. Validação de Argumentos em Tempo de Execução (`validate_args=True`)
 
+Na `v0.3.4`, as anotações de tipo Python em funções `@tool` apenas geravam o JSON Schema enviado ao LLM; os argumentos fornecidos pelo modelo eram passados diretamente à sua função sem verificação em tempo de execução.
+
 Na `v0.4.0`, **a validação de argumentos em tempo de execução vem ativada por padrão (`validate_args=True`)**:
 
-* Cada chamada de ferramenta valida e coage os argumentos fornecidos pelo modelo contra as anotações de tipo Python usando um `TypeAdapter` Pydantic em cache.
-* **Coerção prática para LLMs:** Inteiros e floats finitos são convertidos com segurança para `str` (rejeitando booleanos, listas, dicionários e `None`); strings booleanas (`"true"`, `"false"`) convertem para `bool`; parâmetros `int` e `float` rejeitam booleanos (`True`/`False`) e valores não finitos (`NaN`, `inf`).
-* **Uniões independentes da ordem:** Em uniões com `str` (como `str | int`), ramos sem coerção são avaliados antes de `str` para que valores inteiros como `5` permaneçam `int`.
-* **Parâmetros reservados e erros sanitizados:** Suporta parâmetros iniciados com underscore (`_id`), `model_config`, `self` e `cls`; falhas lançam **`ToolArgumentValidationError`** (subclasse de `ToolExecutionError`) com resumos limitados.
-* **Desativação seletiva e clonagem:** Passe `validate_args=False` por ferramenta ou no registro; `agent.add_tool()` clona a ferramenta (`Tool.clone()`) quando compartilhada com política diferente.
+* Cada chamada de ferramenta valida e coage os argumentos fornecidos pelo modelo contra as anotações de tipo da função usando um `TypeAdapter` Pydantic em cache antes de chamar a função.
+* **Coerção prática para LLMs:** Inteiros sem aspas e floats finitos são convertidos com segurança para destinos `str` (enquanto booleanos, listas, dicionários e `None` são rejeitados para `str`); strings booleanas (`"true"`, `"false"`) convertem para `bool`; parâmetros numéricos `int` e `float` rejeitam booleanos (`True`/`False`) e valores não finitos (`NaN`, `inf`, `-inf`).
+* **Uniões independentes da ordem:** Em uniões que contêm `str` (como `str | int` ou `Optional[str | int]`), os ramos sem coerção são avaliados antes da coerção para string, de modo que entradas inteiras como `5` permaneçam `int`.
+* **Suporte a parâmetros reservados:** Parâmetros iniciados com underscore (`_id`), `model_config` ou funções comuns que recebem `self` ou `cls` são validados sem colidir com os internos do Pydantic.
+* **Relato de erros sanitizado:** Argumentos inválidos lançam **`ToolArgumentValidationError`** (subclasse de `ToolExecutionError`) com resumos limitados (no máximo 3 erros de campo, até 300 caracteres) e com as cadeias internas `__cause__` / `__context__` do Pydantic suprimidas.
+* **Desativação por ferramenta e clonagem:** Passe `validate_args=False` em `@tool`, `@agent.tool`, `agent.add_tool` ou `Tool(...)` para desativar a validação em tempo de execução de uma ferramenta específica. Quando uma instância compartilhada de `Tool` é registrada em vários agentes com uma sobrescrita diferente de `validate_args`, `agent.add_tool()` clona a ferramenta (`Tool.clone()`) para que os outros agentes nunca sejam alterados.
 
 ```python
 # [min-version: 0.4.0]
@@ -70,63 +73,91 @@ except ToolArgumentValidationError as exc:
 ## 2. Geração de Schemas (`ToolSchemaError`) e `Tool.to_openai_parameters()`
 
 * **Tipos de schema suportados:** Mapeia `str`, `int`, `float`, `bool`, `list[T]`, `Sequence[T]`, `set[T]`, `frozenset[T]`, `tuple[T, ...]`, `tuple`, `dict`, `Optional[T]` / `T | None`, uniões de tipos suportados (`int | float`, `str | int`) e `typing.Annotated[T, ...]`.
-* **`ToolSchemaError` imediato em uniões não mapeáveis:** Se uma anotação de união contém um membro sem mapeamento concreto (como `CustomClass | None`, `BaseModel | None` ou `int | datetime`), `Tool` lança **`ToolSchemaError`** na criação. Anotações não-união não suportadas (`CustomClass`, `BaseModel`, `TypedDict`, `dataclass`, `Enum`, `Literal`) preservam o fallback compatível `STRING` / `string` e validação `Any`.
-* **`Tool.to_openai_parameters()` e `@overload`:** Helper público que retorna cópia profunda do objeto JSON Schema de parâmetros, além de assinaturas `@overload` em `@tool` e `@agent.tool` para `mypy` e `pyright`.
+* **`ToolSchemaError` imediato em uniões não mapeáveis:** Se uma anotação de união contém um membro sem mapeamento concreto de schema (como `CustomClass | None`, `BaseModel | None` ou `int | datetime`), `Tool` lança **`ToolSchemaError`** imediatamente na criação. Anotações não-união não suportadas (`CustomClass`, `BaseModel`, `TypedDict`, `dataclass`, `Enum`, `Literal`) preservam o fallback compatível `STRING` / `string` no schema e a validação `Any` em tempo de execução.
+* **Helper público `Tool.to_openai_parameters()`:** Retorna uma cópia profunda do objeto normalizado de parâmetros JSON Schema compatível com OpenAI (`{"type": "object", "properties": ..., "required": ...}`).
+* **Tipagem estática com `@overload`:** Tanto `@tool` quanto `@agent.tool` oferecem assinaturas `@overload` para o uso simples (`@tool`) e parametrizado (`@tool(...)`), para que `mypy` e `pyright` infiram o tipo de retorno como `Tool`.
 
 ---
 
 ## 3. Ciclo de Vida do `Runner`, Reversão Completa e Proteções de Concorrência
 
-* **`async with runner:`:** Encerra de forma limpa o `httpx.AsyncClient` compartilhado do Gemini ao sair do contexto.
-* **`turn_timeout: float | None = None` em `run_async()`:** Parâmetro *keyword-only* de **`await runner.run_async(session_id, user_message, metadata=None, *, turn_timeout=None)`** (na `v0.4.0` o wrapper síncrono `runner.run()` não aceita esse argumento; a `v0.4.1` adiciona a ele o mesmo `turn_timeout` *keyword-only*). Se o turno exceder o tempo limite (contado após adquirir o lock da sessão), ele é cancelado, reverte as alterações e lança `TimeoutError`. Valores booleanos (`True`/`False`) e não positivos ou não finitos lançam `ValueError`.
-* **Rejeição de nomes de `Agent` duplicados e encaminhamento de `Role.SYSTEM`:** O `Runner` rejeita instâncias distintas de `Agent` com o mesmo `.name` na árvore lançando `ValueError`. Na `0.3.4`, mensagens `Role.SYSTEM` no histórico eram preservadas no recorte de janela mas não encaminhadas aos provedores; na `0.4.0`, os motores as encaminham junto às instruções do agente.
-* **Reversão transacional completa:** Restaura histórico, `active_agent` e `metadata` em `Exception`, `CancelledError` e `TimeoutError` (via journal de reversão em memória sobre o esquema SQLite `user_version = 1` existente; lança **`SessionDeletedError`** se a sessão foi removida durante o turno).
-* **Prevenção de turnos reentrantes (`ReentrantTurnError`) e `Runner.spawn_turn()`:** Evita deadlocks ao chamar `runner.run()`, `runner.run_async()` ou `runner.reset_session*()` para o mesmo `session_id` dentro de um turno ativo; use `runner.spawn_turn()` para enfileirar um turno independente.
-* **Redefinição segura de sessão (`reset_session_async` e `reset_session` retornando `bool`):** Limpa o histórico sob o lock de turno, aguarda trabalho síncrono pendente e delega escritas SQLite em arquivo ao `ThreadPoolExecutor` dedicado de 4 workers (`_run_blocking`). Retorna **`True`** se uma sessão existente foi limpa, ou **`False`** se nenhuma sessão existia para `session_id`.
+### Gerenciador de Contexto Assíncrono, `turn_timeout` e Encaminhamento de `Role.SYSTEM`
+* **`async with runner:`:** O `Runner` implementa o protocolo de gerenciador de contexto assíncrono (`__aenter__` / `__aexit__`), encerrando de forma limpa seu `httpx.AsyncClient` do Gemini em pool ao sair.
+* **`turn_timeout: float | None = None` em `run_async()`:** Parâmetro *keyword-only* de **`await runner.run_async(session_id, user_message, metadata=None, *, turn_timeout=None)`** (na `v0.4.0` o wrapper síncrono `runner.run()` não aceita esse argumento; a `v0.4.1` adiciona a ele o mesmo `turn_timeout` *keyword-only*). Quando um turno excede `turn_timeout` segundos (contados após adquirir o lock da sessão), o `Runner` aborta o turno, reverte todas as alterações de sessão desse turno e lança `TimeoutError`. Passar um booleano `True`/`False` ou um número não positivo ou não finito lança `ValueError`.
+* **Rejeição de nomes de `Agent` duplicados:** O `Runner` rejeita na inicialização, com `ValueError`, instâncias distintas de `Agent` que compartilham o mesmo `.name` na árvore (reutilizar a mesma instância de `Agent` em grafos cíclicos ou em diamante continua válido).
+* **Encaminhamento de histórico `Role.SYSTEM`:** Na `0.3.4`, mensagens `Role.SYSTEM` em `session.history` eram preservadas no recorte da janela deslizante, mas não eram encaminhadas aos provedores de modelo. Na `0.4.0`, os motores encaminham as mensagens `Role.SYSTEM` do histórico da sessão junto às instruções do agente ativo.
+
+### Reversão Transacional Completa (Histórico, Agente Ativo e Metadados)
+* Na `v0.3.4`, turnos com falha revertiam apenas as mensagens recém-adicionadas e o `active_agent`, e somente em subclasses comuns de `Exception`.
+* Na `v0.4.0`, turnos com falha, com tempo esgotado (`TimeoutError`) ou cancelados (`asyncio.CancelledError`) revertem **o histórico de mensagens, o `active_agent` e `session.metadata`** tanto no `SessionStore` (via snapshots com cópia profunda) quanto no `SQLiteSessionStore` (via journal de reversão em memória sobre o esquema SQLite `user_version = 1` existente).
+* Se a sessão for excluída enquanto um turno está em execução, confirmar ou reverter lança **`SessionDeletedError`** em vez de recriar silenciosamente uma linha de sessão zumbi.
+
+### Detecção de Turnos Reentrantes e `Runner.spawn_turn()`
+* Chamar `runner.run()`, `await runner.run_async()` ou `runner.reset_session*()` para o **mesmo** `session_id` de dentro de um turno ativo (inclusive a partir de uma ferramenta, `asyncio.create_task`, `asyncio.gather`, `asyncio.TaskGroup` ou um worker de `asyncio.to_thread`) agora lança **`ReentrantTurnError`** imediatamente, em vez de entrar em deadlock no lock por sessão.
+* Para agendar um turno independente em segundo plano para a mesma sessão a partir de uma ferramenta, use **`runner.spawn_turn(session_id, user_message, ...)`**, que retorna uma `asyncio.Task` enfileirada fora da linhagem de reentrância do turno atual.
+
+### Redefinição Segura de Sessão (`reset_session_async` e `reset_session` Retornando `bool`)
+* `await runner.reset_session_async(session_id) -> bool` e `runner.reset_session(session_id) -> bool` limpam o histórico de uma sessão sob o lock de turno da sessão, aguardam qualquer trabalho síncrono em thread que tenha escapado de um turno com tempo esgotado ou cancelado, rejeitam resets reentrantes de dentro de um turno ativo com `ReentrantTurnError` e delegam as escritas SQLite em arquivo ao `ThreadPoolExecutor` dedicado de 4 workers do store (`_run_blocking`).
+* Os dois métodos retornam **`True`** se uma sessão existente foi encontrada e limpa, ou **`False`** se nenhuma sessão existia para `session_id`.
 
 ---
 
 ## 4. Handoffs e Resolução de Motores
 
-* **Nomes de ferramentas de handoff seguros para Unicode:** Transliteração para slugs ASCII, fallback por hash determinístico e desambiguação automática de colisões entre destinos distintos.
-* **Handoffs dinâmicos (`agent.add_handoff()`):** Registro dinâmico. Adicionar um handoff com o mesmo `.name` no **mesmo pai** substitui a entrada anterior nesse pai (diferente da verificação global do `Runner` entre instâncias distintas em ramos diferentes).
-* **Precedência em `resolve_engine()` (`prefer_default_engine=True`):** Respeita `prefer_default_engine=True`, clona o `GeminiEngine` padrão com a `api_key` do agente quando aplicável, suporta provedores `gemini`, `google`, `gemma`, `openai`, `grok`, `xai`, `groq`, `ollama`, `anthropic`, `claude` e `deepseek`, e reconhece prefixos `deepseek-`.
+* **Nomes de ferramentas de handoff seguros para Unicode:** Os nomes das ferramentas de handoff agora transliteram nomes de agentes Unicode para slugs ASCII, recorrem a um hash determinístico quando não resta nenhuma letra ASCII e desambiguam automaticamente colisões de slugs entre destinos distintos.
+* **Handoffs dinâmicos (`agent.add_handoff()`):** Os agentes podem registrar destinos de handoff dinamicamente via `agent.add_handoff(target_agent)`. Adicionar um handoff com o mesmo `.name` no **mesmo pai** substitui a entrada anterior nesse pai (diferente da verificação de duplicados do `Runner` em toda a árvore, entre pais diferentes).
+* **Precedência em `resolve_engine()` (`prefer_default_engine=True`):** A resolução de motores respeita `prefer_default_engine=True` ao rotear agentes por um motor padrão no nível do runner, clona o `GeminiEngine` padrão com a `api_key` explícita de um agente quando nenhum engine/provider/base_url customizado está definido, suporta os identificadores de provedor `gemini`, `google`, `gemma`, `openai`, `grok`, `xai`, `groq`, `ollama`, `anthropic`, `claude` e `deepseek`, e reconhece automaticamente prefixos de modelo `deepseek-`.
 
 ---
 
 ## 5. Motor REST Direto do Gemini e Melhorias de Provedores
 
-* **`GeminiEngine` direto com `httpx` (sem `google-genai` nem Vertex AI / ADC implícito):** Remove a dependência `google-genai`, `GeminiEngine.client` e o fallback implícito para Vertex AI / ADC (executar um turno sem chave API lança `ProviderError`); suporta `http_client`, `timeout_seconds`, `max_retries`, `base_delay`, `max_delay`, `api_key_in_query`, `Retry-After` e `GOOGLE_GEMINI_BASE_URL`.
-* **`AnthropicEngine(max_tokens=4096)` configurável:** Validado com `ConfigurationError` e aviso quando `stop_reason == "max_tokens"`.
-* **IDs sintéticos resistentes a colisões e normalização:** `OpenAIEngine` gera `call_<24 hex>`, `GeminiEngine` gera `cf_gemini_<24 hex>` e a normalização entre provedores utiliza `replacement_tool_call_id`.
-* **Payloads malformados e redação compartilhada de credenciais:** Payloads não JSON ou malformados são encapsulados em `ProviderError` sanitizados sem cadeias `__cause__`/`__context__` brutas; todos os motores e `WhatsAppChannel` compartilham o pipeline de redação de segredos.
+* **`GeminiEngine` direto com `httpx` (sem `google-genai` nem Vertex AI / ADC implícito):** O `GeminiEngine` se comunica diretamente com `https://generativelanguage.googleapis.com/v1beta` usando um `httpx.AsyncClient` persistente (`follow_redirects=False`). Remove a dependência `google-genai`, `GeminiEngine.client` e o fallback implícito para Vertex AI / ADC sem chave de API (executar um turno sem chave de API lança `ProviderError`); aceita `http_client`, `timeout_seconds`, `max_retries`, `base_delay`, `max_delay` e `api_key_in_query`; respeita cabeçalhos `Retry-After`; e suporta `GOOGLE_GEMINI_BASE_URL`.
+* **`AnthropicEngine(max_tokens=4096)` configurável:** Aceita um parâmetro *keyword-only* `max_tokens: int = 4096` (validado com `ConfigurationError`) e registra um aviso quando uma resposta é truncada com `stop_reason == "max_tokens"`.
+* **IDs sintéticos de chamadas de ferramenta resistentes a colisões e normalização:** Quando a resposta de um provedor omite o `id` de uma chamada de ferramenta, o `OpenAIEngine` gera um ID sem estado de 29 caracteres (`call_<24 hex>`) e o `GeminiEngine` gera um ID de 34 caracteres (`cf_gemini_<24 hex>`, omitido ao enviar partes `functionResponse` de volta ao Gemini, enquanto IDs reais do provedor são preservados byte a byte). A normalização entre provedores usa o mapeamento determinístico `replacement_tool_call_id` para IDs históricos incompatíveis.
+* **Encapsulamento de payloads malformados e redação compartilhada de credenciais:** Payloads de provedores não JSON ou malformados são encapsulados em exceções `ProviderError` sanitizadas, com as cadeias brutas `__cause__` e `__context__` de `httpx` / `json.JSONDecodeError` suprimidas. Todos os motores (`OpenAIEngine`, `AnthropicEngine`, `GeminiEngine`) e o `WhatsAppChannel` compartilham um pipeline unificado de redação de segredos que cobre tokens em texto puro, escapados em JSON e codificados com porcentagem em URL.
+* **Validação estrita de provedores e endpoints (`ConfigurationError`):** Passar um `provider` não reconhecido para `Agent` ou `OpenAIEngine` sem `base_url`, combinar `provider="gemini"`/`"google"` com uma `base_url` customizada ou passar uma `base_url` não local sem uma `api_key` explícita agora lança **`ConfigurationError`** (subclasse de `ValueError`).
 
 ---
 
 ## 6. Armazenamento de Sessões, Compatibilidade SQLite e Validações
 
-* **Esquema SQLite idêntico (`user_version = 1`):** `v0.3.4` e `v0.4.0` compartilham exatamente o mesmo esquema SQLite (`chatflow_sessions`, `chatflow_messages`, `chatflow_processed_messages`), abrindo bancos existentes sem migração de esquema.
-* **Conexão compartilhada persistente em `:memory:` e executor dedicado:** `SQLiteSessionStore(db_path=":memory:")` mantém uma única conexão compartilhada; chamadas assíncronas em SQLite baseado em arquivo executam I/O bloqueante no `ThreadPoolExecutor` dedicado de 4 workers (`_run_blocking`).
-* **Leituras em transação única, cópia profunda de `metadata` e `JsonCodecError`:** `SQLiteSessionStore.get()` lê em uma transação, `SessionStore` isola `metadata` com cópias profundas e deduplicação thread-safe, e **`JsonCodecError`** protege a serialização JSON estrita de `metadata` (com suporte ISO-8601 para `datetime`/`date`/`time`).
+* **Esquema SQLite idêntico (`user_version = 1`):** `v0.3.4` e `v0.4.0` compartilham exatamente o mesmo esquema SQLite (`chatflow_sessions`, `chatflow_messages`, `chatflow_processed_messages`), de modo que arquivos de banco existentes da `v0.3.4` abrem diretamente na `v0.4.0` sem nenhuma migração de esquema.
+* **`SQLiteSessionStore(db_path=":memory:")` persistente e pool de workers dedicado:** Stores `:memory:` mantêm uma única conexão SQLite compartilhada, protegida por um `threading.RLock()` interno, durante todo o tempo de vida da instância do store. Chamadas assíncronas do `SQLiteSessionStore` em arquivo executam o I/O bloqueante em um `ThreadPoolExecutor` dedicado de 4 workers (`_run_blocking`), mantendo o event loop responsivo e preservando a ordem da reversão em cancelamentos.
+* **Leituras em transação única e início de turno mais rápido:** `SQLiteSessionStore.get()` lê os metadados e as mensagens da sessão dentro de uma única transação, e `Runner.run_async()` inicia o journal de reversão do turno diretamente a partir do `SessionContext` retornado por `get_or_create()`, sem uma segunda consulta `refresh()` redundante.
+* **Metadados de sessão em memória com cópia profunda e deduplicação thread-safe:** `SessionContext` e `SessionStore` fazem cópia profunda dos dicionários `metadata` na criação, em atualizações de turno, handoffs e reversões; `SessionStore.record_processed_message()` e `is_message_processed()` são protegidos por um lock interno.
+* **`JsonCodecError` e metadados de data/hora em ISO-8601:** Metadados de sessão com instâncias de `datetime`, `date` ou `time` são serializados automaticamente como strings ISO-8601; objetos não serializáveis em JSON na `metadata` da sessão (ou estruturas circulares) falham imediatamente com **`JsonCodecError`**.
 * **Validações pontuais de construtores:** `Agent(name=...)` rejeita nomes vazios/em branco (`ValueError`); `SessionContext(max_turns=...)` e `SQLiteSessionStore(default_max_turns=...)` rejeitam booleanos (`True`/`False`) e `<= 0` (`ValueError`); `Runner.run_async(..., turn_timeout=...)` rejeita booleanos e valores não positivos/não finitos (`ValueError`).
 
 ---
 
 ## 7. Melhorias nos Canais (`CLIChannel`, `TelegramChannel`, `WhatsAppChannel`)
 
-* **`CLIChannel`:** O comando interativo `/reset` limpa o histórico da sessão sem reiniciar o terminal. Na `v0.4.0` ele chama `session.clear_history()` diretamente, sem o lock de sessão do `Runner`. Desde a `v0.4.1` ele passa por `Runner.reset_session()`, então espera um turno ativo dessa sessão terminar e mantém o lock enquanto limpa; os metadados e o agente ativo são preservados, e `/reset` em uma sessão que não existe não cria nada.
-* **`TelegramChannel`:** `concurrent_updates`, retentativas limitadas para `telegram.error.RetryAfter` (`max_retry_after_seconds=60.0` — se `retry_after` exceder o limite, registra erro e aborta imediatamente sem aguardar nem duplicar blocos já enviados) e `/reset` via `Runner.reset_session_async()`.
-* **`WhatsAppChannel`:** Remoção de `dedup_ttl_hours` (mudança incompatível), parâmetros *keyword-only* (`max_body_size`, `enable_docs`, `queue_timeout_seconds=120.0`), `llm_timeout_seconds` alterado de `30.0` para `120.0` (`float | None`) com avisos estruturados de timeout, validação na construção com `ConfigurationError` para os parâmetros de saída existentes (incluindo `outbound_max_delay`, que mantém o padrão `30.0` da `v0.3.4`), mascaramento de `sender`, ID determinístico `gen_<sha256>` e validação estrita `2xx`.
+### `CLIChannel`
+* **Comando interativo `/reset`:** Limpa o histórico da sessão ativa do CLI sem reiniciar o processo do terminal. Na `v0.4.0` ele chama `session.clear_history()` diretamente, sem o lock de sessão do `Runner`. Desde a `v0.4.1` ele passa por `Runner.reset_session()`, então espera um turno ativo dessa sessão terminar e mantém o lock enquanto limpa; os metadados e o agente ativo são preservados, e `/reset` em uma sessão que não existe não cria nada.
+
+### `TelegramChannel`
+* **`concurrent_updates: bool | int | BaseUpdateProcessor = False`:** Parâmetro *keyword-only* que habilita o processamento concorrente de atualizações entre chats diferentes, enquanto o lock por sessão do `Runner` mantém serializados os turnos de cada chat.
+* **Retentativas limitadas de controle de flood (`max_retry_after_seconds: float = 60.0`):** Quando o Telegram retorna `telegram.error.RetryAfter` durante respostas enviadas em vários blocos, o `TelegramChannel` aguarda `retry_after` segundos e tenta novamente apenas o bloco não enviado (até 3 vezes) se `retry_after <= max_retry_after_seconds`. Se `retry_after > max_retry_after_seconds`, ele registra um erro e **aborta o envio da resposta imediatamente** sem aguardar, e nunca envia uma `fallback_message` contraditória após uma entrega parcial.
+* **`/reset` seguro para a sessão:** Delega para `await runner.reset_session_async(session_id)`.
+
+### `WhatsAppChannel`
+* **Remoção do parâmetro sem uso `dedup_ttl_hours` (mudança incompatível):** O TTL de deduplicação de webhooks é configurado exclusivamente no armazenamento de sessões (`SessionStore(dedup_ttl_hours=...)` ou `SQLiteSessionStore(dedup_ttl_hours=...)`). `max_body_size`, `enable_docs` e o novo `queue_timeout_seconds` são parâmetros *keyword-only*.
+* **Novos padrões de timeout (`llm_timeout_seconds: float | None = 120.0` e `queue_timeout_seconds: float = 120.0`):** O padrão de `llm_timeout_seconds` passou de `30.0` na `v0.3.4` para `120.0` na `v0.4.0` e aceita `None` para desativar o timeout por turno do canal. `queue_timeout_seconds` (novo na `v0.4.0`, padrão `120.0`) limita o tempo de espera atrás de turnos anteriores da mesma sessão; os dois timeouts emitem logs de aviso estruturados quando disparam.
+* **Validação de saída e de configuração (`ConfigurationError`):** Valida na construção os parâmetros de saída existentes (`max_outbound_retries` `0..10`, `outbound_base_delay >= 0`, `outbound_max_delay >= 0`, cujo padrão continua `30.0` como na `v0.3.4`) e `max_body_size > 0`, e registra um aviso na inicialização se `access_token` ou `phone_number_id` estiverem vazios.
+* **Entrega de saída estrita `2xx` e privacidade do webhook:** Usa `follow_redirects=False`, trata apenas respostas `2xx` como entregues, substitui respostas vazias pela `fallback_message`, mascara os números de telefone de `sender` nas respostas JSON HTTP do webhook, deriva um ID de mensagem determinístico de fallback SHA-256 (`gen_<sha256>`) quando a Meta omite `"id"` e aguarda (`await`) callbacks `on_24h_window_expired` que retornam awaitables.
 
 ---
 
 ## 8. Resumo das 6 Novas Exceções Públicas na `0.4.0`
 
+As 6 novas exceções são exportadas no nível superior de `chatflow_agent` e de `chatflow_agent.exceptions`:
+
 | Exceção | Classe(s) Base | Quando é Lançada |
 | :--- | :--- | :--- |
-| `ConfigurationError` | `ChatFlowError`, `ValueError` | Configuração inválida de provedor, motor, `base_url`, `max_tokens` ou parâmetros de canal. |
-| `JsonCodecError` | `ChatFlowError` | `metadata` da sessão ou entrada do codec JSON estrito contém objeto não serializável ou circular. |
-| `ToolSchemaError` | `ChatFlowError` | Uma função `@tool` ou `Tool` usa uma anotação de união com membro sem mapeamento concreto de schema (ex.: `CustomClass \| None` ou `int \| datetime`). |
-| `ToolArgumentValidationError` | `ToolExecutionError` | Argumentos fornecidos a uma ferramenta falham na validação do Pydantic (`validate_args=True`). |
-| `ReentrantTurnError` | `ChatFlowError`, `RuntimeError` | `runner.run()`, `runner.run_async()` ou `runner.reset_session*()` é chamado para o mesmo `session_id` de dentro de um turno ativo. |
+| `ConfigurationError` | `ChatFlowError`, `ValueError` | Configuração inválida de provedor/motor, `provider` não suportado, ausência de `api_key` em `base_url` remota customizada, `AnthropicEngine(max_tokens=...)` inválido ou parâmetros inválidos de `TelegramChannel` / `WhatsAppChannel`. |
+| `JsonCodecError` | `ChatFlowError` | `metadata` da sessão ou entrada do codec JSON estrito contém objeto não serializável em JSON ou circular. |
+| `ToolSchemaError` | `ChatFlowError` | Uma função `@tool` ou definição de `Tool` usa uma anotação de união com membro sem mapeamento concreto de tipo de schema (ex.: `CustomClass \| None` ou `int \| datetime`). |
+| `ToolArgumentValidationError` | `ToolExecutionError` | Argumentos de ferramenta fornecidos pelo modelo ou pelo chamador falham na validação Pydantic em tempo de execução (`validate_args=True`). |
+| `ReentrantTurnError` | `ChatFlowError`, `RuntimeError` | `runner.run()`, `runner.run_async()` ou `runner.reset_session*()` é chamado para o mesmo `session_id` de dentro de um turno ativo nessa sessão. |
 | `SessionDeletedError` | `ChatFlowError` | Um turno em execução tenta confirmar ou reverter uma sessão excluída concorrentemente. |

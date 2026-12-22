@@ -77,7 +77,7 @@ O construtor do `TelegramChannel` aceita as seguintes opções:
 | :--- | :--- | :--- | :--- |
 | `token` | `str` | *Obrigatório* | Token de API do bot do Telegram emitido pelo @BotFather. |
 | `start_message` | `str` | `"Hello! I am your AI..."` | Mensagem de saudação enviada quando um usuário aciona `/start`. |
-| `fallback_message` | `str` | `"Disculpa, ocurrió un..."` | Mensagem amigável enviada ao usuário quando a execução do modelo falha. |
+| `fallback_message` | `str` | `"Disculpa, ocurrió un..."` | Mensagem amigável enviada ao usuário quando a execução do modelo falha antes de qualquer bloco ser entregue. |
 | `allowed_updates` | `list[str] \| None` | `None` | Restringe tipos de atualizações (ex.: `["message"]`). O padrão é todas. |
 | `concurrent_updates` | `bool \| int \| BaseUpdateProcessor` | `False` | Keyword-only (`v0.4.0`). Habilita processamento concorrente entre chats diferentes (validado com `ConfigurationError`). |
 | `max_retry_after_seconds` | `float` | `60.0` | Keyword-only (`v0.4.0`). Tempo máximo de espera (em segundos) em `RetryAfter` por bloco enviado (validado com `ConfigurationError`). |
@@ -91,7 +91,7 @@ Desde a `v0.4.1`, `TelegramChannel(..., turn_timeout=...)` limita quanto tempo c
 
 ```python
 # [min-version: 0.4.1]
-# [no-exec: requer um token de bot do Telegram e o extra telegram]
+# [no-exec: requires a Telegram bot token and the telegram extra]
 import os
 
 from chatflow_agent import TelegramChannel

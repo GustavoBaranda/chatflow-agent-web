@@ -41,7 +41,7 @@ Meta WhatsApp Cloud API
                                   v
 +---------------------------------+---------------------------------+
 |                       chatflow-agent Runner                       |
-|   - Bloqueo de Sesión y Cola (queue_timeout_seconds=120)          |
+|   - Bloqueo de Sesión, Timeout de Cola (queue_timeout_seconds=120)|
 |   - Ejecución de Turno Multi-Agente (llm_timeout_seconds=120)     |
 |   - Llamadas a Herramientas y Persistencia de Estado              |
 +---------------------------------+---------------------------------+
@@ -180,7 +180,7 @@ Meta restringe estrictamente el envío de mensajes libres a un período máximo 
 
 ```python
 async def handle_expired_window(phone_number: str) -> None:
-    """Activado cuando una respuesta no puede entregarse como mensaje de texto libre."""
+    """Triggered when a reply cannot be delivered as a free-form message."""
     print(f"24h window closed for {phone_number}. Queuing template notification...")
     # Activar mensaje de plantilla aprobado de WhatsApp, ticket en CRM o correo de respaldo
 

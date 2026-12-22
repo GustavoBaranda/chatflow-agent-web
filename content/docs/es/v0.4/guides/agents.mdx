@@ -165,7 +165,7 @@ assert any(t.name == "query_active_users" for t in agent.tools)
 
 ## Diferencias de Versión (v0.3.4 vs v0.4.0)
 
-`chatflow-agent` ofrece una mecánica consistente de agentes a la vez que introduce validaciones más estrictas y normalización de caracteres en versiones más recientes:
+`chatflow-agent` `0.4.0` conserva la API base de `Agent` como plano declarativo y añade validación estricta, comprobación de argumentos de herramientas en tiempo de ejecución y normalización de identificadores:
 
 ### Versión Estable (`v0.3.4`)
 * <VersionBadge version="0.3.4" status="stable" /> El constructor no valida `name`; solo se rechaza una transferencia al propio agente.
@@ -184,10 +184,12 @@ except ValueError as err:
     print("Caught expected validation error:", err)
 ```
 
+* <VersionBadge version="0.4.0" status="stable" /> **Tipado Estático con `@overload` y Clonación Aislada de Herramientas:** `@agent.tool` ofrece tipos de retorno estáticos `@overload` (`Tool`) tanto para la forma simple (`@agent.tool`) como para la parametrizada (`@agent.tool(...)`). Además, `agent.add_tool(tool_fn, validate_args=...)` acepta una anulación por agente `validate_args: bool | None = None`; si una instancia de `Tool` compartida se registra con un valor de `validate_args` distinto del suyo, `add_tool()` clona la herramienta (`Tool.clone()`) para que los demás agentes que la comparten nunca se modifiquen.
+* <VersionBadge version="0.4.0" status="stable" /> **`api_key` del Agente en el Motor Gemini por Defecto:** Cuando un `Agent(api_key=...)` usa un modelo Gemini sin `engine`, `provider` ni `base_url` explícitos, y el `Runner` no recibió un `engine` explícito, la resolución del motor (`resolve_engine()` en `chatflow_agent.core.engines.factory`) usa una copia del `GeminiEngine` por defecto del runner con la `api_key` del agente.
+* <VersionBadge version="0.4.0" status="stable" /> **Validación Estricta de Proveedores y Endpoints (`ConfigurationError`):** Pasar un nombre de `provider` no soportado o combinar `provider="gemini"` / `"google"` con una `base_url` personalizada lanza `ConfigurationError` (una subclase de `ValueError`).
 * <VersionBadge version="0.4.0" status="stable" /> **Transliteración Unicode NFKD:** Nombres de agentes con acentos o caracteres especiales (ej. `AtenciónAlCliente`) se transliteran limpiamente a identificadores ASCII válidos (`transfer_to_atencionalcliente`).
 * <VersionBadge version="0.4.0" status="stable" /> **Desambiguación de Colisiones:** Si múltiples agentes objetivo producen nombres de herramientas sintéticas equivalentes, se anexan automáticamente sufijos numéricos (`_2`, `_3`).
 * <VersionBadge version="0.4.0" status="stable" /> **Límite de Longitud en Nombres de Herramientas:** Los nombres de herramientas sintéticas se acotan estrictamente a un máximo de 60 caracteres para cumplir con los límites de las APIs de todos los proveedores.
-* <VersionBadge version="0.4.0" status="stable" /> **`api_key` del Agente en el Motor Gemini por Defecto:** Cuando un `Agent(api_key=...)` usa un modelo Gemini sin `engine`, `provider` ni `base_url` explícitos, y el `Runner` no recibió un `engine` explícito, la resolución del motor (`resolve_engine()` en `chatflow_agent.core.engines.factory`) usa una copia del `GeminiEngine` por defecto del runner con la `api_key` del agente.
 
 ---
 

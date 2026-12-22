@@ -155,12 +155,12 @@ internal_agent = Agent(
 <Callout type="warn" title="Mandatory Explicit Credentials on Custom Hosts">
 `chatflow-agent` strictly verifies the destination host before sending API tokens:
 * The environment key (e.g. `OPENAI_API_KEY`) is **only transmitted to the official endpoint** (`https://api.openai.com/v1`).
-* If a custom `base_url` is passed without an explicit `api_key`, `OpenAIEngine` raises a `ValueError` rather than forwarding your cloud key to a foreign host.
+* If a custom `base_url` is passed without an explicit `api_key`, `OpenAIEngine` raises `ConfigurationError` (a `ValueError` subclass) rather than forwarding your cloud key to a foreign host.
 * If your local or internal proxy does not require authentication, pass `api_key=""` explicitly.
 </Callout>
 
 ```python
-# [INCORRECT] Raises ValueError to protect your OPENAI_API_KEY from accidental leakage:
+# [INCORRECT] Raises ConfigurationError to protect your OPENAI_API_KEY from accidental leakage:
 # engine = OpenAIEngine(base_url="https://untrusted-proxy.example.com/v1")
 
 # [CORRECT] Provide credentials explicitly for custom hosts:

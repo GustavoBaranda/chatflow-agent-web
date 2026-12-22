@@ -27,13 +27,13 @@ Untrusted Input (Webhooks / Chat Channels)
 2. Session Concurrency & Reentrancy Guards (Session Lock / ReentrantTurnError)
           │
           ▼
-3. Agent Boundaries (Per-Agent Tool Scoping / Iteration and Handoff Limits)
+3. Agent Boundaries (Per-Agent Tool Scoping / Runtime Pydantic Validation / Iteration Limits)
           │
           ▼
-4. Credential Isolation & Egress Guards (ValueError on Custom Host / No API Key Leak)
+4. Credential Isolation & Egress Guards (ConfigurationError on Custom Host / Shared Redaction)
 ```
 
-O SDK não isola as ferramentas em sandbox: elas rodam no processo da aplicação com todos os seus privilégios, embora desde a `v0.4.0` os argumentos de ferramentas fornecidos pelo modelo sejam validados e convertidos em tempo de execução com Pydantic antes de chamar a função (`validate_args=True` por padrão). A autenticação de entrada para canais customizados, como tokens Bearer, é implementada pela sua aplicação.
+O SDK não isola as ferramentas em sandbox: elas rodam no processo da aplicação com todos os seus privilégios, embora desde a `v0.4.0` os argumentos de ferramentas fornecidos pelo modelo sejam validados contra as anotações de tipo Python com Pydantic antes de chamar a função (`validate_args=True` por padrão). A autenticação de entrada para canais customizados, como tokens Bearer, é implementada pela sua aplicação.
 
 ## Proteção de Credenciais e Bloqueio de Exfiltração
 
@@ -61,7 +61,7 @@ local_engine = OpenAIEngine(
 )
 ```
 
-<Callout type="warn" title="Proteção Automática com ValueError">
+<Callout type="warn" title="Proteção Automática com ConfigurationError">
 Se você fornecer uma `base_url` remota customizada sem uma `api_key` explícita, o `OpenAIEngine` e o `AnthropicEngine` se recusam a reutilizar a `OPENAI_API_KEY` ou a `ANTHROPIC_API_KEY` do ambiente e levantam `ConfigurationError` (uma subclasse de `ValueError`). Isso impede a exfiltração acidental de credenciais para proxies não confiáveis. Hosts de loopback (`localhost`, `127.0.0.1`, `::1`, `0.0.0.0`) são isentos e recebem uma chave provisória. Desde a `v0.4.0`, o `GeminiEngine` e o `WhatsAppChannel` também nunca seguem redirecionamentos HTTP (`follow_redirects=False`), e todos os motores removem segredos (em texto puro, escapados em JSON e codificados com porcentagem) das mensagens de erro e dos logs.
 </Callout>
 
@@ -97,7 +97,7 @@ Números de telefone de clientes recebidos via WhatsApp são Informações Pesso
 
 Em chats em grupo, múltiplos usuários interagem com o mesmo bot. Permitir que qualquer membro execute `/reset` poderia interromper o fluxo de trabalho de outros participantes.
 
-O `TelegramChannel` impõe verificações de autorização no comando `/reset`: ele consulta `get_chat_member` e autoriza o reset apenas se o remetente possuir status de `creator` ou `administrator` no grupo.
+O `TelegramChannel` impõe verificações de autorização no comando `/reset`: ele consulta `get_chat_member` e autoriza o reset apenas se o remetente possuir status de `creator` ou `administrator` no grupo, e então delega para `await runner.reset_session_async(session_id)` sob o lock de turno da sessão.
 
 ## Injeção de Prompt e Fronteiras de Ferramentas
 
@@ -114,8 +114,8 @@ from chatflow_agent import tool
 @tool
 def update_email(user_id: int, new_email: str) -> str:
     """Update a user's verified email address."""
-    if not isinstance(user_id, int):
-        raise ValueError("user_id must be an integer.")
+    if user_id <= 0:
+        raise ValueError("user_id must be a positive integer.")
     if "@" not in new_email or "." not in new_email:
         raise ValueError("Invalid email format.")
     # Executar a atualização

@@ -161,6 +161,26 @@ safe_id = replacement_tool_call_id(original_id)
 # History preserves original_id while provider requests use safe_id
 ```
 
+## Provider Capabilities Matrix
+
+<VersionBadge version="0.5.0" status="beta" />
+
+The three built-in engines share one interface, but their transport, timeouts, and reported data differ. This matrix describes the engine code published in `0.5.0`; model names elsewhere on this site are examples, not a list of tested or certified models.
+
+| | `GeminiEngine` | `OpenAIEngine` | `AnthropicEngine` |
+| :--- | :--- | :--- | :--- |
+| **Endpoint** | Gemini Developer API `https://generativelanguage.googleapis.com/v1beta`. Vertex AI and Application Default Credentials are not supported. | The preset's endpoint (`openai`, `grok`/`xai`, `groq`, `deepseek`, `ollama`/`gemma`) or any OpenAI-compatible `base_url`. | `https://api.anthropic.com/v1` (Messages API, `anthropic_version="2023-06-01"`). |
+| **Credentials** | `GEMINI_API_KEY`, falling back to `GOOGLE_API_KEY`; sent in the `x-goog-api-key` header unless `api_key_in_query=True`. | The preset's variable (for example `OPENAI_API_KEY`), sent only to that provider's official HTTPS endpoint; the local `ollama` preset reads an optional `OLLAMA_API_KEY`. | `ANTHROPIC_API_KEY`, sent only to the official endpoint. |
+| **Tool calling** | Yes, normalized to `ToolCall`. | Yes, normalized to `ToolCall`. | Yes, normalized to `ToolCall`. |
+| **Streaming** | Not supported. | Not supported. | Not supported. |
+| **Token usage** (`EngineTurnResult.usage`) | Input, output, total, and reasoning tokens when the response reports them. | Input, output, and total tokens, and reasoning tokens from `completion_tokens_details`, when reported. | Input and output tokens; `total_tokens` and `reasoning_tokens` are always `None`. |
+| **Retried HTTP statuses** | `429`, `500`, `502`, `503`, `504`. | `429`, `500`, `502`, `503`, `504`. | `429`, `500`, `502`, `503`, `504`, `529`. |
+| **Request timeout** | `timeout_seconds=30.0` bounds each attempt in total. | `timeout=60.0` per connect, read, write, and pool operation; optional keyword-only `attempt_timeout_seconds` bounds each attempt. | Same as `OpenAIEngine`. |
+| **Retry settings** | `max_retries=3`, `base_delay=1.0`, `max_delay=10.0` as constructor arguments. | The same three, keyword-only. | The same three, keyword-only. |
+| **Engine-specific** | Header authentication by default (`api_key_in_query=False`). | The model is always `Agent.model`: set it explicitly (see [OpenAI & Compatible Endpoints](/docs/v0.5/providers/openai)). | Keyword-only `max_tokens=4096`; a warning is logged when a response is cut off by that limit. |
+
+Every engine raises `ProviderError` once its retries are used up; see [Provider Errors and Built-In Retries](/docs/v0.5/production/error-handling#provider-errors-and-built-in-retries).
+
 ## Dynamic Engine Resolution
 
 When an agent executes a turn, `chatflow_agent.core.engines.factory.resolve_engine` inspects agent properties and applies a strict 7-level precedence hierarchy:

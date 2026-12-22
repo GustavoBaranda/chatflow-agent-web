@@ -77,7 +77,7 @@ El constructor de `TelegramChannel` acepta las siguientes opciones:
 | :--- | :--- | :--- | :--- |
 | `token` | `str` | *Requerido* | Token de Telegram Bot API emitido por @BotFather. |
 | `start_message` | `str` | `"Hello! I am your AI..."` | Mensaje de bienvenida enviado cuando un usuario ejecuta `/start`. |
-| `fallback_message` | `str` | `"Disculpa, ocurrió un..."` | Mensaje de cara al usuario enviado si falla la ejecución del modelo. |
+| `fallback_message` | `str` | `"Disculpa, ocurrió un..."` | Mensaje de cara al usuario enviado si falla la ejecución del modelo antes de entregar algún fragmento. |
 | `allowed_updates` | `list[str] \| None` | `None` | Restringe tipos de actualizaciones (ej. `["message"]`). Por defecto todas. |
 | `concurrent_updates` | `bool \| int \| BaseUpdateProcessor` | `False` | Keyword-only (`v0.4.0`). Habilita el procesamiento concurrente entre distintos chats (validado con `ConfigurationError`). |
 | `max_retry_after_seconds` | `float` | `60.0` | Keyword-only (`v0.4.0`). Tiempo máximo de espera (en segundos) ante `RetryAfter` por bloque saliente (validado con `ConfigurationError`). |

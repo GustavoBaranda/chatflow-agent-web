@@ -59,10 +59,10 @@ assistant = Agent(
   <VersionBadge version="0.3.4" status="stable" />
 </div>
 
-La implementación de Gemini experimentó una transformación arquitectónica fundamental entre versiones:
+La implementación de Gemini recibió una mejora arquitectónica entre `v0.3.4` y `v0.4.0`:
 
 * **En `v0.3.4` (Estable):** El motor importaba el SDK oficial `google-genai` de Google (`from google import genai`), requiriendo la instalación de librerías cliente externas.
-* **Desde `v0.4.0`:** El motor se reescribió por completo utilizando `httpx` asíncrono nativo directamente contra `https://generativelanguage.googleapis.com/v1beta`. Esto elimina dependencias pesadas y habilita un **pool de conexiones persistentes (keepalive)** entre turnos del agente:
+* **Desde `v0.4.0`:** El motor usa `httpx` asíncrono nativo directamente contra `https://generativelanguage.googleapis.com/v1beta` (`google-genai` ya no es una dependencia). Cuando Gemini omite el `id` de una llamada a herramienta, `GeminiEngine` asigna un ID sintético resistente a colisiones (`cf_gemini_<24 hex>`) en el historial local y omite los IDs sintéticos al enviar las partes `functionResponse` de vuelta a Gemini (conservando byte a byte los IDs reales del proveedor). También soporta **pool de conexiones** entre turnos del agente:
 
 ```python
 # [min-version: 0.4.0]

@@ -119,11 +119,12 @@ Open [http://localhost:3000](http://localhost:3000) in your browser. The root pa
 | `pnpm run test:sdk:parity` | Validate documentation snippets against SDK 0.3.4 (v0.3), 0.4.0 and 0.4.1 (v0.4), and 0.5.0 (v0.5), and audit SDK names mentioned in prose |
 | `pnpm run test:sdk:stable` | Validate the v0.4 track against the SDK release it documents |
 | `pnpm run check:i18n` | Verify message key parity and translation freshness (`sourceHash`, Git-traceable `sourceRevision`) for docs and changelog |
+| `pnpm run check:translations` | Compare each translated docs page with its English source: code examples (comments excluded), headings, table rows, and MDX components |
 | `pnpm run check:links` | Audit internal documentation link and version consistency |
 | `pnpm run check:topics` | Verify topic synchronization across all languages and version tracks |
 | `pnpm run check:stable` | Reject prerelease versions and wording in public content (stable-only policy) |
 | `pnpm run check:version-sync` | Check that README, SECURITY and AGENTS name the SDK releases from the version registry |
-| `pnpm run verify` | Full quality gate: lint, typecheck, i18n, links, topics, stable-only, version sync, unit tests, and SDK parity |
+| `pnpm run verify` | Full quality gate: lint, typecheck, i18n, translation structure, links, topics, stable-only, version sync, unit tests, and SDK parity |
 
 ---
 

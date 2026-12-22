@@ -21,7 +21,7 @@ Todas as exceções no `chatflow-agent` herdam de `ChatFlowError`. Isso permite 
 
 ```text
 ChatFlowError (Base)
-├── DependencyError (Dependências opcionais ausentes de canais)
+├── DependencyError (Dependências extras opcionais ausentes)
 ├── ToolExecutionError (Erro não capturado durante a execução de ferramenta)
 ├── ToolSchemaError (Anotação de união com um membro não mapeável) [v0.4.0]
 ├── AgentHandoffError (Destino de handoff desconhecido)
@@ -91,7 +91,7 @@ runner = Runner(starting_agent=agent)
      "is_error": true
    }
    ```
-4. A exceção original é registrada internamente com o mesmo `trace_id`. O modelo recebe apenas o resultado genérico com `is_error=True` e não consegue inferir o detalhe privado da exceção.
+4. A exceção original é registrada internamente com o mesmo `trace_id`. O modelo recebe apenas o resultado genérico com `is_error=True` e não consegue inferir o detalhe privado da exceção, a menos que a aplicação o forneça separadamente.
 
 <Callout type="info" title="Proteção Contra Loops de Retentativa">
 Para prevenir loops infinitos em que um agente falha repetidamente em chamadas de ferramenta, o `Runner` impõe `max_tool_iterations` (padrão: `10`). Se o limite for atingido sem uma resposta de texto final, o runner retorna uma mensagem de fallback controlada sem travar a aplicação.
@@ -183,7 +183,7 @@ async def run_with_external_timeout(runner: Runner):
         raise
 ```
 
-<Callout type="info" title="Timeout transacional na prévia">
+<Callout type="info" title="Timeout transacional na v0.4.0">
 <VersionBadge version="0.4.0" status="stable" /> introduz o parâmetro explícito `turn_timeout` e restaura histórico, agente ativo e metadados quando ele expira. Essa garantia não se aplica à versão estável v0.3.4.
 </Callout>
 

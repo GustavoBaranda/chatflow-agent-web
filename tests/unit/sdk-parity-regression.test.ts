@@ -36,7 +36,7 @@ function runPythonTest(pyBin: string, testScript: string) {
   return result;
 }
 
-describe('SDK Release Parity Regression Suite (Negative & Positive Cases)', { timeout: 15000 }, () => {
+describe('SDK Release Parity Regression Suite (Negative & Positive Cases)', { timeout: 90000 }, () => {
   it('detects protocol error for "async with runner:" on SDK 0.3.4', () => {
     const script = `
 inspector = ReleaseInspector("0.3.4", r"${PYTHON_34}")

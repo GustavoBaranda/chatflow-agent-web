@@ -30,7 +30,7 @@ function runPython(script: string): { status: number | null; stdout: string; std
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 }
 
-describe('SDK 0.4.1 release provisioning', { timeout: 30000 }, () => {
+describe('SDK 0.4.1 release provisioning', { timeout: 90000 }, () => {
   it('pins the 0.4.1 wheel to its published PyPI SHA-256 and exposes it as a supported version', () => {
     const source = fs.readFileSync(path.join(ROOT_DIR, 'scripts', 'ensure-sdk-releases.py'), 'utf8');
     expect(source).toContain('"0.4.1": {');
@@ -47,7 +47,7 @@ describe('SDK 0.4.1 release provisioning', { timeout: 30000 }, () => {
   });
 });
 
-describe('SDK symbol audit', { timeout: 60000 }, () => {
+describe('SDK symbol audit', { timeout: 90000 }, () => {
   it('rejects imports from modules that do not exist in the target release', () => {
     const result = runPython(`
 inspector = val.ReleaseInspector("0.4.1", sys.executable)

@@ -122,7 +122,7 @@ def update_email(user_id: int, new_email: str) -> str:
     return f"Email updated for user {user_id}."
 ```
 
-3. **Triaje Multi-Agente:** Utiliza un agente inicial de triaje sin privilegios para clasificar solicitudes antes de enrutarlas a agentes con permisos de escritura en producción.
+3. **Triaje Multi-Agente:** Utiliza un agente inicial de triaje sin privilegios para clasificar solicitudes antes de enrutarlas a agentes con permisos de escritura en bases de datos de producción.
 
 ## Seguridad ante Reentrada y Concurrencia
 

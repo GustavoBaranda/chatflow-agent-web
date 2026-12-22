@@ -116,6 +116,8 @@ describe('Resilience & Maintenance Utilities', () => {
     };
 
     const html = renderToString(
+      // NextIntlClientProvider's props type requires `children`, so it is passed as a prop.
+      // eslint-disable-next-line react/no-children-prop
       React.createElement(NextIntlClientProvider, {
         locale: 'en',
         messages: enMessages,
@@ -145,6 +147,8 @@ describe('Resilience & Maintenance Utilities', () => {
 
     // Spanish
     const esHtml = renderToString(
+      // NextIntlClientProvider's props type requires `children`, so it is passed as a prop.
+      // eslint-disable-next-line react/no-children-prop
       React.createElement(NextIntlClientProvider, {
         locale: 'es',
         messages: esMessages,
@@ -157,6 +161,8 @@ describe('Resilience & Maintenance Utilities', () => {
 
     // Portuguese
     const ptHtml = renderToString(
+      // NextIntlClientProvider's props type requires `children`, so it is passed as a prop.
+      // eslint-disable-next-line react/no-children-prop
       React.createElement(NextIntlClientProvider, {
         locale: 'pt-BR',
         messages: ptBRMessages,

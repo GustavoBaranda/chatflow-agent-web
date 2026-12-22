@@ -1,8 +1,8 @@
 ---
 title: "Integración con Bots de Telegram"
 description: "Despliega asistentes de IA multi-agente en Telegram con python-telegram-bot, memoria de sesión, división de mensajes y controles de administración para grupos."
-sourceRevision: "f6d69bf"
-sourceHash: "1ae20b4c8737a5cca1e05dc19fef9b0aa4dbd428a895268b6d58c8fac13a7eb6"
+sourceRevision: "f5a839b"
+sourceHash: "11453b1aa0d2f69c2516d341028128d2e8acbc8a31c2877200be63db30d0c67f"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -151,7 +151,7 @@ chunks = split_message(long_text, max_len=4096)
 
 El canal entrega los fragmentos secuencialmente. `split_message` prioriza los límites de párrafo, de línea, de oración y, después, de palabra; cuando un fragmento no contiene ningún separador (por ejemplo, una URL muy larga), recurre a un corte forzado en `max_len`. Las longitudes se cuentan en caracteres de Python, y `max_len` debe ser positivo.
 
-En `v0.4.0`, si Telegram lanza `telegram.error.RetryAfter` al enviar un fragmento, `TelegramChannel` compara `retry_after` contra `max_retry_after_seconds` (por defecto `60.0`):
+Desde `v0.4.0`, si Telegram lanza `telegram.error.RetryAfter` al enviar un fragmento, `TelegramChannel` compara `retry_after` contra `max_retry_after_seconds` (por defecto `60.0`):
 * Si `retry_after <= max_retry_after_seconds`, espera `retry_after` segundos y reintenta **solo el fragmento no enviado** (hasta 3 reintentos) sin duplicar los ya entregados.
 * Si `retry_after > max_retry_after_seconds`, registra un error y **aborta el envío inmediatamente** sin esperar.
 * Si ocurre un fallo después de haber entregado al menos un fragmento, no envía un `fallback_message` contradictorio.
@@ -162,7 +162,7 @@ Cuando llega un mensaje, `TelegramChannel` envía un único indicador `ChatActio
 
 ## Gestión del Bucle de Eventos
 
-`run()` inicia el long polling y bloquea: controla el bucle de eventos por sí mismo mediante `run_polling()` de python-telegram-bot. En v0.4.0 también abre el ámbito `async with runner:` del runner asociado durante la vida de la aplicación (se abre en `post_init` y se cierra en `post_shutdown`), de modo que los turnos reutilizan conexiones agrupadas de Gemini. Pasar `close_loop=False` mantiene abierto el bucle de eventos después de que `run()` retorne:
+`run()` inicia el long polling y bloquea: controla el bucle de eventos por sí mismo mediante `run_polling()` de python-telegram-bot. Desde v0.4.0 también abre el ámbito `async with runner:` del runner asociado durante la vida de la aplicación (se abre en `post_init` y se cierra en `post_shutdown`), de modo que los turnos reutilizan conexiones agrupadas de Gemini. Pasar `close_loop=False` mantiene abierto el bucle de eventos después de que `run()` retorne:
 
 ```python
 telegram.run(drop_pending_updates=True, close_loop=False)

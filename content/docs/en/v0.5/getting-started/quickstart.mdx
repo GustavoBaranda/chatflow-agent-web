@@ -9,7 +9,7 @@ import { Step, Steps } from 'fumadocs-ui/components/steps';
 import { VersionBadge } from '@/components/docs/VersionBadge';
 
 <div className="mb-4">
-  <VersionBadge version="0.4.0" status="stable" />
+  <VersionBadge version="0.5.0" status="beta" />
 </div>
 
 This guide walks you through creating a conversational agent equipped with a custom Python tool, executing multi-turn conversations through a `Runner`, and persisting session state to SQLite.
@@ -78,7 +78,7 @@ Every `AgentResponse` returned by `runner.run()` or `await runner.run_async()` i
 
 ## 3. Asynchronous Execution & Persistent SQLite Memory
 
-For web servers (FastAPI), Telegram bots, or WhatsApp webhooks, use `await runner.run_async()` combined with `SQLiteSessionStore`. In `v0.4.0`, `Runner` supports the `async with runner:` context manager (which automatically closes the runner's pooled Gemini HTTP client on exit) and `turn_timeout`:
+For web servers (FastAPI), Telegram bots, or WhatsApp webhooks, use `await runner.run_async()` combined with `SQLiteSessionStore`. Since `v0.4.0`, `Runner` supports the `async with runner:` context manager (which automatically closes the runner's pooled Gemini HTTP client on exit) and `turn_timeout`:
 
 ```python
 # [min-version: 0.4.0]

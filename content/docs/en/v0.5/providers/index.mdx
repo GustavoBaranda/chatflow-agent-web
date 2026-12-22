@@ -236,8 +236,8 @@ Understanding architectural differences between releases helps choose the right 
 | **Credential & Log Redaction** | `_resolve_api_key` restricts environment keys to exact official endpoints and requires explicit credentials for custom remote URLs. | Shared credential-redaction pipeline across all engines (plain, JSON-escaped, percent-encoded), header control-character validation, `follow_redirects=False` on Gemini, and sanitized `ProviderError` without raw exception chaining. |
 | **Engine Resolution** | A `Runner`'s default engine wins before model-name prefixes, so non-Gemini models need `provider=` or `engine=`. | Model-name prefixes win over the implicit default engine; `Agent(api_key=...)` is honored on default Gemini fallback; an explicit `Runner(engine=...)` still wins over prefixes. |
 
-<Callout type="info" title="Runner Connection Pooling in v0.4.0">
-In `v0.4.0`, wrap runner executions inside `async with runner:` so that Gemini requests reuse one pooled HTTP client across turns. `Runner.run()`, `TelegramChannel.run()`, and the `WhatsAppChannel` app open this scope automatically:
+<Callout type="info" title="Runner Connection Pooling">
+Since `v0.4.0`, wrap runner executions inside `async with runner:` so that Gemini requests reuse one pooled HTTP client across turns. `Runner.run()`, `TelegramChannel.run()`, and the `WhatsAppChannel` app open this scope automatically:
 
 ```python
 # [min-version: 0.4.0]

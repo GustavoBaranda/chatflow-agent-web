@@ -1,8 +1,8 @@
 ---
 title: "Agentes e Instrucciones Dinámicas"
 description: "Profundiza en la abstracción de Agent, funciones invocables para instrucciones dinámicas en tiempo de ejecución, vinculación de herramientas y parámetros de configuración en chatflow-agent."
-sourceRevision: "5510264"
-sourceHash: "f3da7e784df02a7a8666f9c8777000d4982cb0697ab511a8ecfca40001f52450"
+sourceRevision: "4b7f2a6"
+sourceHash: "5752621c104bd09ff5d4994d54e736f5e20282ab80daa7dd661b369eb9f1624d"
 ---
 
 import { VersionBadge } from '@/components/docs/VersionBadge';
@@ -177,7 +177,7 @@ assert any(t.name == "query_active_users" for t in agent.tools)
 ```python
 from chatflow_agent import Agent
 
-# En v0.4.0: lanza ValueError("Agent name must be a non-empty string.")
+# Desde v0.4.0: lanza ValueError("Agent name must be a non-empty string.")
 try:
     Agent(name="   ", instructions="test")
 except ValueError as err:
@@ -187,6 +187,7 @@ except ValueError as err:
 * <VersionBadge version="0.4.0" status="stable" /> **Transliteración Unicode NFKD:** Nombres de agentes con acentos o caracteres especiales (ej. `AtenciónAlCliente`) se transliteran limpiamente a identificadores ASCII válidos (`transfer_to_atencionalcliente`).
 * <VersionBadge version="0.4.0" status="stable" /> **Desambiguación de Colisiones:** Si múltiples agentes objetivo producen nombres de herramientas sintéticas equivalentes, se anexan automáticamente sufijos numéricos (`_2`, `_3`).
 * <VersionBadge version="0.4.0" status="stable" /> **Límite de Longitud en Nombres de Herramientas:** Los nombres de herramientas sintéticas se acotan estrictamente a un máximo de 60 caracteres para cumplir con los límites de las APIs de todos los proveedores.
+* <VersionBadge version="0.4.0" status="stable" /> **`api_key` del Agente en el Motor Gemini por Defecto:** Cuando un `Agent(api_key=...)` usa un modelo Gemini sin `engine`, `provider` ni `base_url` explícitos, y el `Runner` no recibió un `engine` explícito, la resolución del motor (`resolve_engine()` en `chatflow_agent.core.engines.factory`) usa una copia del `GeminiEngine` por defecto del runner con la `api_key` del agente.
 
 ---
 
@@ -216,7 +217,7 @@ agent.current_user = "user_123"  # ¡Se filtrará entre sesiones concurrentes!
 # )
 ```
 
-En v0.4.0, los `metadata` pasados a `run()` / `run_async()` se fusionan con los metadatos de la sesión en cada turno y se persisten junto con ella.
+Desde v0.4.0, los `metadata` pasados a `run()` / `run_async()` se fusionan con los metadatos de la sesión en cada turno y se persisten junto con ella.
 
 ### 3. Registro de Auto-Transferencias (Self-Handoff)
 Un agente no puede registrar una transferencia hacia sí mismo. Hacerlo genera un error inmediato:

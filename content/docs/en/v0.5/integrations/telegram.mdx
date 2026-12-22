@@ -149,7 +149,7 @@ chunks = split_message(long_text, max_len=4096)
 
 The channel delivers chunks sequentially. `split_message` prefers paragraph, line, sentence, and then word boundaries; when a chunk contains no separator (for example a very long URL), it falls back to a hard cut at `max_len`. Lengths are counted in Python characters, and `max_len` must be positive.
 
-In `v0.4.0`, if Telegram raises `telegram.error.RetryAfter` while sending a chunk, `TelegramChannel` compares the requested `retry_after` delay against `max_retry_after_seconds` (default `60.0`):
+Since `v0.4.0`, if Telegram raises `telegram.error.RetryAfter` while sending a chunk, `TelegramChannel` compares the requested `retry_after` delay against `max_retry_after_seconds` (default `60.0`):
 * If `retry_after <= max_retry_after_seconds`, it sleeps for `retry_after` seconds and retries **only the unsent chunk** (up to 3 retries) without duplicating already-delivered chunks.
 * If `retry_after > max_retry_after_seconds`, it logs an error and **aborts sending the reply immediately** without sleeping.
 * If a failure occurs after at least one chunk was already sent, the channel does not send a contradictory `fallback_message`.
@@ -160,7 +160,7 @@ When a message arrives, `TelegramChannel` sends a single `ChatAction.TYPING` ind
 
 ## Event Loop Handling
 
-`run()` starts long polling and blocks: it drives the event loop itself through python-telegram-bot's `run_polling()`. In `v0.4.0` it also opens the attached runner's `async with runner:` scope for the application's lifetime (entered in `post_init`, closed in `post_shutdown`), so turns reuse pooled Gemini connections. Passing `close_loop=False` keeps the event loop open after `run()` returns:
+`run()` starts long polling and blocks: it drives the event loop itself through python-telegram-bot's `run_polling()`. Since `v0.4.0` it also opens the attached runner's `async with runner:` scope for the application's lifetime (entered in `post_init`, closed in `post_shutdown`), so turns reuse pooled Gemini connections. Passing `close_loop=False` keeps the event loop open after `run()` returns:
 
 ```python
 telegram.run(drop_pending_updates=True, close_loop=False)

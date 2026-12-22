@@ -1,8 +1,8 @@
 ---
 title: "Runner e Ciclo de Vida da Execução"
 description: "Guia detalhado sobre o loop conversacional de múltiplos turnos, resolução de motores, fluxo de ferramentas, timeouts e reversão transacional no chatflow-agent."
-sourceRevision: "4dd5b6e"
-sourceHash: "0ddb56d2d52770bac4f55b1be5cefbe3c4fb7687586bc4237a99696fd15b9645"
+sourceRevision: "f5a839b"
+sourceHash: "a779cc139482b79756556c7a0fb33572697524a46fd1f5c344ff09fee2bbea18"
 ---
 
 import { VersionBadge } from '@/components/docs/VersionBadge';
@@ -64,15 +64,15 @@ runner = Runner(starting_agent=support)
 assert "Billing" in runner._agents_registry
 ```
 
-Caso um agente seja instanciado fora do grafo original de transferências, você pode registrá-lo com `runner.register_agent(agent)`, mas na v0.4.0 isso não o torna um destino de handoff: um agente só pode transferir para os pares em seus próprios `handoffs`. Pares adicionados posteriormente com `add_handoff()` são registrados automaticamente no primeiro uso.
+Caso um agente seja instanciado fora do grafo original de transferências, você pode registrá-lo com `runner.register_agent(agent)`, mas desde a v0.4.0 isso não o torna um destino de handoff: um agente só pode transferir para os pares em seus próprios `handoffs`. Pares adicionados posteriormente com `add_handoff()` são registrados automaticamente no primeiro uso.
 
-A indexação também valida os nomes. Na v0.4.0, duas instâncias distintas de `Agent` com o mesmo `name` em qualquer ponto do grafo de handoffs lançam `ValueError` quando o `Runner` é criado (uma mudança incompatível em relação à v0.3.4, que mantinha silenciosamente a primeira).
+A indexação também valida os nomes. Desde a v0.4.0, duas instâncias distintas de `Agent` com o mesmo `name` em qualquer ponto do grafo de handoffs lançam `ValueError` quando o `Runner` é criado (uma mudança incompatível em relação à v0.3.4, que mantinha silenciosamente a primeira).
 
 ---
 
 ## O Ciclo de Vida da Execução do Turno
 
-Na v0.4.0, cada chamada a `runner.run_async()` segue uma sequência determinística e protegida transacionalmente:
+Cada chamada a `runner.run_async()` segue uma sequência determinística e protegida transacionalmente:
 
 ```
 1. Aquisição do Bloqueio da Sessão e Atualização

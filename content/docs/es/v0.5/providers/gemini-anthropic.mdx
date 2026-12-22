@@ -1,8 +1,8 @@
 ---
 title: "Google Gemini y Anthropic Claude"
 description: "Integración de modelos fundacionales de alto rendimiento con Google Gemini REST v1beta y Anthropic Claude Messages API."
-sourceRevision: "5510264"
-sourceHash: "060c68ce51a02bf62a60eb5b4cf1a8c7f3ae03427ed69a9e1b68254b05c15ed9"
+sourceRevision: "4b7f2a6"
+sourceHash: "81a51db321d127812e772d560b3d6251c76370945912a29727dc58b2c57890fd"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -26,7 +26,7 @@ Google Gemini y Anthropic Claude representan dos de las familias de modelos de f
 ### Autenticación y Credenciales
 
 El motor lee las credenciales de las siguientes fuentes, en orden de prioridad:
-1. `api_key` pasada directamente a `GeminiEngine(api_key="...")`, o `Agent(api_key="...")` junto con `provider="gemini"`. Sin un proveedor, un agente con modelo Gemini ejecutado a través de un `Runner` utiliza el motor del Runner (construido a partir de `Runner(api_key=...)` o del entorno), y no se utiliza la `api_key` propia del agente.
+1. `api_key` pasada directamente a `GeminiEngine(api_key="...")`, o `Agent(api_key="...")`. Desde `v0.4.0`, cuando un `Agent(api_key="...")` usa un modelo Gemini sin `engine`, `provider` ni `base_url` explícitos, y el `Runner` no recibió un `engine` explícito, la resolución del motor (`resolve_engine()` en `chatflow_agent.core.engines.factory`) usa una copia del `GeminiEngine` por defecto del runner con la `api_key` propia del agente.
 2. Variable de entorno `GEMINI_API_KEY`.
 3. Variable de entorno `GOOGLE_API_KEY`.
 
@@ -122,6 +122,7 @@ from chatflow_agent.core.engines.anthropic import AnthropicEngine
 claude_engine = AnthropicEngine(
     api_key=os.environ.get("ANTHROPIC_API_KEY"),
     timeout=60.0,
+    max_tokens=4096,
 )
 
 editor = Agent(
@@ -131,6 +132,8 @@ editor = Agent(
     instructions="Edit and refine technical documentation.",
 )
 ```
+
+Desde `v0.4.0`, `AnthropicEngine` acepta un parámetro `max_tokens: int = 4096` solo por palabra clave (validado con `ConfigurationError` para enteros no positivos o booleanos) y registra una advertencia cada vez que Anthropic trunca una respuesta con `stop_reason == "max_tokens"`.
 
 ### Reintentos Automáticos y Retroceso con Jitter
 

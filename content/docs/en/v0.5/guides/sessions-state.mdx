@@ -43,7 +43,7 @@ assert session.metadata["channel"] == "whatsapp"
 | `max_turns` | Maximum number of complete conversation turns retained in memory before pruning. |
 | `history` | List of typed `Message` objects (`Role.SYSTEM`, `Role.USER`, `Role.MODEL`, `Role.TOOL`). |
 | `metadata` | Arbitrary dictionary for user context, auth tokens, channel headers, and feature flags. |
-| `lock` | Asynchronous `asyncio.Lock` held by `Runner` during a turn. In v0.4.0 it is shared per store, session ID, and event loop for both stores, so turns of a session run one at a time. |
+| `lock` | Asynchronous `asyncio.Lock` held by `Runner` during a turn. Since v0.4.0 it is shared per store, session ID, and event loop for both stores, so turns of a session run one at a time. |
 | `rollback_to(len)` | Truncates history back to a previous checkpoint length. `Runner` itself rolls turns back with `restore_history(...)`, which also restores the active agent and metadata. |
 
 ---

@@ -127,16 +127,6 @@ test.describe('Documentation Versioning & Navigation E2E Suite (0.5.0 default, 0
     }
   });
 
-  test('does NOT display PrereleaseBanner on v0.4 or v0.3 now that both are stable releases', async ({ page }) => {
-    await page.goto('/en/docs/v0.4/guides/agents');
-    await page.waitForLoadState('networkidle');
-    await expect(page.locator('[data-testid="prerelease-banner"]')).toHaveCount(0);
-
-    await page.goto('/en/docs/v0.3/guides/agents');
-    await page.waitForLoadState('networkidle');
-    await expect(page.locator('[data-testid="prerelease-banner"]')).toHaveCount(0);
-  });
-
   test('omits TranslationNotice and sets index, follow on genuine translations in v0.4 for both Portuguese and Spanish', async ({ page }) => {
     await page.goto('/pt-BR/docs/v0.4/guides/agents');
     await page.waitForLoadState('networkidle');

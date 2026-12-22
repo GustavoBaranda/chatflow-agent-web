@@ -14,7 +14,7 @@
     "dev": "next dev --webpack",
     "build": "fumadocs-mdx && next build --webpack",
     "start": "next start -p 3001",
-    "lint": "eslint src",
+    "lint": "eslint src tests",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",

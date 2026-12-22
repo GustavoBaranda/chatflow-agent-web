@@ -165,3 +165,16 @@ html.menu-open body {
     background: rgba(148, 163, 184, 0.45);
   }
 }
+
+/*
+ * Fumadocs sets the table-of-contents column width with a :has() selector that only matches
+ * once the TOC element is in the DOM. The docs HTML is streamed and the TOC comes after the
+ * article, so a first paint before it arrives renders the page without the column, and the
+ * article shifts when it appears. Every docs page has a TOC, so reserve the column up front
+ * on the breakpoint where Fumadocs shows it (xl).
+ */
+@media (min-width: 1280px) {
+  #nd-docs-layout {
+    --fd-toc-width: 268px;
+  }
+}

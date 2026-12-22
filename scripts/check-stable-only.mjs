@@ -59,7 +59,7 @@ for (const file of [...findFiles(DOCS_DIR, '.mdx'), ...findFiles(CHANGELOG_DIR, 
   });
 }
 
-// Scan public UI messages (allowing explicitly justified dormant component keys under prereleaseBanner / versionSelector.prerelease*)
+// Scan public UI messages (allowing the dormant versionSelector.prerelease* keys)
 function walkJson(obj, prefix, fileRel) {
   for (const [k, v] of Object.entries(obj)) {
     const keyPath = prefix ? `${prefix}.${k}` : k;
@@ -70,7 +70,6 @@ function walkJson(obj, prefix, fileRel) {
         violations.push(`${fileRel} [${keyPath}]: contains RC/prerelease version token "${v}"`);
       }
       const isDormantPrereleaseKey =
-        keyPath.startsWith('prereleaseBanner.') ||
         keyPath === 'versionSelector.prerelease' ||
         keyPath === 'versionSelector.prereleaseBadge' ||
         keyPath === 'versionSelector.prereleaseTrack';

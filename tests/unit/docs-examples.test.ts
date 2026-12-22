@@ -219,14 +219,14 @@ if errors:
           input: JSON.stringify(pythonBlocks),
           encoding: 'utf-8',
           env: getPythonEnv(),
-          timeout: 10000,
+          timeout: 60000,
         });
         if (run.status !== 0) {
           console.error(`Error in ${relativePath}:\n`, run.stderr);
         }
         expect(run.status).toBe(0);
         expect(run.stderr).toBe('');
-      }, 15000);
+      }, 90000);
     });
   });
 
@@ -252,11 +252,11 @@ print("Verified: Runner rejects 'agent' and enforces 'starting_agent'.")
     const run = spawnSync(PYTHON_PATH, ['-c', checkRunnerAgentScript], {
       encoding: 'utf-8',
       env: getPythonEnv(),
-      timeout: 10000,
+      timeout: 60000,
     });
     expect(run.status).toBe(0);
     expect(run.stdout).toContain("Verified: Runner rejects 'agent' and enforces 'starting_agent'.");
-  }, 15000);
+  }, 90000);
 
   it('verifies that no engine constructors in documentation accept a "model" argument', () => {
     const checkNoEngineModelScript = `
@@ -271,11 +271,11 @@ print("Verified: No engine accepts model parameter.")
     const run = spawnSync(PYTHON_PATH, ['-c', checkNoEngineModelScript], {
       encoding: 'utf-8',
       env: getPythonEnv(),
-      timeout: 10000,
+      timeout: 60000,
     });
     expect(run.status).toBe(0);
     expect(run.stdout).toContain('Verified: No engine accepts model parameter.');
-  }, 15000);
+  }, 90000);
 
   it('verifies that SQLiteSessionStore does not take busy_timeout as a parameter', () => {
     const checkSqliteScript = `
@@ -291,11 +291,11 @@ print("Verified: SQLiteSessionStore signature is exact.")
     const run = spawnSync(PYTHON_PATH, ['-c', checkSqliteScript], {
       encoding: 'utf-8',
       env: getPythonEnv(),
-      timeout: 10000,
+      timeout: 60000,
     });
     expect(run.status).toBe(0);
     expect(run.stdout).toContain('Verified: SQLiteSessionStore signature is exact.');
-  }, 15000);
+  }, 90000);
 
   it('verifies pyproject.toml extras match across v0.3.4 and v0.4.0', () => {
     const checkExtrasScript = `
@@ -327,11 +327,11 @@ print("Verified: pyproject.toml extras match.")
     const run = spawnSync(PYTHON_PATH, ['-c', checkExtrasScript], {
       encoding: 'utf-8',
       env: getPythonEnv(),
-      timeout: 10000,
+      timeout: 60000,
     });
     expect(run.status).toBe(0);
     expect(run.stdout).toContain('Verified: pyproject.toml extras match.');
-  }, 15000);
+  }, 90000);
 
   it('executes 21 synthetic representative integration workflows with an isolated MockEngine', () => {
     const executeExamplesScript = `

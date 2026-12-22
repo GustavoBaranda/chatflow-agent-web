@@ -176,7 +176,7 @@ O gerenciamento de sessões introduz otimizações de alta concorrência em vers
 * TTL de deduplicação de mensagens de 8 dias (`DEFAULT_DEDUP_TTL_HOURS = 192`).
 
 ### Melhorias na `v0.4.0`
-* <VersionBadge version="0.4.0" status="stable" /> **Pool Dedicado para I/O Bloqueante:** Para `SQLiteSessionStore` em disco, operações de leitura e gravação são despachadas para um pool privado de 4 threads (`_BLOCKING_IO_WORKERS = 4`) através de `_run_blocking`. Isso impede que a latência de disco bloqueie o loop de eventos assíncrono.
+* <VersionBadge version="0.4.0" status="stable" /> **Pool Dedicado para I/O Bloqueante:** Para `SQLiteSessionStore` em disco, operações de leitura e gravação são despachadas para um pool privado de 4 threads (`_BLOCKING_IO_WORKERS = 4`) através de `_run_blocking`. Isso impede que a latência de disco e os bloqueios de arquivo travem o loop de eventos assíncrono.
 * <VersionBadge version="0.4.0" status="stable" /> **`SessionDeletedError`:** Se uma tarefa ativa tentar ler ou gravar em uma sessão deletada via `store.delete(session_id)`, o `chatflow-agent` levanta um `SessionDeletedError` explícito.
 * <VersionBadge version="0.4.0" status="stable" /> **Validação Estrita de Parâmetros:** Passar `max_turns <= 0` ou `default_max_turns <= 0` gera um `ValueError` imediato.
 * <VersionBadge version="0.4.0" status="stable" /> **Detecção de SQLite Efêmero:** O repositório detecta automaticamente `:memory:` e URIs de memória compartilhada, mantendo-os diretamente no loop de eventos para máximo desempenho sem custo adicional de threads.

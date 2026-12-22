@@ -96,7 +96,7 @@ flowchart TD
     C1 -- Yes --> R1["Return agent.engine"]
     C1 -- No --> C2{"2. agent.provider set?"}
     C2 -- Yes --> R2["Instantiate Provider Engine"]
-    C2 -- No --> C3{"3. agent.base_url or api_key set?"}
+    C2 -- No --> C3{"3. agent.base_url set?"}
     C3 -- Yes --> R3["Resolve via OpenAIEngine"]
     C3 -- No --> C4{"4. default_engine set?"}
     C4 -- Yes --> R4["Return default_engine"]
@@ -186,13 +186,13 @@ asyncio.run(main())
 Explore detailed setup guides for each provider:
 
 <Cards>
-  <Card title="OpenAI & Compatible Endpoints" href="/en/docs/providers/openai">
+  <Card title="OpenAI & Compatible Endpoints" href="/en/docs/v0.3/providers/openai">
     Configure GPT-4o, Groq, DeepSeek, and custom proxy gateways.
   </Card>
-  <Card title="Google Gemini & Anthropic Claude" href="/en/docs/providers/gemini-anthropic">
+  <Card title="Google Gemini & Anthropic Claude" href="/en/docs/v0.3/providers/gemini-anthropic">
     Stable Gemini integration through `google-genai` and Anthropic Messages API integration.
   </Card>
-  <Card title="Local Models with Ollama" href="/en/docs/providers/ollama">
+  <Card title="Local Models with Ollama" href="/en/docs/v0.3/providers/ollama">
     Run Gemma 2, Llama 3, and Mistral on local hardware with zero cloud fees.
   </Card>
 </Cards>

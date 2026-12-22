@@ -74,7 +74,7 @@
     }
   },
   "about": {
-    "metaTitle": "Acerca del proyecto — Creador, Visión y Código Abierto",
+    "metaTitle": "Acerca de — Creador, Visión y Código Abierto",
     "metaDescription": "Conocé chatflow-agent, el framework liviano y asíncrono de multiagentes en Python creado por Gustavo Baranda: sus principios de diseño y su comunidad.",
     "title": "Acerca de chatflow-agent",
     "subtitle": "Un framework ligero y asíncrono en Python para agentes de IA conversacional, diseñado con handoffs nativos y conectividad multicanal.",

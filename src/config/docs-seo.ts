@@ -7,6 +7,8 @@
 
 import { source } from '@/lib/source';
 import {
+  DEFAULT_DOC_TRACK,
+  DOC_VERSIONS,
   type DocVersionTrack,
   isPublicTrack,
 } from './docs-versions';
@@ -23,6 +25,47 @@ export const SOCIAL_PREVIEW_IMAGE = {
 
 export const SUPPORTED_LOCALES = ['en', 'es', 'pt-BR'] as const;
 export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
+
+/** Longest meta description search engines usually show without truncating. */
+export const MAX_META_DESCRIPTION_LENGTH = 160;
+
+/**
+ * Shorten a meta description to `max` characters at a word boundary, adding an ellipsis.
+ * Descriptions within the limit are returned unchanged.
+ */
+export function clampMetaDescription(text: string, max: number = MAX_META_DESCRIPTION_LENGTH): string {
+  const clean = text.replace(/\s+/g, ' ').trim();
+  if (clean.length <= max) return clean;
+  const cut = clean.slice(0, max - 1);
+  const lastSpace = cut.lastIndexOf(' ');
+  const base = (lastSpace > max * 0.6 ? cut.slice(0, lastSpace) : cut).replace(/[\s,;:.\u2014-]+$/, '');
+  return `${base}…`;
+}
+
+/** Whether a title or description already names the track or its SDK release line. */
+function mentionsTrack(text: string, track: DocVersionTrack): boolean {
+  const line = track.slice(1); // 'v0.4' -> '0.4'
+  return new RegExp(`(^|[^0-9.])v?${line.replace('.', '\\.')}(\\b|\\.)`).test(text);
+}
+
+/**
+ * Page title for a documentation page. Pages of non-default tracks get the track in the
+ * title, so the same topic in several tracks does not produce duplicate titles.
+ */
+export function buildDocTitle(title: string, track: DocVersionTrack): string {
+  if (track === DEFAULT_DOC_TRACK || mentionsTrack(title, track)) return title;
+  return `${title} (${track})`;
+}
+
+/**
+ * Meta description for a documentation page: pages of non-default tracks start with the
+ * SDK release they document, and every description is kept within the display limit.
+ */
+export function buildDocDescription(description: string, track: DocVersionTrack): string {
+  const base = description.trim();
+  if (track === DEFAULT_DOC_TRACK || mentionsTrack(base, track)) return clampMetaDescription(base);
+  return clampMetaDescription(`chatflow-agent ${DOC_VERSIONS[track].sdkVersion}: ${base}`);
+}
 
 export interface SocialMetadataOptions {
   title: string;

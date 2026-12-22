@@ -2,7 +2,9 @@
   "common": {
     "title": "chatflow-agent",
     "description": "Agentes de IA conversacional, ferramentas, sessões e integrações de canais em Python.",
-    "skipToContent": "Pular para o conteúdo"
+    "skipToContent": "Pular para o conteúdo",
+    "homeTitle": "Chatflows e agentes de IA em Python",
+    "homeDescription": "Crie chatflows e agentes conversacionais em Python com chatflow-agent: um framework leve e assíncrono para ferramentas, handoffs, sessões e canais."
   },
   "navigation": {
     "home": "Início",
@@ -73,7 +75,7 @@
   },
   "about": {
     "metaTitle": "Sobre o projeto — Criador, Visão e Código Aberto",
-    "metaDescription": "Conheça o chatflow-agent, o framework leve e assíncrono de multiagentes em Python criado por Gustavo Baranda, seus princípios de design e sua comunidade open source.",
+    "metaDescription": "Conheça o chatflow-agent, o framework leve e assíncrono de multiagentes em Python criado por Gustavo Baranda: seus princípios de design e sua comunidade.",
     "title": "Sobre o chatflow-agent",
     "subtitle": "Um framework leve e assíncrono em Python para agentes de IA conversacional, projetado com handoffs nativos e conectividade multicanal.",
     "originTitle": "Origem e Propósito",

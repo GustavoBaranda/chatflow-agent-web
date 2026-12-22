@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { setRequestLocale } from 'next-intl/server';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { NextIntlClientProvider } from 'next-intl';
 import { routing } from '@/i18n/routing';
 import { getLanguage } from '@/config/languages';
@@ -20,18 +20,9 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
 
-  let title = 'Python Chatflows & Multi-Agent Workflows';
-  let description =
-    'Build chatflows and conversational AI agents in Python with chatflow-agent, a lightweight async Python framework for tools, handoffs, session context, and channel integrations.';
-  if (locale === 'es') {
-    title = 'Chatflows y agentes de IA en Python';
-    description =
-      'Construí chatflows y agentes conversacionales en Python con chatflow-agent, un framework ligero y asíncrono de Python para herramientas, handoffs, contexto de sesión e integraciones de canales.';
-  } else if (locale === 'pt-BR') {
-    title = 'Chatflows e agentes de IA em Python';
-    description =
-      'Crie chatflows e agentes conversacionais em Python com chatflow-agent, um framework leve e assíncrono em Python para ferramentas, handoffs, contexto de sessão e integrações de canais.';
-  }
+  const t = await getTranslations({ locale, namespace: 'common' });
+  const title = t('homeTitle');
+  const description = t('homeDescription');
 
   const languages = Object.fromEntries(routing.locales.map((l) => [l, `/${l}`]));
   languages['x-default'] = `/${routing.defaultLocale}`;

@@ -1,8 +1,8 @@
 ---
 title: Inicio Rápido
 description: Construye y ejecuta tu primer agente conversacional de IA con herramientas y memoria persistente en menos de 5 minutos.
-sourceRevision: "f6d69bf"
-sourceHash: "c422d8cb01594c4d8596e40d9ffde86d44455c8b27061535ac12d33dbfb40044"
+sourceRevision: "f5a839b"
+sourceHash: "cf2b739dd07abb2fc3921616dde96e7dac21a0312df8ca970811507cf0438f01"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -11,7 +11,7 @@ import { Step, Steps } from 'fumadocs-ui/components/steps';
 import { VersionBadge } from '@/components/docs/VersionBadge';
 
 <div className="mb-4">
-  <VersionBadge version="0.4.0" status="stable" />
+  <VersionBadge version="0.5.0" status="beta" />
 </div>
 
 Esta guía te acompaña para crear un agente conversacional equipado con una herramienta Python personalizada, ejecutar conversaciones multi-turno con `Runner` y persistir el estado de sesión en SQLite.
@@ -80,7 +80,7 @@ Cada `AgentResponse` retornado por `runner.run()` o `await runner.run_async()` i
 
 ## 3. Ejecución Asíncrona y Memoria Persistente en SQLite
 
-Para servidores web (FastAPI), bots de Telegram o webhooks de WhatsApp, utiliza `await runner.run_async()` junto con `SQLiteSessionStore`. En `v0.4.0`, `Runner` soporta el gestor de contexto `async with runner:` (que cierra automáticamente el cliente HTTP compartido de Gemini al salir) y `turn_timeout`:
+Para servidores web (FastAPI), bots de Telegram o webhooks de WhatsApp, utiliza `await runner.run_async()` junto con `SQLiteSessionStore`. Desde `v0.4.0`, `Runner` soporta el gestor de contexto `async with runner:` (que cierra automáticamente el cliente HTTP compartido de Gemini al salir) y `turn_timeout`:
 
 ```python
 # [min-version: 0.4.0]

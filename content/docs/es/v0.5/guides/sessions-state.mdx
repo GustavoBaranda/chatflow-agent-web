@@ -1,8 +1,8 @@
 ---
 title: "Sesiones y Estado de Conversación"
 description: "Guía completa de memoria de sesión, poda de turnos por ventana deslizante, persistencia en memoria y SQLite, y deduplicación de mensajes en chatflow-agent."
-sourceRevision: "cd0e7b8"
-sourceHash: "20b4cac2b96c970f42622a4de8da0bd73ad4cc5c4b1f6108071eeec98a2578a9"
+sourceRevision: "f5a839b"
+sourceHash: "5eb4e9596eefe1d0eeadba9e93317c131e010a320c16243bdd0282e19668e7ee"
 ---
 
 import { VersionBadge } from '@/components/docs/VersionBadge';
@@ -45,7 +45,7 @@ assert session.metadata["channel"] == "whatsapp"
 | `max_turns` | Número máximo de turnos conversacionales completos retenidos en memoria antes de la poda. |
 | `history` | Lista de objetos tipados `Message` (`Role.SYSTEM`, `Role.USER`, `Role.MODEL`, `Role.TOOL`). |
 | `metadata` | Diccionario libre para contexto de usuario, tokens de autenticación, cabeceras y feature flags. |
-| `lock` | Instancia asíncrona de `asyncio.Lock` que el `Runner` mantiene durante un turno. En v0.4.0 se comparte por almacén, ID de sesión y bucle de eventos en ambos almacenes, de modo que los turnos de una sesión se ejecutan de uno en uno. |
+| `lock` | Instancia asíncrona de `asyncio.Lock` que el `Runner` mantiene durante un turno. Desde v0.4.0 se comparte por almacén, ID de sesión y bucle de eventos en ambos almacenes, de modo que los turnos de una sesión se ejecutan de uno en uno. |
 | `rollback_to(len)` | Trunca el historial hasta la longitud de un punto de control previo. El propio `Runner` revierte los turnos con `restore_history(...)`, que además restaura el agente activo y los metadatos. |
 
 ---

@@ -24,7 +24,7 @@ Google Gemini and Anthropic Claude represent two of the most capable frontier mo
 ### Authentication and Credentials
 
 The engine reads credentials from the following sources, in order of priority:
-1. `api_key` passed directly to `GeminiEngine(api_key="...")`, or `Agent(api_key="...")`. In `v0.4.0`, when an `Agent(api_key="...")` uses a Gemini model without an explicit `engine`, `provider`, or `base_url`, `Runner.resolve_engine()` automatically clones the default `GeminiEngine` with the agent's own `api_key`.
+1. `api_key` passed directly to `GeminiEngine(api_key="...")`, or `Agent(api_key="...")`. Since `v0.4.0`, when an `Agent(api_key="...")` uses a Gemini model without an explicit `engine`, `provider`, or `base_url`, and the `Runner` was not given an explicit `engine`, engine resolution (`resolve_engine()` in `chatflow_agent.core.engines.factory`) uses a copy of the runner's default `GeminiEngine` with the agent's own `api_key`.
 2. `GEMINI_API_KEY` environment variable.
 3. `GOOGLE_API_KEY` environment variable.
 
@@ -131,7 +131,7 @@ editor = Agent(
 )
 ```
 
-In `v0.4.0`, `AnthropicEngine` accepts a keyword-only `max_tokens: int = 4096` parameter (validated with `ConfigurationError` for non-positive integers or booleans) and logs a warning whenever Anthropic truncates a response with `stop_reason == "max_tokens"`.
+Since `v0.4.0`, `AnthropicEngine` accepts a keyword-only `max_tokens: int = 4096` parameter (validated with `ConfigurationError` for non-positive integers or booleans) and logs a warning whenever Anthropic truncates a response with `stop_reason == "max_tokens"`.
 
 ### Automatic Retries and Jittered Backoff
 

@@ -168,13 +168,13 @@ Webhook acknowledgement is immediate; the turn then runs in the background with 
 | `max_body_size` | `1_048_576` | Keyword-only (`v0.4.0`). Maximum inbound webhook payload size in bytes (`> 0` integer). |
 | `enable_docs` | `False` | Keyword-only (`v0.4.0`). Whether to expose FastAPI `/docs`, `/redoc`, and `/openapi.json` routes. |
 
-In `v0.4.0`, outbound delivery enforces strict `2xx` HTTP validation with `follow_redirects=False` (rejecting `3xx` redirects without retrying), stops sending remaining chunks immediately if an earlier chunk fails, and sends `fallback_message` if the agent returns an empty or whitespace-only reply. At construction time, `WhatsAppChannel` also logs a warning if `access_token` or `phone_number_id` is empty.
+Since `v0.4.0`, outbound delivery enforces strict `2xx` HTTP validation with `follow_redirects=False` (rejecting `3xx` redirects without retrying), stops sending remaining chunks immediately if an earlier chunk fails, and sends `fallback_message` if the agent returns an empty or whitespace-only reply. At construction time, `WhatsAppChannel` also logs a warning if `access_token` or `phone_number_id` is empty.
 
 ## 24-Hour Customer Care Window Tracking
 
 Meta strictly limits free-form outbound messaging to within **24 hours of the user's last inbound message**. Attempting to send free-form text outside this window returns Meta API error code `131047`.
 
-`WhatsAppChannel` includes a dedicated callback hook `on_24h_window_expired`. It is called with one argument, the recipient's phone number (unmasked). In `v0.4.0`, any awaitable return value from `on_24h_window_expired` is properly awaited (including `async def` functions, callable objects with `async __call__`, and `functools.partial` wrappers). Exceptions raised by the hook are logged and do not stop the channel:
+`WhatsAppChannel` includes a dedicated callback hook `on_24h_window_expired`. It is called with one argument, the recipient's phone number (unmasked). Since `v0.4.0`, any awaitable return value from `on_24h_window_expired` is properly awaited (including `async def` functions, callable objects with `async __call__`, and `functools.partial` wrappers). Exceptions raised by the hook are logged and do not stop the channel:
 
 ```python
 async def handle_expired_window(phone_number: str) -> None:
@@ -201,4 +201,4 @@ Meta webhooks frequently resend duplicate HTTP deliveries if network latency del
 The message ID is recorded <em>before</em> the background turn runs. If the process crashes or restarts while that turn is running, the message is lost: Meta's retries of it are then discarded as duplicates.
 </Callout>
 
-Message IDs are taken from the payload. In `v0.4.0`, a Meta-format message without an `"id"` field derives a deterministic SHA-256 fallback ID (`gen_<sha256>`) from the canonical JSON of the message so deduplication remains consistent across process restarts. A generic (non-Meta) payload without an ID gets a random UUID, so it is never treated as a duplicate.
+Message IDs are taken from the payload. Since `v0.4.0`, a Meta-format message without an `"id"` field derives a deterministic SHA-256 fallback ID (`gen_<sha256>`) from the canonical JSON of the message so deduplication remains consistent across process restarts. A generic (non-Meta) payload without an ID gets a random UUID, so it is never treated as a duplicate.

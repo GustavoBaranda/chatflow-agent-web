@@ -134,7 +134,7 @@ content/docs/
 ├── en/                      # Authoritative English documentation baseline
 │   ├── v0.3/                # Legacy track (21 topics)
 │   ├── v0.4/                # Previous stable track (23 topics)
-│   └── v0.5/                # Latest track, labeled Beta by the SDK (24 topics)
+│   └── v0.5/                # Latest track, labeled Beta by the SDK (25 topics)
 ├── es/                      # Spanish translation (same structure)
 └── pt-BR/                   # Brazilian Portuguese translation (same structure)
 content/changelog/
@@ -146,7 +146,7 @@ content/changelog/
 2. **Core Architecture:** Agents, Runner Lifecycle, Tools, Sessions & State, Multi-Agent Handoffs, and on `v0.5` Testing with `ScriptedEngine`
 3. **Model Providers:** Providers Overview, OpenAI, Anthropic & Gemini, Ollama (Local)
 4. **Integrations & Channels:** Webhook, Telegram, WhatsApp
-5. **Production Patterns:** Configuration, Deployment, Observability, Security, Error Handling
+5. **Production Patterns:** Configuration, Deployment, Observability, Security, Error Handling, and on `v0.5` Scope and Limits
 
 ---
 

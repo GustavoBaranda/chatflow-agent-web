@@ -1,0 +1,72 @@
+---
+title: "Escopo e Limites"
+description: "O que um turno do chatflow-agent 0.5.0 garante dentro de um processo e o que não garante: streaming, concorrência, SQLite, ferramentas síncronas, entrega no WhatsApp, stores customizados e áudio."
+sourceRevision: "9466d96"
+sourceHash: "40e45a26e2b8b15412935907f86ddb08713da87b5224f2ba3afa55137c08e6de"
+---
+
+import { Callout } from 'fumadocs-ui/components/callout';
+import { VersionBadge } from '@/components/docs/VersionBadge';
+
+<div className="mb-4">
+  <VersionBadge version="0.5.0" status="beta" />
+</div>
+
+O `chatflow-agent` `0.5.0` executa um turno completo dentro de um processo. Esta página reúne esse contrato em um só lugar, para que você possa conferi-lo antes de projetar em torno de um recurso que outros frameworks de agentes oferecem. Ela descreve a versão publicada; não é um roadmap.
+
+## Turnos Completos, Sem Streaming
+
+`Runner.run_async()` conclui um turno e retorna um único `AgentResponse`, ou restaura o checkpoint da sessão e lança uma exceção. `BaseEngine.generate_turn_async()` retorna um único `EngineTurnResult` (`text`, `tool_calls`, `raw_response` e o opcional `usage`) depois que a resposta do provedor está completa. Não existe um método de streaming de tokens: o usuário só vê a resposta quando o turno termina.
+
+## Concorrência Dentro de um Processo
+
+Os turnos de uma sessão adquirem um `asyncio.Lock` para uma instância de store e um loop de eventos em execução, portanto são executados um de cada vez; as demais sessões avançam em paralelo.
+
+* O `SessionStore` lança `CrossLoopTurnError` quando a sessão já está em uso em outro loop de eventos.
+* O `SQLiteSessionStore` não lança esse erro, e turnos da mesma sessão vindos de loops de eventos diferentes podem se intercalar.
+* Processos separados e instâncias de store separadas não são coordenados. Execute um worker por store ou encaminhe cada sessão para um único worker.
+
+Consulte [Runner e Ciclo de Vida da Execução](/docs/v0.5/guides/runner-lifecycle).
+
+## Persistência no SQLite
+
+Durante um turno do `Runner`, o `SQLiteSessionStore` mantém o histórico, o agente ativo e os metadados em memória e os grava uma única vez, ao final do turno. Uma falha antes dessa gravação preserva o último turno confirmado. Escritas feitas fora de um turno continuam sendo confirmadas imediatamente.
+
+* Um store baseado em arquivo persiste nesse arquivo; `SQLiteSessionStore(db_path=":memory:")` se perde quando o store é fechado ou o processo termina.
+* Cada operação SQLite aguarda até 10 segundos por um banco de dados bloqueado (`busy_timeout`).
+* Não é uma trava distribuída: vários processos que compartilham o mesmo arquivo de banco de dados não são serializados por sessão.
+
+Consulte [Sessões e Estado da Conversação](/docs/v0.5/guides/sessions-state).
+
+## Ferramentas Síncronas Não São Interrompidas
+
+Uma ferramenta definida com `def` é executada em uma thread de trabalho. Um `turn_timeout` ou um cancelamento não a interrompe depois que ela começou: o turno é revertido, mas a ferramenta continua em execução, e essa sessão fica bloqueada até a função retornar ou lançar uma exceção. As demais sessões continuam. Uma ferramenta `async def` é diferente: ela é cancelada junto com o turno, então prefira `async def` para E/S lenta ou dê às ferramentas síncronas seus próprios timeouts.
+
+## Efeitos Colaterais Não São Revertidos
+
+Um turno que falha restaura o histórico, o agente ativo e os metadados da sessão. Ele não desfaz o que as ferramentas já fizeram fora do SDK, como um pagamento, um e-mail ou uma escrita em banco de dados. Como o histórico é revertido, uma nova tentativa já não mostra que a ferramenta foi executada; por isso, projete ferramentas com efeitos externos para serem idempotentes, por exemplo com uma chave de idempotência.
+
+Consulte [Tratamento de Erros e Recuperação](/docs/v0.5/production/error-handling).
+
+## A Entrega no WhatsApp É No Máximo Uma Vez
+
+Com um `Runner` anexado, o `WhatsAppChannel` registra o ID da mensagem (`wamid`), enfileira o turno em segundo plano e retorna HTTP 200. Se o processo parar depois desse registro e antes de o turno terminar, o ID continua armazenado e uma entrega posterior da mesma mensagem é ignorada: a entrega é no máximo uma vez (*at-most-once*), não exatamente uma vez (*exactly-once*).
+
+* Uma falha do provedor durante o turno em segundo plano não altera esse HTTP 200; o usuário recebe a `fallback_message`.
+* Um store que não implementa deduplicação, ou uma escrita de deduplicação que permanece bloqueada além do `busy_timeout`, faz o webhook retornar HTTP 500 sem registrar o ID.
+
+Consulte [WhatsApp Business Cloud API](/docs/v0.5/integrations/whatsapp).
+
+## Stores de Sessão Customizados Devem Implementar a Deduplicação
+
+`BaseSessionStore.supports_message_dedup` é `False`, e os métodos herdados `is_message_processed()` e `record_processed_message()` lançam `MessageDedupNotSupportedError` sem armazenar o ID. Um store que registra IDs sobrescreve os dois métodos e define `supports_message_dedup = True`; definir apenas o atributo continua lançando a exceção. `SessionStore` e `SQLiteSessionStore` já registram IDs, e um store que nunca chama esses métodos pode deixar o atributo como `False`.
+
+Consulte [Stores Customizados e Deduplicação](/docs/v0.5/guides/sessions-state#stores-customizados-e-deduplicação).
+
+## Sem Fala nem Áudio
+
+Não há API de conversão de fala em texto, de texto em fala nem de áudio. Uma mensagem do WhatsApp que não é texto, incluindo uma mensagem de voz, não é transcrita; quando as credenciais de envio estão configuradas, o canal responde com `unsupported_media_message`. Converta o áudio em texto antes de chamar `Runner.run_async()` e, depois, a resposta de volta em áudio, na sua aplicação.
+
+<Callout type="info" title="Fonte">
+Esta página segue a seção "Scope and limits" do [README do SDK na `v0.5.0`](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.0/README.md#scope-and-limits) e do seu [guia de arquitetura](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.0/docs/ARCHITECTURE.md#scope-and-limits).
+</Callout>

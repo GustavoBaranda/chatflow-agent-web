@@ -44,7 +44,7 @@ ChatFlowError (Base)
 | `ToolArgumentValidationError` <VersionBadge version="0.4.0" status="stable" /> | `ToolExecutionError` | Model-supplied or caller-supplied tool arguments fail runtime Pydantic validation (`validate_args=True`). | Caught by `Runner` during turns and reported as a tool error so the LLM can self-correct; or pass `validate_args=False` to opt out. |
 | `ToolSchemaError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError` | A tool is created with a union annotation containing a member with no concrete schema mapping (e.g., `CustomClass \| None` or `int \| datetime`). Non-union unknown types retain the `"STRING"` / `"string"` fallback. | Replace unmappable union members with supported primitives or collections at development time. |
 | `AgentHandoffError` | `ChatFlowError` | The handoff target does not exist or is not declared in the current agent's `handoffs`. Exceeding `max_handoffs_per_turn` does not raise: it adds an error tool result instead. | Verify handoff targets. |
-| `ProviderError` | `ChatFlowError` | Upstream model provider returns an HTTP error code (e.g. 429, 500, 503). Secrets are redacted and raw `httpx`/`JSONDecodeError` `__cause__` chains are suppressed. | Implement exponential backoff or failover to a fallback engine. |
+| `ProviderError` | `ChatFlowError` | Upstream model provider returns an HTTP error code (e.g. 429, 500, 503). Secrets are redacted and raw `httpx`/`JSONDecodeError` `__cause__` chains are suppressed. | The engine already retried transient failures before raising (see [Provider Errors and Built-In Retries](#provider-errors-and-built-in-retries)), so do not wrap the turn in a second backoff loop. Tell the user to try again later, or fail over to a different engine. |
 | `CrossLoopTurnError` <VersionBadge version="0.4.1" status="stable" /> | `ChatFlowError`, `RuntimeError` | A turn or reset on a `SessionStore` session starts on one event loop while that session is already in use on another loop. `SQLiteSessionStore` does not raise it. `turn_timeout` does not cover this check. | Run all turns of a session on one event loop, or wait until the other loop's turn finishes. |
 | `ReentrantTurnError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError`, `RuntimeError` | Code started by a running turn starts another turn or reset for the same session. | Use `Runner.spawn_turn()` to queue a follow-up turn. |
 | `SessionDeletedError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError` | A running turn stores or rolls back state after its session was deleted. | Notify the user to restart the workflow; a later turn starts a new, empty session. |
@@ -101,6 +101,24 @@ runner = Runner(starting_agent=agent)
 <Callout type="info" title="Loop Limit Protection">
 To prevent infinite retry loops where an agent repeatedly fails a tool call, `Runner` enforces `max_tool_iterations` (default: `10`). If the limit is reached without a final text response, the runner returns a controlled fallback message without hanging.
 </Callout>
+
+## Provider Errors and Built-In Retries
+
+`GeminiEngine`, `OpenAIEngine` (including OpenAI-compatible providers), and `AnthropicEngine` retry transient failures themselves. `ProviderError` reaches your code only after those retries are used up, or for a failure that is not retried:
+
+| | Behavior |
+| :--- | :--- |
+| **Retried** | HTTP `429`, `500`, `502`, `503`, and `504` on all three engines, plus `529` on `AnthropicEngine`; and connection failures, where the request never reached the provider. |
+| **Not retried** | Other HTTP errors (for example `400`, `401`, or `403`), read, write, and pool timeouts, and an attempt that timed out after the request may have reached the provider. |
+| **Attempts** | `max_retries=3` by default: up to 4 requests. |
+| **Delay** | Exponential backoff from `base_delay=1.0` second with up to 25% jitter, capped at `max_delay=10.0` seconds. A `Retry-After` header replaces the computed delay but stays capped at `max_delay`. The wait between attempts is not part of any attempt timeout. |
+| **Timeouts** | `GeminiEngine(timeout_seconds=30.0)` bounds each attempt in total. `OpenAIEngine` and `AnthropicEngine` apply `timeout=60.0` to each connect, read, write, and pool operation separately, so a slowly trickling response can outlast it; a positive `attempt_timeout_seconds` <VersionBadge version="0.4.1" status="stable" /> bounds the whole attempt and raises `ProviderError` without another retry. |
+
+Because the engine has already waited and retried, adding your own exponential backoff around `Runner.run_async()` multiplies the delay without making a different outcome likely. Instead:
+
+* Answer the user with a short "try again later" message; the turn was rolled back, so the next message starts from a clean state.
+* Fail over to an agent or `Runner` that uses a different engine or provider.
+* Tune the engine: `max_retries`, `base_delay`, and `max_delay` on `GeminiEngine`, and, since `0.4.1`, on `OpenAIEngine` and `AnthropicEngine` as keyword-only arguments. Bound the whole turn, retries included, with `turn_timeout`.
 
 ## Transactional Turn Rollback
 
@@ -217,6 +235,7 @@ assert store.get("customer-1029").history == []
 
 ## Best Practices Checklist
 
+- **Do Not Stack Retries:** The engines already retry rate limits, server errors, and connection failures. Handle `ProviderError` with a message or a failover instead of a second backoff loop.
 - **Catch `ChatFlowError`:** Intercept framework exceptions before letting them propagate to HTTP handlers.
 - **Set Bounded Iterations:** Never set `max_tool_iterations` or `max_handoffs_per_turn` to unbounded values.
 - **Return Meaningful Tool Errors:** The model never sees the text of an exception raised by a tool, only a generic error with a `trace_id`. If the model should react to a specific problem (for example a malformed order ID), have the tool **return** a short, user-safe error message instead of raising.

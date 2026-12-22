@@ -67,6 +67,9 @@ jobs:
       - name: i18n parity checks
         run: pnpm run check:i18n
 
+      - name: Translation structure parity
+        run: pnpm run check:translations
+
       - name: Documentation link integrity
         run: pnpm run check:links
 

@@ -149,8 +149,8 @@ describe('Centralized Documentation SEO Policy', () => {
   describe('Sitemap Generator', () => {
     const entries = sitemap();
 
-    it('generates 216 indexable canonical entries (9 static + 3 changelog + 72 v0.5 + 69 v0.4 + 63 v0.3) with zero RC pages', () => {
-      expect(entries.length).toBe(216);
+    it('generates 219 indexable canonical entries (9 static + 3 changelog + 75 v0.5 + 69 v0.4 + 63 v0.3) with zero RC pages', () => {
+      expect(entries.length).toBe(219);
       for (const entry of entries) {
         expect(entry.url).not.toMatch(/rc1|rc2|rc3|prerelease/i);
       }
@@ -179,10 +179,10 @@ describe('Centralized Documentation SEO Policy', () => {
       expect(communityUrls.length).toBe(3);
     });
 
-    it('includes all 24 default v0.5 documentation pages across en, es, and pt-BR', () => {
+    it('includes all 25 default v0.5 documentation pages across en, es, and pt-BR', () => {
       for (const locale of SUPPORTED_LOCALES) {
         const v05Docs = entries.filter((e) => e.url.startsWith(`${SITE_ORIGIN}/${locale}/docs/v0.5`));
-        expect(v05Docs.length).toBe(24);
+        expect(v05Docs.length).toBe(25);
         expect(v05Docs.some((d) => d.url === `${SITE_ORIGIN}/${locale}/docs/v0.5/guides/testing`)).toBe(true);
         expect(v05Docs.find((d) => d.url === `${SITE_ORIGIN}/${locale}/docs/v0.5`)?.priority).toBe(0.9);
       }

@@ -191,6 +191,7 @@ Before requesting phase review or approval to advance:
 * `pnpm run test` (Vitest unit tests pass).
 * `pnpm run test:e2e` (Playwright E2E tests pass).
 * `pnpm run check:i18n` (Message key parity, and docs and changelog translations present, up to date and traceable to a Git `sourceRevision`).
+* `pnpm run check:translations` (Each translated docs page keeps the English structure: identical code examples except comments, and the same headings, table rows and MDX components). Restamping `sourceRevision`/`sourceHash` does not prove a translation says the same thing: update the translated text first.
 * `pnpm run check:links`, `pnpm run check:topics`, `pnpm run check:stable`, and `pnpm run check:version-sync` pass.
 * `pnpm run test:sdk:parity` (Snippets valid against the published SDK releases, and no unpublished SDK names in prose).
 * **SEO & Metadata Validation (for newly created or modified public pages):**

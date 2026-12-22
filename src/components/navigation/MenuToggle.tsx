@@ -1,7 +1,7 @@
 'use client';
 
 import { forwardRef, useSyncExternalStore } from 'react';
-import { motion, MotionConfig } from 'framer-motion';
+import { m, MotionConfig } from 'framer-motion';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 
@@ -36,7 +36,7 @@ export const MenuToggle = forwardRef<HTMLButtonElement, MenuToggleProps>(
           ease: 'easeInOut',
         }}
       >
-        <motion.button
+        <m.button
           ref={ref}
           initial={false}
           type="button"
@@ -52,7 +52,7 @@ export const MenuToggle = forwardRef<HTMLButtonElement, MenuToggleProps>(
           aria-label={active ? t('closeMenu') : t('menu')}
         >
           {/* Top bar -> rotates 45deg to form top-left to bottom-right slash of the X */}
-          <motion.span
+          <m.span
             aria-hidden="true"
             className="absolute h-0.5 w-5 rounded-full bg-current"
             style={{ left: '50%', top: '35%', x: '-50%', y: '-50%' }}
@@ -69,7 +69,7 @@ export const MenuToggle = forwardRef<HTMLButtonElement, MenuToggleProps>(
           />
 
           {/* Middle bar -> rotates -45deg to form bottom-left to top-right stroke */}
-          <motion.span
+          <m.span
             aria-hidden="true"
             className="absolute h-0.5 w-5 rounded-full bg-current"
             style={{ left: '50%', top: '50%', x: '-50%', y: '-50%' }}
@@ -84,7 +84,7 @@ export const MenuToggle = forwardRef<HTMLButtonElement, MenuToggleProps>(
           />
 
           {/* Bottom bar -> half-width, animates to align and complete the X */}
-          <motion.span
+          <m.span
             aria-hidden="true"
             className="absolute h-0.5 w-2.5 rounded-full bg-current"
             style={{
@@ -106,7 +106,7 @@ export const MenuToggle = forwardRef<HTMLButtonElement, MenuToggleProps>(
               },
             }}
           />
-        </motion.button>
+        </m.button>
       </MotionConfig>
     );
   }

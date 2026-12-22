@@ -20,7 +20,7 @@ O Google Gemini e o Anthropic Claude representam duas famílias de modelos avan�
 Na versão estável v0.3.4, o `GeminiEngine` usa o cliente `google-genai` do Google para se comunicar com a Gemini Developer API e executar conversas de múltiplos turnos e chamadas de funções.
 
 <Callout type="info" title="Variante Suportada da API Gemini">
-O `GeminiEngine` suporta a **Gemini Developer API** (chaves de API do Google AI Studio). O Google Cloud Vertex AI não é suportado diretamente por este motor.
+O `GeminiEngine` suporta a **Gemini Developer API** (chaves de API do Google AI Studio). O Google Cloud Vertex AI não é suportado por este motor.
 </Callout>
 
 ### Autenticação e Credenciais
@@ -29,7 +29,7 @@ Na versão estável v0.3.4, o motor lê as credenciais das seguintes fontes, por
 1. `api_key` passada diretamente para `GeminiEngine(api_key="...")` ou `Agent(api_key="...")`.
 2. Variável de ambiente `GEMINI_API_KEY`.
 
-<Callout type="info" title="Opções de credenciais na prévia">
+<Callout type="info" title="Opções de credenciais na v0.4.0">
 <VersionBadge version="0.4.0" status="stable" /> adiciona o fallback `GOOGLE_API_KEY` e a opção `api_key_in_query`. Essas opções não estão disponíveis na versão estável v0.3.4.
 </Callout>
 
@@ -90,7 +90,7 @@ asyncio.run(main())
 
 ### Configuração de Proxy Customizado (v0.4.0)
 
-<VersionBadge version="0.4.0" status="stable" /> Para direcionar requisições do Gemini por um proxy corporativo na prévia, defina `GOOGLE_GEMINI_BASE_URL`. A versão estável v0.3.4 não oferece suporte a essa variável:
+<VersionBadge version="0.4.0" status="stable" /> Para direcionar requisições do Gemini por um proxy corporativo na v0.4.0, defina `GOOGLE_GEMINI_BASE_URL`. A versão estável v0.3.4 não oferece suporte a essa variável:
 
 ```bash
 export GOOGLE_GEMINI_BASE_URL="https://gemini-proxy.internal.corp"

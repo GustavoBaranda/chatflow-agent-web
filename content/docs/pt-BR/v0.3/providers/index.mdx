@@ -1,8 +1,8 @@
 ---
 title: "Visão Geral dos Provedores de LLM"
 description: "Arquitetura de motores, resolução dinâmica de provedores, políticas de segurança e execução de múltiplos modelos no chatflow-agent."
-sourceRevision: "b4b2133"
-sourceHash: "da1e8da7c6fe00f286472fc3de0e172ba692a1ed8600ab5504621cd00829574c"
+sourceRevision: "6fcd921"
+sourceHash: "4424cd81a27e7ece942b8edd978482197415cce3e0741c1edb7c7a8b4e9184d5"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -125,7 +125,7 @@ flowchart TD
 
 ## Regras de Segurança e Isolamento de Credenciais
 
-Uma vulnerabilidade frequente em frameworks multiprovedor é o vazamento de credenciais: envio de chaves de API de nuvem (como `OPENAI_API_KEY`) para proxies corporativos ou gateways de terceiros. O `chatflow-agent` impõe isolamento rigoroso de credenciais:
+Uma vulnerabilidade frequente em frameworks multiprovedor é o vazamento de credenciais: envio de chaves de API de nuvem (como `OPENAI_API_KEY`) para proxies não confiáveis ou gateways de terceiros. O `chatflow-agent` impõe isolamento rigoroso de credenciais:
 
 <Callout type="warn" title="Política de Isolamento de Credenciais">
 Chaves de ambiente (<code>OPENAI_API_KEY</code>, <code>ANTHROPIC_API_KEY</code>, <code>DEEPSEEK_API_KEY</code>) são <strong>transmitidas estritamente apenas para os endpoints oficiais HTTPS de seus provedores</strong>. Informar um <code>base_url</code> customizado sem fornecer uma <code>api_key</code> explícita levanta um <code>ValueError</code> em vez de expor credenciais globais de nuvem.
@@ -163,7 +163,7 @@ Compreender as diferenças arquiteturais entre versões auxilia na escolha da co
 | **Guarda de Credenciais** | `_resolve_api_key` limita chaves de ambiente aos endpoints oficiais exatos e exige credenciais explícitas para URLs remotas customizadas. | Mantém o isolamento *fail-closed*. |
 
 <Callout type="info" title="Pool de Conexões na v0.4.0">
-Na versão estável `v0.3.4`, turnos são executados diretamente via <code>await runner.run_async(...)</code>. Na versão v0.4.0 `v0.4.0`, envolva as execuções do runner dentro de <code>async with runner:</code> para habilitar conexões HTTP persistentes (*keepalive*) compartilhadas entre turnos:
+Na versão estável `v0.3.4`, turnos são executados diretamente via <code>await runner.run_async(...)</code>. Na `v0.4.0`, envolva as execuções do runner dentro de <code>async with runner:</code> para habilitar conexões HTTP persistentes (*keepalive*) compartilhadas entre turnos:
 
 ```python
 # [no-exec: requires real provider engine for turn execution]

@@ -176,7 +176,7 @@ La gestión de sesiones introduce optimizaciones para alta concurrencia en versi
 * TTL de deduplicación de mensajes de 8 días (`DEFAULT_DEDUP_TTL_HOURS = 192`).
 
 ### Mejoras en `v0.4.0`
-* <VersionBadge version="0.4.0" status="stable" /> **Pool Dedicado para E/S Bloqueante:** En `SQLiteSessionStore`, las operaciones de lectura y escritura se delegan a un pool privado de 4 hilos trabajadores (`_BLOCKING_IO_WORKERS = 4`) vía `_run_blocking`. Esto previene que la latencia del disco bloquee el bucle de eventos asíncrono.
+* <VersionBadge version="0.4.0" status="stable" /> **Pool Dedicado para E/S Bloqueante:** En `SQLiteSessionStore` respaldado en archivo, las operaciones de lectura y escritura en disco se delegan a un pool privado de 4 hilos trabajadores (`_BLOCKING_IO_WORKERS = 4`) vía `_run_blocking`. Esto previene que la latencia del disco y los bloqueos de archivo bloqueen el bucle de eventos asíncrono.
 * <VersionBadge version="0.4.0" status="stable" /> **`SessionDeletedError`:** Si una tarea activa intenta interactuar con una sesión eliminada mediante `store.delete(session_id)`, el framework lanza un `SessionDeletedError`.
 * <VersionBadge version="0.4.0" status="stable" /> **Validación Estricta:** Pasar `max_turns <= 0` o `default_max_turns <= 0` produce un `ValueError` inmediato.
 * <VersionBadge version="0.4.0" status="stable" /> **Detección Efímera en SQLite:** Detecta `:memory:` y URIs compartidas para ejecutarlas directamente en el bucle sin sobrecarga de hilos.
@@ -242,4 +242,4 @@ store = SQLiteSessionStore(db_path="app.db", default_max_turns=50)
 No elimines elementos de `session.history` manualmente. Hacerlo puede romper la alternancia entre mensajes de usuario y modelo o separar llamadas a herramientas de sus resultados. Confía siempre en `session._prune_history()` o `session.rollback_to()`.
 
 ### 3. Falta de Agent Resolvers al Reconectar
-Al cargar una sesión persistida desde SQLite, asegúrate de que el `Runner` esté inicializado o invoca `store.set_agent_resolver()`. De lo contrario, se instanciará un agente de reserva sin las herramientas de tu dominio.
+Al cargar una sesión persistida desde una base de datos SQLite respaldada en archivo, asegúrate de que el `Runner` esté inicializado o invoca `store.set_agent_resolver()`. De lo contrario, se instanciará un agente de reserva sin las herramientas de tu dominio.

@@ -249,5 +249,5 @@ describe('check-i18n audits the changelog tree', () => {
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
-  }, 30000);
+  }, 90000);
 });

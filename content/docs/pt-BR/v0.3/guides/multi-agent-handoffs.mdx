@@ -244,7 +244,7 @@ print("Handoff:", response.handoff)
 ## Armadilhas Comuns e Boas Práticas
 
 ### 1. Agentes Inalcançáveis no Registro
-O `Runner` indexa automaticamente todos os agentes alcançáveis a partir da árvore de handoffs do `starting_agent`. Caso um agente seja introduzido de forma dinâmica fora do grafo inicial, registre-o explicitamente:
+O `Runner` indexa automaticamente todos os agentes alcançáveis a partir da árvore de handoffs do `starting_agent`. Caso um agente não esteja vinculado ao grafo, registre-o explicitamente:
 ```python
 # Se um agente for introduzido dinamicamente:
 runner.register_agent(specialist_agent)

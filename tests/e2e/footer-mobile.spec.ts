@@ -44,7 +44,7 @@ test.describe('Mobile Footer Responsive Refinement Suite', () => {
         // 4. Verify creator signature
         const signature = footer.locator('a[href="https://gustavobaranda.com/"]');
         await expect(signature).toBeVisible();
-        await expect(signature.locator('img[src="/brand/gustavo-baranda.svg"]')).toBeVisible();
+        await expect(signature.locator('img[src="/brand/gustavo-baranda-mark.svg"]')).toBeVisible();
 
         // 5. Test Light Mode screenshot
         const themeBtn = page.locator('header button[aria-pressed]').first();

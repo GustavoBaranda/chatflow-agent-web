@@ -32,7 +32,7 @@ chatflow_agent
 
 O SDK não emite métricas nem traces, e os loggers dos motores não registram cargas úteis das requisições, latência ou contagem de tokens. Adicione essa instrumentação na sua aplicação se precisar dela.
 
-<Callout type="info" title="Loggers adicionais na prévia">
+<Callout type="info" title="Loggers adicionais na v0.4.0">
 <VersionBadge version="0.4.0" status="stable" /> adiciona `chatflow_agent.tools` e `chatflow_agent.memory`. A versão estável v0.3.4 não os emite.
 </Callout>
 
@@ -82,7 +82,7 @@ if __name__ == "__main__":
 
 ## Correlação de Traces com `trace_id`
 
-Quando uma ferramenta falha durante a execução, o `Runner` gera automaticamente um UUID `trace_id` e o anexa tanto ao registro interno de log quanto à mensagem enviada ao agente:
+Quando uma ferramenta falha durante a execução, o `Runner` gera automaticamente um UUID aleatório `trace_id` e o anexa tanto ao registro interno de log quanto à mensagem enviada ao agente:
 
 ```text
 [ERROR] 2026-10-30T18:22:15Z chatflow_agent.runner: Tool execution failed [trace_id: 3c9b7e41-0f2d-4e92-bc12-f71e549d8802] - Tool: 'query_database' on agent 'BillingAgent': Error executing tool 'query_database': Connection timed out to db.internal.corp:5432

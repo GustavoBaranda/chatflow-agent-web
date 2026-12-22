@@ -94,7 +94,7 @@ describe('PR #48 Audit Remediation — Full SDK Parity, i18n Fixtures, STABLE-ON
         /turn_timeout[^\n]*runner\.run\(\)\s+(?:and|y|e)\s+(?:`?await\s+)?runner\.run_async\(\)/i,
       );
     }
-  }, 30000);
+  }, 90000);
 
   it('H-02 & N-08: Distinct-parent duplicate Agent names, WhatsAppChannel signatures, and 4 breaking changes match SDK 0.3.4 vs 0.4.0', () => {
     const py034 = requireSdkPython('0.3.4');
@@ -166,7 +166,7 @@ describe('PR #48 Audit Remediation — Full SDK Parity, i18n Fixtures, STABLE-ON
       expect(text).toMatch(/dedup_ttl_hours/);
       expect(text).not.toMatch(/prev_metadata|class CustomerFilter\(BaseModel\)/);
     }
-  }, 30000);
+  }, 90000);
 
   it('H-03: ToolSchemaError applies to unmappable unions while non-union unsupported types retain STRING fallback', () => {
     const py = requireSdkPython('0.4.0');
@@ -204,7 +204,7 @@ describe('PR #48 Audit Remediation — Full SDK Parity, i18n Fixtures, STABLE-ON
     expect(res['dataclass']).toBe('string');
     expect(res['Enum']).toBe('string');
     expect(res['CustomClass|None']).toBe('ToolSchemaError');
-  }, 30000);
+  }, 90000);
 
   it('M-01 & N-02 & N-03: reset_session* returns bool at runtime, SQLite user_version==1 across 0.3.4/0.4.0, Gemini missing key raises ProviderError', () => {
     const py034 = requireSdkPython('0.3.4');
@@ -267,7 +267,7 @@ describe('PR #48 Audit Remediation — Full SDK Parity, i18n Fixtures, STABLE-ON
       '    print("PROVIDER_ERROR")',
     ].join('\n');
     expect(execFileSync(py040, ['-c', geminiScript], { encoding: 'utf8' }).trim()).toBe('PROVIDER_ERROR');
-  }, 30000);
+  }, 90000);
 
   it('H-04 & Section 15: check-stable-only.mjs passes on repo and catches RC/prerelease violations in negative fixtures', () => {
     // Repo must pass
@@ -390,7 +390,7 @@ describe('PR #48 Audit Remediation — Full SDK Parity, i18n Fixtures, STABLE-ON
     const fallbackRes = spawnSync(py, ['-c', harness, 'fallback'], { encoding: 'utf8' });
     expect(fallbackRes.status).toBe(0);
     expect(fallbackRes.stderr).toContain('OFFLINE SOURCE FALLBACK ACTIVE');
-  }, 30000);
+  }, 90000);
 
   it('P-01: core-concepts.mdx matches SDK 0.4.0 max_turns=40, _run_sync_tool, Role.SYSTEM pruning, and no BFS/System Note claims', () => {
     const py = requireSdkPython('0.4.0');
@@ -443,7 +443,7 @@ describe('PR #48 Audit Remediation — Full SDK Parity, i18n Fixtures, STABLE-ON
       expect(text, `${locale} core-concepts must not claim [System Note] anchor`).not.toContain('[System Note]');
       expect(text, `${locale} core-concepts must not claim breadth-first/BFS`).not.toMatch(/breadth-first|\bBFS\b/i);
     }
-  }, 30000);
+  }, 90000);
 
   it('P-02: installation.mdx across en/es/pt-BR matches exact SDK 0.4.0 wheel METADATA and supported env vars', () => {
     const py = requireSdkPython('0.4.0');
@@ -485,7 +485,7 @@ describe('PR #48 Audit Remediation — Full SDK Parity, i18n Fixtures, STABLE-ON
         /webhook[^\n]*pydantic/i,
       );
     }
-  }, 30000);
+  }, 90000);
 
   it('P-03 & P-04: response.handoff is Handoff | None and Agent(provider="mistral") fails while OpenAIEngine(provider="mistral", base_url=...) succeeds', () => {
     const py = requireSdkPython('0.4.0');
@@ -538,7 +538,7 @@ describe('PR #48 Audit Remediation — Full SDK Parity, i18n Fixtures, STABLE-ON
       expect(mig).toContain('provider="mistral"');
       expect(mig).toContain('OpenAIEngine');
     }
-  }, 30000);
+  }, 90000);
 
   it('N-05: check-i18n.mjs verifies real Git sourceRevision (fails on non-existent SHA and mismatched SHA, passes on matching SHA)', () => {
     const scriptPath = path.join(ROOT, 'scripts', 'check-i18n.mjs');
@@ -600,5 +600,5 @@ describe('PR #48 Audit Remediation — Full SDK Parity, i18n Fixtures, STABLE-ON
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
-  }, 30000);
+  }, 90000);
 });

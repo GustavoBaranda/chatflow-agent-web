@@ -122,7 +122,7 @@ test.describe('Navigation, Home, and About Suite', () => {
     const signatureLink = footer.locator('a[href="https://gustavobaranda.com/"]');
     await expect(signatureLink).toBeVisible();
     await expect(signatureLink).toContainText('Gustavo Baranda · © 2026');
-    const signatureImg = signatureLink.locator('img[src="/brand/gustavo-baranda.svg"]');
+    const signatureImg = signatureLink.locator('img[src="/brand/gustavo-baranda-mark.svg"]');
     await expect(signatureImg).toBeVisible();
 
     // Verify GitHub Sponsors link with pink heart in footer (exactly one in bottom attribution, no duplicates in nav columns)

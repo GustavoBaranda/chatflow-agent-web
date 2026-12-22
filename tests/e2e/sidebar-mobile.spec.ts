@@ -57,7 +57,7 @@ test.describe('Mobile Sidebar and Upward Language Selector Suite', () => {
 
       // 5. Verify compact bottom section: attribution, creator signature, sponsor
       await expect(drawer.locator('text=Python SDK released under the MIT License.')).toBeVisible();
-      await expect(drawer.locator('img[src="/brand/gustavo-baranda.svg"]')).toBeVisible();
+      await expect(drawer.locator('img[src="/brand/gustavo-baranda-mark.svg"]')).toBeVisible();
       await expect(drawer.locator('text=Gustavo Baranda · © 2026')).toBeVisible();
       await expect(drawer.locator('a[href="https://github.com/sponsors/GustavoBaranda"]')).toBeVisible();
 

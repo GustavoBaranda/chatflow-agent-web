@@ -1,8 +1,8 @@
 ---
 title: "OpenAI e Endpoints Compatíveis"
 description: "Configuração, presets, gateways customizados e políticas de segurança para OpenAI, Groq, DeepSeek e xAI Grok."
-sourceRevision: "f5a839b"
-sourceHash: "5386393c9295945f526ca3e655948ad0693289f7976ed544943dd834fdcad4b6"
+sourceRevision: "f45ca0e"
+sourceHash: "55cea9e193cf6b4b9def69f25bb293b3f06c82e61b6ed4bc0e1bb3af58dfdf80"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -15,15 +15,19 @@ O `OpenAIEngine` executa modelos que implementam o protocolo padrão `/chat/comp
 
 ## Presets Embutidos de Provedores
 
-Para minimizar a configuração manual de endpoints, o `chatflow-agent` inclui presets validados para os principais provedores compatíveis com a OpenAI:
+Para minimizar a configuração manual de endpoints, o `chatflow-agent` inclui presets para os principais provedores compatíveis com a OpenAI. Cada preset define o endpoint e a variável de ambiente; os nomes de modelo abaixo são exemplos de modelos oferecidos por esses provedores:
 
-| Chave do Provedor | Endpoint Oficial (`base_url`) | Variável de Ambiente | Modelo Padrão |
+| Chave do Provedor | Endpoint Oficial (`base_url`) | Variável de Ambiente | Modelo de Exemplo |
 | :--- | :--- | :--- | :--- |
 | `"openai"` | `https://api.openai.com/v1` | `OPENAI_API_KEY` | `gpt-4o-mini` |
 | `"grok"` / `"xai"` | `https://api.x.ai/v1` | `XAI_API_KEY` | `grok-2` |
 | `"deepseek"` | `https://api.deepseek.com/v1` | `DEEPSEEK_API_KEY` | `deepseek-chat` |
 | `"groq"` | `https://api.groq.com/openai/v1` | `GROQ_API_KEY` | `llama-3.3-70b-versatile` |
 | `"ollama"` | `http://localhost:11434/v1` | `OLLAMA_API_KEY` | `gemma2:9b` |
+
+<Callout type="warn" title="Sempre defina o modelo">
+Um preset não escolhe o modelo. As requisições sempre enviam `Agent.model`, cujo padrão é `gemini-2.5-flash`; por isso, um agente criado apenas com `provider="openai"` (ou outro preset compatível com OpenAI) envia `gemini-2.5-flash` a esse provedor, um modelo que ele não oferece. Defina `model` em todo agente que use o `OpenAIEngine`.
+</Callout>
 
 ## Configurando Modelos Oficiais da OpenAI
 

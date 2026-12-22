@@ -39,11 +39,6 @@
     "prerelease": "Prerelease",
     "prereleaseTrack": "Prerelease release candidate"
   },
-  "prereleaseBanner": {
-    "title": "Prerelease Documentation ({version})",
-    "description": "You are viewing preview documentation for published release chatflow-agent {version}. This release contains prerelease capabilities that are subject to change.",
-    "switchToStable": "Switch to stable documentation ({version})"
-  },
   "theme": {
     "toggle": "Toggle theme",
     "light": "Light",

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { AnimatePresence, motion, MotionConfig } from 'framer-motion';
+import { AnimatePresence, m, MotionConfig } from 'framer-motion';
 import { useTranslations } from 'next-intl';
 import { Link, usePathname } from '@/i18n/navigation';
 import { BookOpen, History, Users, Home, Info, Heart } from 'lucide-react';
@@ -171,7 +171,7 @@ export function MobileDrawer({ isOpen, onClose, triggerRef }: MobileDrawerProps)
             className="fixed inset-0 top-14 z-40 lg:hidden"
           >
             {/* Backdrop overlay covering the entire viewport below the persistent navbar */}
-            <motion.div
+            <m.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -183,7 +183,7 @@ export function MobileDrawer({ isOpen, onClose, triggerRef }: MobileDrawerProps)
             />
 
             {/* Drawer panel anchored below the persistent navbar */}
-            <motion.div
+            <m.div
               ref={drawerRef}
               data-drawer-panel
               variants={menuSlide}
@@ -204,7 +204,7 @@ export function MobileDrawer({ isOpen, onClose, triggerRef }: MobileDrawerProps)
                       ? pathname === '/'
                       : pathname === item.href || pathname.startsWith(`${item.href}/`);
                   return (
-                    <motion.div
+                    <m.div
                       key={item.href}
                       variants={slide}
                       custom={index}
@@ -229,12 +229,12 @@ export function MobileDrawer({ isOpen, onClose, triggerRef }: MobileDrawerProps)
                         />
                         <span>{item.label}</span>
                       </Link>
-                    </motion.div>
+                    </m.div>
                   );
                 })}
 
                 {/* Subtle visual separator before external GitHub link */}
-                <motion.div
+                <m.div
                   variants={slide}
                   custom={navItems.length}
                   initial="initial"
@@ -243,10 +243,10 @@ export function MobileDrawer({ isOpen, onClose, triggerRef }: MobileDrawerProps)
                   className="py-1"
                 >
                   <div className="h-px w-full bg-border/60" role="separator" />
-                </motion.div>
+                </m.div>
 
                 {/* GitHub link in nav */}
-                <motion.div
+                <m.div
                   variants={slide}
                   custom={navItems.length + 1}
                   initial="initial"
@@ -262,11 +262,11 @@ export function MobileDrawer({ isOpen, onClose, triggerRef }: MobileDrawerProps)
                     <GitHubIcon className="h-5 w-5 text-muted-foreground" />
                     <span>{t('github')}</span>
                   </a>
-                </motion.div>
+                </m.div>
               </nav>
 
               {/* Compact Bottom Section: Language Selector, Python SDK Attribution, Creator Signature & Sponsor */}
-              <motion.div
+              <m.div
                 variants={slide}
                 custom={navItems.length + 2}
                 initial="initial"
@@ -322,8 +322,8 @@ export function MobileDrawer({ isOpen, onClose, triggerRef }: MobileDrawerProps)
                     <span>contributors</span>
                   </div>
                 </div>
-              </motion.div>
-            </motion.div>
+              </m.div>
+            </m.div>
           </div>
         </MotionConfig>
       )}

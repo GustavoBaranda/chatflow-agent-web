@@ -10,6 +10,9 @@ import { LanguageSelector } from './LanguageSelector';
 import { ThemeToggle } from './ThemeToggle';
 import { MenuToggle } from './MenuToggle';
 import { MobileDrawer } from './MobileDrawer';
+import { LazyMotion } from 'framer-motion';
+
+const loadMotionFeatures = () => import('./motion-features').then((mod) => mod.default);
 
 export function Navbar() {
   const t = useTranslations('navigation');
@@ -25,7 +28,7 @@ export function Navbar() {
   const isAboutActive = pathname === '/about' || pathname.startsWith('/about/');
 
   return (
-    <>
+    <LazyMotion features={loadMotionFeatures} strict>
       {/* Skip to Content Accessible Link */}
       <a
         href="#main-content"
@@ -168,6 +171,6 @@ export function Navbar() {
         onClose={() => setIsMobileOpen(false)}
         triggerRef={menuToggleRef}
       />
-    </>
+    </LazyMotion>
   );
 }

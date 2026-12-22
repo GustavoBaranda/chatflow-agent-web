@@ -35,6 +35,8 @@ export function AppProviders({
         attribute: 'class',
         defaultTheme: 'light',
         enableSystem: false,
+        // ThemeToggle animates the change itself; keep transitions enabled while it happens.
+        disableTransitionOnChange: false,
       }}
     >
       {children}

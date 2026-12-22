@@ -1,6 +1,6 @@
 'use client';
 
-import { useSyncExternalStore } from 'react';
+import { useSyncExternalStore, type MouseEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { useTheme } from 'next-themes';
 import { useTranslations } from 'next-intl';
@@ -8,6 +8,8 @@ import { MoonIcon, SunIcon } from './ThemeIcons';
 
 const emptySubscribe = () => () => {};
 const motionQuery = '(prefers-reduced-motion: reduce)';
+const THEME_REVEAL_MS = 500;
+const THEME_COLOR_TRANSITION_MS = 400;
 
 function subscribeMotion(notify: () => void) {
   const query = window.matchMedia(motionQuery);
@@ -37,24 +39,48 @@ export function ThemeToggle() {
 
   const isDark = resolvedTheme === 'dark';
 
-  const handleToggle = () => {
+  const handleToggle = (event: MouseEvent<HTMLButtonElement>) => {
     const next = isDark ? 'light' : 'dark';
-    const reduceMotion = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    if (!reduceMotion && typeof document !== 'undefined' && typeof document.startViewTransition === 'function') {
+    if (reducedMotion) {
+      setTheme(next);
+      return;
+    }
+
+    // Reveal the new theme with a circle that grows from the toggle until it covers the page.
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+
+    if (typeof document.startViewTransition === 'function') {
       try {
-        document.startViewTransition(() => {
+        const transition = document.startViewTransition(() => {
           flushSync(() => {
             setTheme(next);
           });
         });
+        transition.ready
+          .then(() => {
+            document.documentElement.animate(
+              { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+              { duration: THEME_REVEAL_MS, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', pseudoElement: '::view-transition-new(root)' },
+            );
+          })
+          .catch(() => {
+            // The theme is already applied; only the reveal animation was skipped.
+          });
         return;
       } catch {
-        // Fall back to direct setTheme if startViewTransition throws or is aborted
+        // Fall back to the color transition below if startViewTransition throws.
       }
     }
 
+    // Browsers without View Transitions: transition colors briefly instead of switching abruptly.
+    const root = document.documentElement;
+    root.classList.add('theme-switching');
     setTheme(next);
+    window.setTimeout(() => root.classList.remove('theme-switching'), THEME_COLOR_TRANSITION_MS);
   };
 
   return (

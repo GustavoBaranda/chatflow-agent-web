@@ -13,15 +13,19 @@ import { VersionBadge } from '@/components/docs/VersionBadge';
 
 ## Built-In Provider Presets
 
-To minimize manual endpoint configuration, `chatflow-agent` bundles verified presets for major OpenAI-compatible providers:
+To minimize manual endpoint configuration, `chatflow-agent` bundles presets for major OpenAI-compatible providers. Each preset sets the endpoint and the environment variable; the model names below are examples of models those providers serve:
 
-| Provider Key | Official Endpoint (`base_url`) | Environment Variable | Default Model |
+| Provider Key | Official Endpoint (`base_url`) | Environment Variable | Example Model |
 | :--- | :--- | :--- | :--- |
 | `"openai"` | `https://api.openai.com/v1` | `OPENAI_API_KEY` | `gpt-4o-mini` |
 | `"grok"` / `"xai"` | `https://api.x.ai/v1` | `XAI_API_KEY` | `grok-2` |
 | `"deepseek"` | `https://api.deepseek.com/v1` | `DEEPSEEK_API_KEY` | `deepseek-chat` |
 | `"groq"` | `https://api.groq.com/openai/v1` | `GROQ_API_KEY` | `llama-3.3-70b-versatile` |
 | `"ollama"` | `http://localhost:11434/v1` | `OLLAMA_API_KEY` | `gemma2:9b` |
+
+<Callout type="warn" title="Always set model">
+A preset does not choose the model. Requests always send `Agent.model`, whose default is `gemini-2.5-flash`, so an agent created with only `provider="openai"` (or another OpenAI-compatible preset) sends `gemini-2.5-flash` to that provider, a model it does not serve. Set `model` on every agent that uses `OpenAIEngine`.
+</Callout>
 
 ## Configuring Official OpenAI Models
 

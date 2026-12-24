@@ -38,7 +38,7 @@ test.describe('Comprehensive Visual and Accessibility Validation', () => {
 
     // Verify brand, links and header
     await expect(page.locator('header a[aria-label="chatflow-agent home"]')).toBeVisible();
-    await expect(page.locator('header nav a[href="/en/docs"]')).toBeVisible();
+    await expect(page.locator('header nav a[href="/en/docs/v0.5"]')).toBeVisible();
     await expect(page.locator('header nav a[href="/en/community"]')).toBeVisible();
   });
 

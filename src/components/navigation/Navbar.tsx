@@ -11,6 +11,7 @@ import { ThemeToggle } from './ThemeToggle';
 import { MenuToggle } from './MenuToggle';
 import { MobileDrawer } from './MobileDrawer';
 import { LazyMotion } from 'framer-motion';
+import { DEFAULT_DOCS_HREF } from '@/config/docs-versions';
 
 const loadMotionFeatures = () => import('./motion-features').then((mod) => mod.default);
 
@@ -83,7 +84,7 @@ export function Navbar() {
               {t('home')}
             </Link>
             <Link
-              href="/docs"
+              href={DEFAULT_DOCS_HREF}
               aria-current={isDocsActive ? 'page' : undefined}
               className={cn(
                 'text-sm transition-colors focus-visible:outline-2 focus-visible:outline-primary',

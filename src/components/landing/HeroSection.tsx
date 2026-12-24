@@ -3,6 +3,7 @@ import { Link } from '@/i18n/navigation';
 import { GitHubIcon } from '@/components/ui/icons';
 import { DEFAULT_DOC_TRACK, DOC_VERSIONS } from '@/config/docs-versions';
 import { ArrowDown, ArrowRight, BookOpen, Sparkles } from 'lucide-react';
+import { DEFAULT_DOCS_HREF } from '@/config/docs-versions';
 
 export function HeroSection() {
   const t = useTranslations('home');
@@ -49,7 +50,7 @@ export function HeroSection() {
 
         {/* Official Documentation -> Internal Localized Route */}
         <Link
-          href="/docs"
+          href={DEFAULT_DOCS_HREF}
           className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-border bg-card px-5 text-sm font-semibold text-foreground shadow-xs transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary w-full sm:w-auto"
         >
           <BookOpen className="h-4 w-4 text-primary" aria-hidden="true" />

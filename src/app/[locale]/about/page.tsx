@@ -18,6 +18,7 @@ import {
   BookOpen,
 } from 'lucide-react';
 import type { Metadata } from 'next';
+import { DEFAULT_DOCS_HREF } from '@/config/docs-versions';
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
@@ -246,7 +247,7 @@ export default async function AboutPage({
             </p>
             <div className="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 sm:gap-4 max-w-xs sm:max-w-none mx-auto w-full">
               <Link
-                href="/docs"
+                href={DEFAULT_DOCS_HREF}
                 className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-xs transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-primary w-full sm:w-auto"
               >
                 <BookOpen className="h-4 w-4" aria-hidden="true" />

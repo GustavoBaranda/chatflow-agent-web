@@ -13,7 +13,7 @@ from chatflow_agent import Agent, Runner, SQLiteSessionStore
 support_agent = Agent(
     name="SupportAgent",
     instructions="You are a helpful customer support agent. Answer questions or delegate.",
-    model="gemini-2.5-flash",
+    model="gemini-3.5-flash-lite",
 )
 
 # 2. Initialize Runner with persistent SQLite session store
@@ -180,7 +180,7 @@ export function CodeShowcase() {
               support_agent = Agent({'\n'}
               {'    '}name=<span className="text-emerald-300">&quot;SupportAgent&quot;</span>,{'\n'}
               {'    '}instructions=<span className="text-emerald-300">&quot;You are a helpful customer support agent. Answer questions or delegate.&quot;</span>,{'\n'}
-              {'    '}model=<span className="text-emerald-300">&quot;gemini-2.5-flash&quot;</span>,{'\n'}
+              {'    '}model=<span className="text-emerald-300">&quot;gemini-3.5-flash-lite&quot;</span>,{'\n'}
               ){'\n\n'}
               <span className="text-slate-500"># 2. Initialize Runner with persistent SQLite session store</span>{'\n'}
               runner = Runner({'\n'}

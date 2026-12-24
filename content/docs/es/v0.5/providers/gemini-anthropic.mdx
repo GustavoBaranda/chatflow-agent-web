@@ -1,8 +1,8 @@
 ---
 title: "Google Gemini y Anthropic Claude"
 description: "Integración de modelos fundacionales de alto rendimiento con Google Gemini REST v1beta y Anthropic Claude Messages API."
-sourceRevision: "4b7f2a6"
-sourceHash: "81a51db321d127812e772d560b3d6251c76370945912a29727dc58b2c57890fd"
+sourceRevision: "6cd51e0"
+sourceHash: "c67450ad9e12c74f8e870a6ae2ed6ebd5c7a8ca0cc35e488a4ec606f17cd3dbe"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -46,7 +46,7 @@ gemini_engine = GeminiEngine(
 
 assistant = Agent(
     name="GeminiAssistant",
-    model="gemini-2.5-flash",
+    model="gemini-3.5-flash-lite",
     engine=gemini_engine,
     instructions="Provide concise, accurate answers.",
 )
@@ -73,7 +73,7 @@ from chatflow_agent import Agent, Runner
 agent = Agent(
     name="Assistant",
     instructions="Provide concise, accurate answers.",
-    model="gemini-2.5-flash",
+    model="gemini-3.5-flash-lite",
 )
 runner = Runner(starting_agent=agent)
 
@@ -86,6 +86,14 @@ async def main():
 
 asyncio.run(main())
 ```
+
+### Firmas de Pensamiento en las Llamadas a Herramientas
+
+<VersionBadge version="0.5.1" status="beta" />
+
+Gemini devuelve un `thoughtSignature` con las llamadas a funciones, y los modelos que lo exigen, como `gemini-3.5-flash-lite`, rechazan la siguiente petición del turno con HTTP 400 si falta. `GeminiEngine` guarda la firma en el campo opcional `ToolCall.thought_signature` (oculto en `repr`), la almacena con la sesión y la reenvía sin cambios. No tienes que gestionarla.
+
+Las llamadas sin firma, de sesiones anteriores o de otros proveedores, reciben el valor de Google `skip_thought_signature_validator` en la primera llamada de cada mensaje del modelo. Las sesiones SQLite existentes se siguen cargando. `OpenAIEngine` y `AnthropicEngine` nunca envían la firma. La versión `0.5.0` la descartaba, así que actualiza si tus agentes de Gemini usan herramientas o transferencias.
 
 ### Configuración de Proxies Personalizados
 
@@ -100,7 +108,7 @@ El motor añade automáticamente `/v1beta` a la URL base.
 
 ## Motor Anthropic Claude
 
-`AnthropicEngine` proporciona integración nativa con Claude 3.5 Sonnet, Claude 3.5 Haiku y Claude 3 Opus de Anthropic a través de la Messages API.
+`AnthropicEngine` proporciona integración nativa con los modelos Claude de Anthropic, como `claude-sonnet-4-6`, a través de la Messages API.
 
 ### Autenticación y Encabezados
 
@@ -127,13 +135,17 @@ claude_engine = AnthropicEngine(
 
 editor = Agent(
     name="Editor",
-    model="claude-3-5-sonnet-20241022",
+    model="claude-sonnet-4-6",
     engine=claude_engine,
     instructions="Edit and refine technical documentation.",
 )
 ```
 
 Desde `v0.4.0`, `AnthropicEngine` acepta un parámetro `max_tokens: int = 4096` solo por palabra clave (validado con `ConfigurationError` para enteros no positivos o booleanos) y registra una advertencia cada vez que Anthropic trunca una respuesta con `stop_reason == "max_tokens"`.
+
+### Herramientas con Modelos de Pensamiento
+
+`AnthropicEngine` no conserva los bloques de pensamiento de Claude entre llamadas a herramientas ([#303](https://github.com/GustavoBaranda/chatflow-agent/issues/303)). Con modelos que piensan de forma predeterminada, como Claude Sonnet 5.5 y 5.6, el razonamiento se pierde entre llamadas y la API puede responder HTTP 400. Para agentes con herramientas, usa un modelo que no piense de forma predeterminada, como `claude-sonnet-4-6`.
 
 ### Reintentos Automáticos y Retroceso con Jitter
 
@@ -160,14 +172,14 @@ claude = AnthropicEngine()
 
 researcher = Agent(
     name="Researcher",
-    model="gemini-2.5-flash",
+    model="gemini-3.5-flash-lite",
     engine=gemini,
     instructions="Gather facts quickly using Gemini's high-throughput processing.",
 )
 
 synthesizer = Agent(
     name="Synthesizer",
-    model="claude-3-5-sonnet-20241022",
+    model="claude-sonnet-4-6",
     engine=claude,
     instructions="Synthesize gathered facts into clear, well-structured prose.",
 )
@@ -181,5 +193,5 @@ runner = Runner(starting_agent=researcher)
 
 En este enjambre:
 1. El **Researcher** opera con Gemini 2.5 Flash para un procesamiento y búsqueda masiva a alta velocidad.
-2. Una vez recopilados los datos, la sesión se transfiere al **Synthesizer** ejecutándose en Claude 3.5 Sonnet.
+2. Una vez recopilados los datos, la sesión se transfiere al **Synthesizer** ejecutándose en Claude Sonnet 4.6.
 3. El historial de mensajes y los IDs de llamadas a herramientas se normalizan automáticamente, evitando cualquier incompatibilidad de formato entre proveedores.

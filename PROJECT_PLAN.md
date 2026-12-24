@@ -227,7 +227,7 @@ Search intent research defines three distinct keyword clusters:
 
 ### 2.4 Technical Documentation SEO
 * Every MDX documentation page includes unique frontmatter (`title`, `description`, `sourceRevision`, `sourceHash`).
-* Grounded exclusively in verified, published SDK APIs: the default `v0.5` track documents `0.5.0` (a final release labeled Beta by the SDK), the `v0.4` track documents `0.4.1`, and the `v0.3` track documents `0.3.4`; prerelease builds are not documented.
+* Grounded exclusively in verified, published SDK APIs: the default `v0.5` track documents `0.5.1` (a final release labeled Beta by the SDK), the `v0.4` track documents `0.4.1`, and the `v0.3` track documents `0.3.4`; prerelease builds are not documented.
 
 ### 2.5 Phase-by-Phase SEO Integration
 * **Stage 3 — Resilience:** Semantic HTTP status codes (`200 OK`, `404 Not Found`, `503 Service Unavailable` with `Retry-After`), zero indexation of maintenance states, zero redirect/rewrite loops, and safe error boundary recovery.

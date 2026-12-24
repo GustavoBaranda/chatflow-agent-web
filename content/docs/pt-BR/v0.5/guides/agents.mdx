@@ -1,8 +1,8 @@
 ---
 title: "Agentes e Instruções Dinâmicas"
 description: "Aprofunde-se na abstração Agent, callables de instruções dinâmicas em tempo de execução, vinculação de ferramentas e parâmetros de configuração no chatflow-agent."
-sourceRevision: "4b7f2a6"
-sourceHash: "5752621c104bd09ff5d4994d54e736f5e20282ab80daa7dd661b369eb9f1624d"
+sourceRevision: "6cd51e0"
+sourceHash: "7d0e76da11351e6f56ea475f36ae6f605a9ddc0d7a22ea8451e290b94040d38b"
 ---
 
 import { VersionBadge } from '@/components/docs/VersionBadge';
@@ -27,7 +27,7 @@ from chatflow_agent import Agent
 agent = Agent(
     name="CustomerSupportAgent",
     instructions="You are a professional customer support assistant.",
-    model="gemini-2.5-flash",
+    model="gemini-3.5-flash-lite",
 )
 ```
 
@@ -37,7 +37,7 @@ agent = Agent(
 | :--- | :--- | :--- | :--- |
 | `name` | `str` | *Obrigatório* | Nome único que identifica o agente na árvore de transferências e nos logs de sessão. |
 | `instructions` | `str \| Callable[[], str]` | *Obrigatório* | Instruções de sistema fornecidas como string estática ou função invocável (*callable*) dinâmica. |
-| `model` | `str` | `"gemini-2.5-flash"` | Identificador do modelo (ex.: `gemini-2.5-flash`, `gpt-4o`, `claude-3-5-sonnet-20241022`). |
+| `model` | `str \| None` | `None` | Identificador do modelo (ex.: `gemini-3.5-flash-lite`, `gpt-5.4-mini`, `claude-sonnet-4-6`). Se omitido, é `gemini-3.5-flash-lite`; <VersionBadge version="0.5.1" status="beta" /> é obrigatório com um `provider` que não seja Gemini ou com uma `base_url`. |
 | `tools` | `list[Tool \| Callable] \| None` | `None` | Lista inicial de instâncias de `Tool` introspectadas ou funções Python convencionais. |
 | `handoffs` | `list[Agent] \| None` | `None` | Lista de agentes pares para os quais este agente pode transferir o diálogo de forma autônoma. |
 | `provider` | `str \| None` | `None` | Nome explícito do provedor (ex.: `"openai"`, `"anthropic"`, `"gemini"`, `"groq"`). |
@@ -48,6 +48,38 @@ agent = Agent(
 <Callout type="info" title="O Modelo Pertence ao Agent, Não ao Engine">
 No <code>chatflow-agent</code>, a string do <code>model</code> é configurada diretamente no <code>Agent</code>, nunca no construtor do <code>Engine</code>. Isso desacopla a camada de conexão de rede das escolhas de modelos específicos, permitindo que diferentes agentes compartilhem uma única instância de motor enquanto consultam tamanhos de modelo distintos.
 </Callout>
+
+### Quando `model` É Obrigatório
+
+<VersionBadge version="0.5.1" status="beta" />
+
+Desde a `0.5.1`, criar um `Agent` com um `provider` que não seja Gemini, ou com qualquer `base_url`, e sem `model` lança `ConfigurationError`. As versões anteriores enviavam o modelo Gemini padrão a esse provedor. Um agente sem `provider` e sem `base_url`, ou com `provider="gemini"` ou `"google"`, continua usando o modelo Gemini padrão:
+
+```python
+# [min-version: 0.5.1]
+# [executable]
+from chatflow_agent import Agent, ConfigurationError
+
+try:
+    Agent(name="Support", instructions="Help customers.", provider="openai")
+except ConfigurationError as error:
+    assert "no 'model'" in str(error)
+
+# Defina model junto com provider
+support = Agent(
+    name="Support",
+    instructions="Help customers.",
+    provider="openai",
+    model="gpt-5.4-mini",
+)
+assert support.model == "gpt-5.4-mini"
+
+# Sem provider nem base_url, o padrão é um modelo Gemini
+assistant = Agent(name="Assistant", instructions="Help customers.")
+assert assistant.model == "gemini-3.5-flash-lite"
+```
+
+A verificação não cobre um motor que você mesmo passa: `Agent(engine=OpenAIEngine(...))` ou `Runner(engine=...)` com um `OpenAIEngine` ou `AnthropicEngine`, e um agente sem `model`, ainda enviam o modelo Gemini padrão ([#301](https://github.com/GustavoBaranda/chatflow-agent/issues/301)). Defina `model` nesses agentes.
 
 ---
 
@@ -68,7 +100,7 @@ triage_agent = Agent(
         "Categorize customer inquiries and transfer technical issues to TechSupportAgent "
         "or billing inquiries to BillingAgent."
     ),
-    model="gemini-2.5-flash",
+    model="gemini-3.5-flash-lite",
 )
 ```
 
@@ -90,7 +122,7 @@ def dynamic_scheduler_prompt() -> str:
 scheduler_agent = Agent(
     name="SchedulerAgent",
     instructions=dynamic_scheduler_prompt,
-    model="gemini-2.5-flash",
+    model="gemini-3.5-flash-lite",
 )
 
 # Resolução em tempo de execução
@@ -124,7 +156,7 @@ support_agent = Agent(
     name="SupportBot",
     instructions="Assist enterprise users.",
     tools=[fetch_user_plan],
-    model="gpt-4o",
+    model="gpt-5.4-mini",
 )
 ```
 
@@ -134,7 +166,7 @@ Adicione ferramentas dinamicamente após a instanciação. Registros duplicados 
 ```python
 from chatflow_agent import Agent, tool
 
-agent = Agent(name="DynamicBot", instructions="Helper", model="gpt-4o")
+agent = Agent(name="DynamicBot", instructions="Helper", model="gpt-5.4-mini")
 
 @tool
 def calculate_tax(amount: float, rate: float = 0.21) -> float:
@@ -151,7 +183,7 @@ Registre uma ferramenta diretamente em uma instância de agente. Isso vincula a 
 ```python
 from chatflow_agent import Agent
 
-agent = Agent(name="AnalyticsBot", instructions="Process metrics", model="gpt-4o")
+agent = Agent(name="AnalyticsBot", instructions="Process metrics", model="gpt-5.4-mini")
 
 @agent.tool(name="query_active_users", description="Count active sessions in the last N minutes.")
 def query_active_users(minutes: int = 15) -> int:
@@ -199,11 +231,11 @@ except ValueError as err:
 ```python
 # [INCORRECT]: Engine constructors do not accept "model"
 from chatflow_agent import Agent, OpenAIEngine
-# engine = OpenAIEngine(model="gpt-4o")  # TypeError!
+# engine = OpenAIEngine(model="gpt-5.4-mini")  # TypeError!
 
 # [CORRECT]: Pass "model" to Agent, and network options to Engine
 engine = OpenAIEngine(api_key="sk-...")
-agent = Agent(name="Writer", instructions="...", model="gpt-4o", engine=engine)
+agent = Agent(name="Writer", instructions="...", model="gpt-5.4-mini", engine=engine)
 ```
 
 ### 2. Modificar Atributos do Agente em Tempo de Execução para Rastrear Estado

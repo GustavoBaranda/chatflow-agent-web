@@ -148,7 +148,7 @@ A custom engine can report usage too: pass `usage=TurnUsage(...)` to the `Engine
 
 ### Universal Tool Call ID Normalization
 
-When multi-agent handoffs occur between different model families (for instance, handing off from Anthropic Claude to OpenAI GPT-4o), historical messages retain tool call IDs issued by the previous model. Because different providers impose conflicting ID validation constraints (for example, OpenAI rejects tool call IDs exceeding 40 characters), `chatflow-agent` uses deterministic replacement:
+When multi-agent handoffs occur between different model families (for instance, handing off from Anthropic Claude to OpenAI), historical messages retain tool call IDs issued by the previous model. Because different providers impose conflicting ID validation constraints (for example, OpenAI rejects tool call IDs exceeding 40 characters), `chatflow-agent` uses deterministic replacement:
 
 ```python
 # [min-version: 0.4.0]
@@ -163,15 +163,15 @@ safe_id = replacement_tool_call_id(original_id)
 
 ## Provider Capabilities Matrix
 
-<VersionBadge version="0.5.0" status="beta" />
+<VersionBadge version="0.5.1" status="beta" />
 
-The three built-in engines share one interface, but their transport, timeouts, and reported data differ. This matrix describes the engine code published in `0.5.0`; model names elsewhere on this site are examples, not a list of tested or certified models.
+The three built-in engines share one interface, but their transport, timeouts, and reported data differ. This matrix describes the engine code published in `0.5.1`; model names elsewhere on this site are examples, not a list of tested or certified models.
 
 | | `GeminiEngine` | `OpenAIEngine` | `AnthropicEngine` |
 | :--- | :--- | :--- | :--- |
 | **Endpoint** | Gemini Developer API `https://generativelanguage.googleapis.com/v1beta`. Vertex AI and Application Default Credentials are not supported. | The preset's endpoint (`openai`, `grok`/`xai`, `groq`, `deepseek`, `ollama`/`gemma`) or any OpenAI-compatible `base_url`. | `https://api.anthropic.com/v1` (Messages API, `anthropic_version="2023-06-01"`). |
 | **Credentials** | `GEMINI_API_KEY`, falling back to `GOOGLE_API_KEY`; sent in the `x-goog-api-key` header unless `api_key_in_query=True`. | The preset's variable (for example `OPENAI_API_KEY`), sent only to that provider's official HTTPS endpoint; the local `ollama` preset reads an optional `OLLAMA_API_KEY`. | `ANTHROPIC_API_KEY`, sent only to the official endpoint. |
-| **Tool calling** | Yes, normalized to `ToolCall`. | Yes, normalized to `ToolCall`. | Yes, normalized to `ToolCall`. |
+| **Tool calling** | Yes, normalized to `ToolCall`; thought signatures are kept. | Yes, normalized to `ToolCall`. | Yes, normalized to `ToolCall`. |
 | **Streaming** | Not supported. | Not supported. | Not supported. |
 | **Token usage** (`EngineTurnResult.usage`) | Input, output, total, and reasoning tokens when the response reports them. | Input, output, and total tokens, and reasoning tokens from `completion_tokens_details`, when reported. | Input and output tokens; `total_tokens` and `reasoning_tokens` are always `None`. |
 | **Retried HTTP statuses** | `429`, `500`, `502`, `503`, `504`. | `429`, `500`, `502`, `503`, `504`. | `429`, `500`, `502`, `503`, `504`, `529`. |
@@ -330,13 +330,22 @@ A whole turn, including every attempt and retry, is still bounded by `Runner.run
 * **Test engine:** `chatflow_agent.testing.ScriptedEngine` replays fixed model turns without calling a provider. See [Testing](/docs/v0.5/guides/testing).
 * No new dependency. Constructor signatures, retries, and engine resolution are unchanged.
 
+## Changes in `v0.5.1`
+
+<VersionBadge version="0.5.1" status="beta" />
+
+* **Required model:** an `Agent` with a non-Gemini `provider` or a `base_url` and no `model` raises `ConfigurationError`. See [When `model` Is Required](/docs/v0.5/guides/agents#when-model-is-required).
+* **Default Gemini model:** `gemini-3.5-flash-lite` replaces `gemini-2.5-flash`, which Google shut down on December 1, 2026.
+* **Gemini tool calls:** thought signatures are kept and sent back. See [Thought Signatures in Tool Calls](/docs/v0.5/providers/gemini-anthropic#thought-signatures-in-tool-calls).
+* **Error messages:** a malformed `base_url` appears as `<invalid URL>` instead of being shown with its credentials.
+
 ## Next Steps
 
 Explore detailed setup guides for each provider:
 
 <Cards>
   <Card title="OpenAI & Compatible Endpoints" href="/en/docs/v0.5/providers/openai">
-    Configure GPT-4o, Groq, DeepSeek, and custom proxy gateways.
+    Configure OpenAI, Groq, DeepSeek, and custom proxy gateways.
   </Card>
   <Card title="Google Gemini & Anthropic Claude" href="/en/docs/v0.5/providers/gemini-anthropic">
     Direct REST Gemini v1beta and Anthropic Messages API integrations.

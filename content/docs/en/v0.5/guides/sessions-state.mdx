@@ -21,7 +21,7 @@ Every conversation session is encapsulated by a `SessionContext` object:
 from chatflow_agent import Agent
 from chatflow_agent.core.memory import SessionContext
 
-agent = Agent(name="Assistant", instructions="Helpful bot", model="gpt-4o")
+agent = Agent(name="Assistant", instructions="Helpful bot", model="gpt-5.4-mini")
 
 session = SessionContext(
     session_id="user-session-1001",
@@ -76,7 +76,7 @@ A fast in-memory dictionary backend. It serializes turns for one session inside 
 from chatflow_agent import Agent, Runner, SessionStore
 
 store = SessionStore(default_max_turns=40)
-agent = Agent(name="Bot", instructions="Assistant", model="gpt-4o")
+agent = Agent(name="Bot", instructions="Assistant", model="gpt-5.4-mini")
 runner = Runner(starting_agent=agent, session_store=store)
 
 # Sessions are created on demand
@@ -162,8 +162,8 @@ To re-bind the persistent session to the actual `Agent` Python instance (with it
 ```python
 from chatflow_agent import Agent, Runner, SQLiteSessionStore
 
-billing = Agent(name="Billing", instructions="Billing specialist", model="gpt-4o")
-support = Agent(name="Support", instructions="Support", handoffs=[billing], model="gpt-4o")
+billing = Agent(name="Billing", instructions="Billing specialist", model="gpt-5.4-mini")
+support = Agent(name="Support", instructions="Support", handoffs=[billing], model="gpt-5.4-mini")
 
 store = SQLiteSessionStore(db_path="agents.db")
 
@@ -367,7 +367,7 @@ agent = Agent(
     name="OrderTrackingAgent",
     instructions="Assist customers with order queries. Use check_order_status.",
     tools=[check_order_status],
-    model="gemini-2.5-flash",
+    model="gemini-3.5-flash-lite",
 )
 
 # Use a file path so sessions and deduplication records survive restarts.

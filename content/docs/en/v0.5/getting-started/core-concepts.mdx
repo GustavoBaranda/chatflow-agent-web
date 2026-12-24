@@ -8,7 +8,7 @@ import { Card, Cards } from 'fumadocs-ui/components/card';
 import { VersionBadge } from '@/components/docs/VersionBadge';
 
 <div className="mb-4">
-  <VersionBadge version="0.5.0" status="beta" />
+  <VersionBadge version="0.5.1" status="beta" />
 </div>
 
 `chatflow-agent` is built around five composable abstractions. Understanding how they interact makes it straightforward to design everything from a single tool-using chatbot to a multi-provider agent swarm.
@@ -19,7 +19,7 @@ An `Agent` (`chatflow_agent.core.agent.Agent`) is a declarative configuration ob
 
 * **`name`** (`str`): Unique identifier within a swarm (e.g., `"TriageAgent"`, `"BillingSpecialist"`). Used to synthesize handoff tool names (`transfer_to_billingspecialist`).
 * **`instructions`** (`str | Callable[[], str]`): The system prompt—either a static string or a zero-argument callable evaluated dynamically at the start of every turn.
-* **`model`** (`str`): Model identifier (default `"gemini-2.5-flash"`).
+* **`model`** (`str | None`): Model identifier. Omitted, the agent uses `"gemini-3.5-flash-lite"`; <VersionBadge version="0.5.1" status="beta" /> it is required with a non-Gemini `provider` or a `base_url`.
 * **`tools`** (`list[Tool | Callable]`): Functions the agent is authorized to execute, validated at runtime by Pydantic (`validate_args=True` by default).
 * **`handoffs`** (`list[Agent]`): Target agents to which this agent can delegate the conversation.
 * **`provider` / `base_url` / `api_key` / `engine`**: Optional routing overrides allowing each agent in a swarm to run on a different LLM provider. Invalid provider names or missing credentials on custom remote endpoints fail fast with `ConfigurationError`.
@@ -36,7 +36,7 @@ def dynamic_prompt() -> str:
 agent = Agent(
     name="SupportSpecialist",
     instructions=dynamic_prompt,
-    model="gpt-4o",
+    model="gpt-5.4-mini",
 )
 
 assert "Current server time:" in agent.get_instructions()

@@ -156,7 +156,7 @@ triage_agent = Agent(
 # Cloud synthesis agent
 synthesis_agent = Agent(
     name="CloudSynthesis",
-    model="gemini-2.5-flash",
+    model="gemini-3.5-flash-lite",
     engine=GeminiEngine(api_key=os.environ.get("GEMINI_API_KEY")),
     instructions="Synthesize public knowledge into structured reports.",
 )

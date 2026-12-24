@@ -19,7 +19,7 @@ Applications interact with `Runner` as the primary interface: your code passes a
 from chatflow_agent import Agent, OpenAIEngine, Runner
 from chatflow_agent.core.memory import SessionStore
 
-starting_agent = Agent(name="Greeter", instructions="Greet users warmly.", model="gpt-4o")
+starting_agent = Agent(name="Greeter", instructions="Greet users warmly.", model="gpt-5.4-mini")
 memory_store = SessionStore()
 engine = OpenAIEngine()
 
@@ -54,8 +54,8 @@ When initialized, the `Runner` recursively traverses `starting_agent` and every 
 # [executable]
 from chatflow_agent import Agent, Runner
 
-billing = Agent(name="Billing", instructions="Billing", model="gpt-4o")
-support = Agent(name="Support", instructions="Support", handoffs=[billing], model="gpt-4o")
+billing = Agent(name="Billing", instructions="Billing", model="gpt-5.4-mini")
+support = Agent(name="Support", instructions="Support", handoffs=[billing], model="gpt-5.4-mini")
 
 runner = Runner(starting_agent=support)
 # Both Support and Billing are automatically indexed
@@ -173,7 +173,7 @@ import asyncio
 
 from chatflow_agent import Agent, Runner
 
-agent = Agent(name="Bot", instructions="Concise assistant", model="gemini-2.5-flash")
+agent = Agent(name="Bot", instructions="Concise assistant", model="gemini-3.5-flash-lite")
 
 async def main() -> None:
     async with Runner(starting_agent=agent) as runner:
@@ -205,7 +205,7 @@ import asyncio
 from chatflow_agent import Agent, Runner
 
 async def main():
-    agent = Agent(name="Bot", instructions="Concise assistant", model="gpt-4o")
+    agent = Agent(name="Bot", instructions="Concise assistant", model="gpt-5.4-mini")
     runner = Runner(starting_agent=agent)
 
     # Process turn asynchronously
@@ -227,7 +227,7 @@ A convenience helper for scripts, interactive REPLs, and unit tests:
 # [no-exec: requires LLM engine for turn response]
 from chatflow_agent import Agent, Runner
 
-agent = Agent(name="Bot", instructions="Concise assistant", model="gpt-4o")
+agent = Agent(name="Bot", instructions="Concise assistant", model="gpt-5.4-mini")
 runner = Runner(starting_agent=agent)
 
 # Runs event loop internally
@@ -257,7 +257,7 @@ The `Runner` execution engine received major concurrency, session-safety, and pe
 # [no-exec: illustrative async connection pool pattern]
 from chatflow_agent import Agent, Runner
 
-agent = Agent(name="Bot", instructions="Helper", model="gemini-2.5-flash")
+agent = Agent(name="Bot", instructions="Helper", model="gemini-3.5-flash-lite")
 runner = Runner(starting_agent=agent)
 
 async def handle_requests():

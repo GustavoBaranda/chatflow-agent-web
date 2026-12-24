@@ -204,7 +204,7 @@ logistics_agent = Agent(
     name="LogisticsCoordinator",
     instructions="Help customers check inventory availability and calculate shipping rates.",
     tools=[calculate_shipping, check_inventory],
-    model="gemini-2.5-flash",
+    model="gemini-3.5-flash-lite",
 )
 
 # 3. Create runner with session store

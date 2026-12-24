@@ -1,8 +1,8 @@
 ---
 title: "Runner e Ciclo de Vida da Execução"
 description: "Guia detalhado sobre o loop conversacional de múltiplos turnos, resolução de motores, fluxo de ferramentas, timeouts e reversão transacional no chatflow-agent."
-sourceRevision: "7aa9d9d"
-sourceHash: "b663b4a777a1b19ea7d2da82132909e6a0c8ae0197fc522188a2e296d159e249"
+sourceRevision: "6cd51e0"
+sourceHash: "e457a17205b7fb6ba7114db7ba7c090d9cddd4ef36bdd85752edb4809cdbfbf8"
 ---
 
 import { VersionBadge } from '@/components/docs/VersionBadge';
@@ -21,7 +21,7 @@ As aplicações interagem com o `Runner` como interface primária: seu código f
 from chatflow_agent import Agent, OpenAIEngine, Runner
 from chatflow_agent.core.memory import SessionStore
 
-starting_agent = Agent(name="Greeter", instructions="Greet users warmly.", model="gpt-4o")
+starting_agent = Agent(name="Greeter", instructions="Greet users warmly.", model="gpt-5.4-mini")
 memory_store = SessionStore()
 engine = OpenAIEngine()
 
@@ -56,8 +56,8 @@ Ao ser inicializado, o `Runner` percorre recursivamente o `starting_agent` e tod
 # [executable]
 from chatflow_agent import Agent, Runner
 
-billing = Agent(name="Billing", instructions="Billing", model="gpt-4o")
-support = Agent(name="Support", instructions="Support", handoffs=[billing], model="gpt-4o")
+billing = Agent(name="Billing", instructions="Billing", model="gpt-5.4-mini")
+support = Agent(name="Support", instructions="Support", handoffs=[billing], model="gpt-5.4-mini")
 
 runner = Runner(starting_agent=support)
 # Tanto Support quanto Billing são indexados automaticamente
@@ -175,7 +175,7 @@ import asyncio
 
 from chatflow_agent import Agent, Runner
 
-agent = Agent(name="Bot", instructions="Concise assistant", model="gemini-2.5-flash")
+agent = Agent(name="Bot", instructions="Concise assistant", model="gemini-3.5-flash-lite")
 
 async def main() -> None:
     async with Runner(starting_agent=agent) as runner:
@@ -207,7 +207,7 @@ import asyncio
 from chatflow_agent import Agent, Runner
 
 async def main():
-    agent = Agent(name="Bot", instructions="Concise assistant", model="gpt-4o")
+    agent = Agent(name="Bot", instructions="Concise assistant", model="gpt-5.4-mini")
     runner = Runner(starting_agent=agent)
 
     # Processar turno assincronamente
@@ -229,7 +229,7 @@ Um utilitário de conveniência para scripts simples, terminais REPL interativos
 # [no-exec: requires LLM engine for turn response]
 from chatflow_agent import Agent, Runner
 
-agent = Agent(name="Bot", instructions="Concise assistant", model="gpt-4o")
+agent = Agent(name="Bot", instructions="Concise assistant", model="gpt-5.4-mini")
 runner = Runner(starting_agent=agent)
 
 # Executa o loop de eventos internamente
@@ -259,7 +259,7 @@ O motor de execução do `Runner` recebeu melhorias essenciais de concorrência,
 # [no-exec: illustrative async connection pool pattern]
 from chatflow_agent import Agent, Runner
 
-agent = Agent(name="Bot", instructions="Helper", model="gemini-2.5-flash")
+agent = Agent(name="Bot", instructions="Helper", model="gemini-3.5-flash-lite")
 runner = Runner(starting_agent=agent)
 
 async def handle_requests():

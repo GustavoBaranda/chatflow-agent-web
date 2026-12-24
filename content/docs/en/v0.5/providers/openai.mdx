@@ -9,7 +9,7 @@ import { Step, Steps } from 'fumadocs-ui/components/steps';
 import { Card, Cards } from 'fumadocs-ui/components/card';
 import { VersionBadge } from '@/components/docs/VersionBadge';
 
-`OpenAIEngine` powers models implementing the standard OpenAI `/chat/completions` protocol. Beyond official OpenAI models (such as GPT-4o and o3-mini), this universal engine connects directly to xAI Grok, DeepSeek, Groq, local inference servers (vLLM, LM Studio), and internal corporate API gateways.
+`OpenAIEngine` powers models implementing the standard OpenAI `/chat/completions` protocol. Beyond official OpenAI models (such as `gpt-5.4-mini`), this universal engine connects directly to xAI Grok, DeepSeek, Groq, local inference servers (vLLM, LM Studio), and internal corporate API gateways.
 
 ## Built-In Provider Presets
 
@@ -17,14 +17,14 @@ To minimize manual endpoint configuration, `chatflow-agent` bundles presets for 
 
 | Provider Key | Official Endpoint (`base_url`) | Environment Variable | Example Model |
 | :--- | :--- | :--- | :--- |
-| `"openai"` | `https://api.openai.com/v1` | `OPENAI_API_KEY` | `gpt-4o-mini` |
-| `"grok"` / `"xai"` | `https://api.x.ai/v1` | `XAI_API_KEY` | `grok-2` |
+| `"openai"` | `https://api.openai.com/v1` | `OPENAI_API_KEY` | `gpt-5.4-mini` |
+| `"grok"` / `"xai"` | `https://api.x.ai/v1` | `XAI_API_KEY` | `grok-4.7` |
 | `"deepseek"` | `https://api.deepseek.com/v1` | `DEEPSEEK_API_KEY` | `deepseek-chat` |
 | `"groq"` | `https://api.groq.com/openai/v1` | `GROQ_API_KEY` | `llama-3.3-70b-versatile` |
 | `"ollama"` | `http://localhost:11434/v1` | `OLLAMA_API_KEY` | `gemma2:9b` |
 
 <Callout type="warn" title="Always set model">
-A preset does not choose the model. Requests always send `Agent.model`, whose default is `gemini-2.5-flash`, so an agent created with only `provider="openai"` (or another OpenAI-compatible preset) sends `gemini-2.5-flash` to that provider, a model it does not serve. Set `model` on every agent that uses `OpenAIEngine`.
+A preset does not choose the model. Since `0.5.1`, an `Agent` with a non-Gemini `provider` or a `base_url` and no `model` raises `ConfigurationError` when it is created; earlier versions sent the default Gemini model to that provider. The check does not cover an engine you pass yourself: `Agent(engine=OpenAIEngine(...))` or `Runner(engine=...)` with an `OpenAIEngine` or `AnthropicEngine`, and an agent without `model`, still sends the default Gemini model ([#301](https://github.com/GustavoBaranda/chatflow-agent/issues/301)). Set `model` on those agents.
 </Callout>
 
 ## Configuring Official OpenAI Models
@@ -39,7 +39,7 @@ from chatflow_agent.core.engines.openai_compatible import OpenAIEngine
 # Option 1: Implicit engine resolution via model name prefix
 analyst = Agent(
     name="Analyst",
-    model="gpt-4o",
+    model="gpt-5.4-mini",
     instructions="Analyze structured operational data.",
 )
 
@@ -47,7 +47,7 @@ analyst = Agent(
 writer = Agent(
     name="Writer",
     provider="openai",
-    model="gpt-4o-mini",
+    model="gpt-5.4-mini",
     instructions="Draft concise summaries.",
 )
 
@@ -59,7 +59,7 @@ custom_engine = OpenAIEngine(
 )
 senior_agent = Agent(
     name="SeniorAgent",
-    model="gpt-4o",
+    model="gpt-5.4-mini",
     engine=custom_engine,
     instructions="Review critical business decisions.",
 )
@@ -120,7 +120,7 @@ from chatflow_agent import Agent
 grok_agent = Agent(
     name="GrokAgent",
     provider="grok",
-    model="grok-2",
+    model="grok-4.7",
     instructions="Provide witty and technically precise answers.",
 )
 ```
@@ -183,10 +183,15 @@ OpenAI enforces a strict maximum length of 40 characters on `tool_call_id` in fu
 1. **Deterministic Replacement & Stateless Fallback IDs:** With `provider="openai"`, if a historical message contains a tool call ID that is empty or longer than 40 characters, `OpenAIEngine` sends a deterministic SHA-256 derived identifier instead (`call_` + 24 hex characters), the same in the call and in its result. When an OpenAI-compatible response omits a tool call `id`, `OpenAIEngine` generates a unique stateless 29-character synthetic ID (`call_<24 hex>`) so tool calls across multiple turns never collide.
 2. **Schema Type Normalization:** The engine automatically normalizes JSON schema parameter types (`_lowercase_schema_types`) while preserving custom property schemas, ensuring tool compatibility across different OpenAI model versions.
 
+## Tools with Reasoning Models
+
+`OpenAIEngine` uses Chat Completions and cannot send `reasoning_effort`. GPT-5.6 and GPT-6 models reason by default, and Chat Completions rejects their tools, handoffs included, unless `reasoning_effort="none"` ([#302](https://github.com/GustavoBaranda/chatflow-agent/issues/302)). For agents with tools, use a model that does not reason by default, such as `gpt-5.4-mini`.
+
 ## Troubleshooting
 
 | Error | Cause | Resolution |
 | :--- | :--- | :--- |
 | `ConfigurationError: A custom or unofficial base_url was provided ... without an explicit api_key` | Security guard detected a custom `base_url` while `api_key` was not explicitly passed (note: `ConfigurationError` is a subclass of `ValueError`). | Pass `api_key="your-key"` or `api_key=""` explicitly to confirm the destination host. |
+| `ConfigurationError: Agent '...' uses provider 'openai' but no 'model'. ...` | Since `0.5.1`, a non-Gemini `provider` or a `base_url` requires `model`. | Pass `model` with a model that provider or endpoint serves. |
 | `ProviderError: 401 Unauthorized` | Invalid or expired API key. | Verify `OPENAI_API_KEY`, `GROQ_API_KEY`, or `DEEPSEEK_API_KEY` in your environment. |
 | `ProviderError: 429 Too Many Requests` | Rate limit or quota exhaustion. | Implement rate limiting, upgrade your tier, or fall back to an alternate provider preset. |

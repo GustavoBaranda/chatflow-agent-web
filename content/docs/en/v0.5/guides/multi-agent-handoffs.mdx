@@ -39,13 +39,13 @@ from chatflow_agent import Agent
 billing_agent = Agent(
     name="BillingSpecialist",
     instructions="Handle payments, invoice queries, and subscription upgrades.",
-    model="gemini-2.5-flash",
+    model="gemini-3.5-flash-lite",
 )
 
 technical_agent = Agent(
     name="TechnicalSupport",
     instructions="Diagnose software bugs, API errors, and configuration issues.",
-    model="gemini-2.5-flash",
+    model="gemini-3.5-flash-lite",
 )
 
 # Triage agent routes to specialists
@@ -56,7 +56,7 @@ triage_agent = Agent(
         "Transfer billing questions to BillingSpecialist and technical questions to TechnicalSupport."
     ),
     handoffs=[billing_agent, technical_agent],
-    model="gemini-2.5-flash",
+    model="gemini-3.5-flash-lite",
 )
 ```
 
@@ -68,8 +68,8 @@ Specialists often need to transfer users back and forth. Use `agent.add_handoff(
 # [executable]
 from chatflow_agent import Agent
 
-support = Agent(name="Support", instructions="General support", model="gpt-4o")
-billing = Agent(name="Billing", instructions="Billing support", model="gpt-4o")
+support = Agent(name="Support", instructions="General support", model="gpt-5.4-mini")
+billing = Agent(name="Billing", instructions="Billing support", model="gpt-5.4-mini")
 
 # Establish bidirectional handoff
 support.add_handoff(billing)
@@ -147,7 +147,7 @@ Since `0.5.0`, booleans, non-integers, and out-of-range values for either limit 
 ```python
 from chatflow_agent import Agent, Runner
 
-triage = Agent(name="Triage", instructions="...", model="gpt-4o")
+triage = Agent(name="Triage", instructions="...", model="gpt-5.4-mini")
 
 # Configure stricter turn limits for high-throughput or low-cost endpoints
 runner = Runner(
@@ -200,14 +200,14 @@ billing_agent = Agent(
     name="BillingAgent",
     instructions="Assist with refunds and payment disputes. Use issue_refund when appropriate.",
     tools=[issue_refund],
-    model="gemini-2.5-flash",
+    model="gemini-3.5-flash-lite",
 )
 
 tech_agent = Agent(
     name="TechSupportAgent",
     instructions="Assist with software errors. Use lookup_kb_article for troubleshooting.",
     tools=[lookup_kb_article],
-    model="gemini-2.5-flash",
+    model="gemini-3.5-flash-lite",
 )
 
 # 3. Triage agent
@@ -218,7 +218,7 @@ triage_agent = Agent(
         "Transfer billing/refund issues to BillingAgent and technical bugs to TechSupportAgent."
     ),
     handoffs=[billing_agent, tech_agent],
-    model="gemini-2.5-flash",
+    model="gemini-3.5-flash-lite",
 )
 
 # 4. Allow specialists to hand off back to triage if needed

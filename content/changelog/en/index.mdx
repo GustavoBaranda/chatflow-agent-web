@@ -3,13 +3,39 @@ title: Changelog
 description: Release history of the chatflow-agent Python SDK, from the latest stable version back to the first public release, with upgrade notes for each line.
 ---
 
-Releases of `chatflow-agent` published on PyPI, newest first; builds published before a final release are not listed. Each entry summarizes what changed and, when needed, what to check before upgrading. The complete technical record, with issue and pull request references and contributor credits, is in the [SDK changelog on GitHub](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.0/CHANGELOG.md).
+Releases of `chatflow-agent` published on PyPI, newest first; builds published before a final release are not listed. Each entry summarizes what changed and, when needed, what to check before upgrading. The complete technical record, with issue and pull request references and contributor credits, is in the [SDK changelog on GitHub](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.1/CHANGELOG.md).
 
 ## 0.5 release line
 
+<Release version="0.5.1" date="2026-12-24">
+
+Fixes for the `0.5` Beta. One change can break existing code: an `Agent` with a non-Gemini `provider` or a `base_url` must now set `model`. This site documents `0.5.1` on the `v0.5` track.
+
+#### Changed
+
+- `Agent` raises `ConfigurationError` when it is created with a non-Gemini `provider` or a `base_url` and no `model`. Earlier versions sent the default Gemini model to that provider.
+- The default Gemini model is `gemini-3.5-flash-lite`. Google shut down `gemini-2.5-flash` on December 1, 2026.
+- `WhatsAppChannel` defaults to Graph API `v26.0`. Meta retires `v21.0` on January 21, 2027; pass `api_version` to pin another version.
+
+#### Fixed
+
+- Gemini tool calls keep their thought signatures, in the new optional `ToolCall.thought_signature` field. Without them, tool calls and handoffs failed with HTTP 400 on models that require them. Existing SQLite sessions keep loading.
+- Configuration errors no longer show credentials from a malformed `base_url`; it appears as `<invalid URL>`.
+
+#### Known issues
+
+- An agent without `model` that uses an explicit `OpenAIEngine` or `AnthropicEngine`, through `Agent(engine=...)` or `Runner(engine=...)`, still sends the default Gemini model. Pass `model`.
+
+#### Check when upgrading from 0.5.0
+
+- Set `model` on every agent that has a non-Gemini `provider`, a `base_url`, or its own OpenAI or Anthropic engine.
+- If you depend on a specific Graph API version, pass `api_version` to `WhatsAppChannel`.
+
+</Release>
+
 <Release version="0.5.0" date="2026-12-21">
 
-Beta release with breaking changes. The SDK now classifies the project as `Development Status :: 4 - Beta`. This site documents `0.5.0` on the `v0.5` track; `0.4.1` stays documented on the `v0.4` track. Read the [migration guide from 0.4.x to 0.5.0](/en/docs/v0.5/getting-started/migration) before upgrading.
+Beta release with breaking changes. The SDK now classifies the project as `Development Status :: 4 - Beta`. `0.4.1` stays documented on the `v0.4` track. Read the [migration guide from 0.4.x to 0.5](/en/docs/v0.5/getting-started/migration) before upgrading.
 
 #### Breaking changes from 0.4.x
 

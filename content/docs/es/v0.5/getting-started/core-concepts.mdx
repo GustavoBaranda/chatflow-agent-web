@@ -1,8 +1,8 @@
 ---
 title: Conceptos Fundamentales
 description: Análisis profundo de las cinco abstracciones fundamentales de chatflow-agent — Agents, Runners, Engines, Tools y Sessions.
-sourceRevision: "f5a839b"
-sourceHash: "34aa2143580f015e61e8c70ef294ca79523a700863e0513b5f507c81f418d371"
+sourceRevision: "6cd51e0"
+sourceHash: "71985f6c2d6b1a2609333dc284adada8679833fe06a52255f514229f73b4360f"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -10,7 +10,7 @@ import { Card, Cards } from 'fumadocs-ui/components/card';
 import { VersionBadge } from '@/components/docs/VersionBadge';
 
 <div className="mb-4">
-  <VersionBadge version="0.5.0" status="beta" />
+  <VersionBadge version="0.5.1" status="beta" />
 </div>
 
 `chatflow-agent` está construido alrededor de cinco abstracciones componibles. Entender cómo interactúan facilita diseñar desde un chatbot con herramientas hasta un enjambre multi-proveedor.
@@ -21,7 +21,7 @@ Un `Agent` (`chatflow_agent.core.agent.Agent`) es un objeto declarativo que repr
 
 * **`name`** (`str`): Identificador único dentro de un enjambre (ej. `"TriageAgent"`, `"BillingSpecialist"`). Se utiliza para sintetizar herramientas de handoff (`transfer_to_billingspecialist`).
 * **`instructions`** (`str | Callable[[], str]`): El prompt del sistema — una cadena estática o una función sin argumentos evaluada dinámicamente al inicio de cada turno.
-* **`model`** (`str`): Identificador del modelo (por defecto `"gemini-2.5-flash"`).
+* **`model`** (`str | None`): Identificador del modelo. Si se omite, el agente usa `"gemini-3.5-flash-lite"`; <VersionBadge version="0.5.1" status="beta" /> es obligatorio con un `provider` que no sea Gemini o con una `base_url`.
 * **`tools`** (`list[Tool | Callable]`): Funciones autorizadas que el agente puede invocar, validadas en tiempo de ejecución con Pydantic (`validate_args=True` por defecto).
 * **`handoffs`** (`list[Agent]`): Agentes destino a los que este agente puede delegar la conversación.
 * **`provider` / `base_url` / `api_key` / `engine`**: Anulaciones opcionales de enrutamiento para que cada agente de un enjambre opere con un proveedor LLM distinto. Los nombres de proveedor inválidos o la falta de credenciales en endpoints remotos personalizados fallan inmediatamente con `ConfigurationError`.
@@ -38,7 +38,7 @@ def dynamic_prompt() -> str:
 agent = Agent(
     name="SupportSpecialist",
     instructions=dynamic_prompt,
-    model="gpt-4o",
+    model="gpt-5.4-mini",
 )
 
 assert "Current server time:" in agent.get_instructions()

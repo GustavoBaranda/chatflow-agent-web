@@ -71,7 +71,7 @@ const LEGACY_V04_ALIASES = new Set([
 
 const LEGACY_V03_ALIASES = new Set(['v0.3.4', '0.3.4']);
 
-const LEGACY_V05_ALIASES = new Set(['v0.5.0', '0.5.0']);
+const LEGACY_V05_ALIASES = new Set(['v0.5.0', '0.5.0', 'v0.5.1', '0.5.1']);
 
 /**
  * Resolve a valid unversioned, RC, or full patch documentation path to its canonical track path.

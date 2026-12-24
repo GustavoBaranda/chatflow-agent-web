@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import type { Metadata } from 'next';
 import { DEFAULT_DOC_TRACK } from '@/config/docs-versions';
+import { DEFAULT_DOCS_HREF } from '@/config/docs-versions';
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
@@ -192,7 +193,7 @@ export default async function CommunityPage({
               </div>
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0 w-full sm:w-auto">
                 <Link
-                  href="/docs"
+                  href={DEFAULT_DOCS_HREF}
                   className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-xs transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-primary w-full sm:w-auto"
                 >
                   <span>{t('featuredDocsAction')}</span>

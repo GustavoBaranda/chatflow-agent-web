@@ -313,4 +313,20 @@ test.describe('Documentation Versioning & Navigation E2E Suite (0.5.1 default, 0
     expect(text).toContain('Disallow: /api/');
     expect(text).toContain('Sitemap: https://chatflowagent.org/sitemap.xml');
   });
+
+  test('settles network requests on versioned docs and keeps Docs active in the mobile menu', async ({ page }) => {
+    // Regression: prefetching a link to the redirected /docs route repeated forever on Next.js 16.5.
+    const redirectedPrefetches: string[] = [];
+    page.on('request', (request) => {
+      if (/\/en\/docs\?_rsc=/.test(request.url())) redirectedPrefetches.push(request.url());
+    });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/en/docs/v0.4');
+    await page.waitForLoadState('networkidle');
+    expect(redirectedPrefetches).toHaveLength(0);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator('header button[aria-controls="mobile-navigation"]').click();
+    await expect(page.locator('#mobile-navigation nav a[href="/en/docs/v0.5"]')).toHaveAttribute('aria-current', 'page');
+  });
 });

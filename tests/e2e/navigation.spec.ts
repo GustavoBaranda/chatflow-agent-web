@@ -25,7 +25,7 @@ test.describe('Navigation, Home, and About Suite', () => {
 
     // Header nav links (Home, Docs, Community, About)
     await expect(page.locator('header nav a[href="/en"]')).toBeVisible();
-    await expect(page.locator('header nav a[href="/en/docs"]')).toBeAttached();
+    await expect(page.locator('header nav a[href="/en/docs/v0.5"]')).toBeAttached();
     await expect(page.locator('header nav a[href="/en/community"]')).toBeAttached();
     await expect(page.locator('header nav a[href="/en/about"]')).toBeVisible();
 
@@ -58,7 +58,7 @@ test.describe('Navigation, Home, and About Suite', () => {
     const getStartedBtn = page.locator('a[href="#quickstart"]').first();
     await expect(getStartedBtn).toBeVisible();
 
-    const docsBtn = page.locator('section[aria-labelledby="hero-title"] a[href="/en/docs"]');
+    const docsBtn = page.locator('section[aria-labelledby="hero-title"] a[href="/en/docs/v0.5"]');
     await expect(docsBtn).toBeVisible();
 
     const chatflowConceptsLink = page.locator(
@@ -354,7 +354,7 @@ test.describe('Navigation, Home, and About Suite', () => {
     await expect(drawer).toBeVisible();
 
     await expect(drawer.locator('nav a[href="/pt-BR"]')).toContainText('Início');
-    await expect(drawer.locator('a[href="/pt-BR/docs"]')).toContainText('Documentação');
+    await expect(drawer.locator('a[href="/pt-BR/docs/v0.5"]')).toContainText('Documentação');
     await expect(drawer.locator('a[href="/pt-BR/community"]')).toContainText('Comunidade');
     await expect(drawer.locator('a[href="/pt-BR/about"]')).toContainText('Sobre');
   });

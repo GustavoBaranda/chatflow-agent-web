@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { Link } from '@/i18n/navigation';
 import { useTranslations } from 'next-intl';
 import { RotateCcw, Home, BookOpen, Info, Bug, ArrowUpRight } from 'lucide-react';
+import { DEFAULT_DOCS_HREF } from '@/config/docs-versions';
 
 interface ErrorProps {
   error: Error & { digest?: string };
@@ -114,7 +115,7 @@ export default function LocalizedError({ error, reset }: ErrorProps) {
           </p>
           <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2.5">
             <Link
-              href="/docs"
+              href={DEFAULT_DOCS_HREF}
               className="inline-flex items-center gap-1.5 rounded-lg border border-border/70 bg-card/60 px-3.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-card hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
             >
               <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />

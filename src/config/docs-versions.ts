@@ -40,6 +40,12 @@ export interface DocVersionConfig {
 
 /** Track served by unversioned /docs routes and preselected in the version selector. */
 export const DEFAULT_DOC_TRACK: DocVersionTrack = 'v0.5';
+
+/**
+ * Documentation entry link for navigation. It names the default track because
+ * `/docs` redirects, and prefetching a redirected route can repeat forever.
+ */
+export const DEFAULT_DOCS_HREF = `/docs/${DEFAULT_DOC_TRACK}`;
 /** Previous release line, kept selectable after the default track moved on. */
 export const PREVIOUS_STABLE_TRACK: DocVersionTrack = 'v0.4';
 

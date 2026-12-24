@@ -1,17 +1,43 @@
 ---
 title: Historial de versiones
 description: Historial de versiones del SDK de Python chatflow-agent, desde la última versión estable hasta la primera publicación, con notas de actualización para cada línea.
-sourceRevision: "ff843d9"
-sourceHash: "3eba62534d34c8b46ed23a1248d712982c990fff0c82cfadaee81ef6c851aed5"
+sourceRevision: "187030e"
+sourceHash: "456e1328f6a7295700776bcc45a270e87371086bb2e2186c68630db65024c36a"
 ---
 
-Versiones de `chatflow-agent` publicadas en PyPI, de la más reciente a la más antigua; no se listan las compilaciones publicadas antes de una versión final. Cada entrada resume qué cambió y, cuando hace falta, qué revisar antes de actualizar. El registro técnico completo, con referencias a issues y pull requests y el reconocimiento a cada colaborador, está en el [changelog del SDK en GitHub](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.0/CHANGELOG.md).
+Versiones de `chatflow-agent` publicadas en PyPI, de la más reciente a la más antigua; no se listan las compilaciones publicadas antes de una versión final. Cada entrada resume qué cambió y, cuando hace falta, qué revisar antes de actualizar. El registro técnico completo, con referencias a issues y pull requests y el reconocimiento a cada colaborador, está en el [changelog del SDK en GitHub](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.1/CHANGELOG.md).
 
 ## Línea 0.5
 
+<Release version="0.5.1" date="2026-12-24">
+
+Correcciones para la Beta `0.5`. Un cambio puede romper código existente: un `Agent` con un `provider` que no sea Gemini o con una `base_url` ahora tiene que definir `model`. Este sitio documenta `0.5.1` en la línea `v0.5`.
+
+#### Cambios
+
+- `Agent` lanza `ConfigurationError` cuando se crea con un `provider` que no sea Gemini o con una `base_url` y sin `model`. Las versiones anteriores enviaban el modelo de Gemini por defecto a ese proveedor.
+- El modelo de Gemini por defecto es `gemini-3.5-flash-lite`. Google apagó `gemini-2.5-flash` el 1 de diciembre de 2026.
+- `WhatsAppChannel` usa la Graph API `v26.0` por defecto. Meta retira `v21.0` el 21 de enero de 2027; pasá `api_version` para fijar otra versión.
+
+#### Correcciones
+
+- Las llamadas a herramientas de Gemini conservan sus firmas de pensamiento, en el nuevo campo opcional `ToolCall.thought_signature`. Sin ellas, las llamadas a herramientas y las transferencias fallaban con HTTP 400 en los modelos que las exigen. Las sesiones SQLite existentes se siguen cargando.
+- Los errores de configuración ya no muestran las credenciales de una `base_url` mal formada; aparece como `<invalid URL>`.
+
+#### Problemas conocidos
+
+- Un agente sin `model` que usa un `OpenAIEngine` o un `AnthropicEngine` explícito, mediante `Agent(engine=...)` o `Runner(engine=...)`, sigue enviando el modelo de Gemini por defecto. Pasá `model`.
+
+#### Qué revisar al actualizar desde 0.5.0
+
+- Definí `model` en cada agente que tenga un `provider` que no sea Gemini, una `base_url` o su propio motor de OpenAI o Anthropic.
+- Si dependés de una versión específica de la Graph API, pasá `api_version` a `WhatsAppChannel`.
+
+</Release>
+
 <Release version="0.5.0" date="2026-12-21">
 
-Versión Beta con cambios incompatibles. El SDK ahora clasifica el proyecto como `Development Status :: 4 - Beta`. Este sitio documenta `0.5.0` en la línea `v0.5`; `0.4.1` sigue documentada en la línea `v0.4`. Leé la [guía de migración de 0.4.x a 0.5.0](/es/docs/v0.5/getting-started/migration) antes de actualizar.
+Versión Beta con cambios incompatibles. El SDK ahora clasifica el proyecto como `Development Status :: 4 - Beta`. `0.4.1` sigue documentada en la línea `v0.4`. Leé la [guía de migración de 0.4.x a 0.5](/es/docs/v0.5/getting-started/migration) antes de actualizar.
 
 #### Cambios incompatibles desde 0.4.x
 

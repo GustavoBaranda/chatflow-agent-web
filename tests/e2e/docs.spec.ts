@@ -18,7 +18,7 @@ test.describe('Documentation Engine E2E Suite', () => {
     // Navbar presence and links verification
     const nav = page.locator('header nav[aria-label="Main navigation"]');
     await expect(nav).toBeVisible();
-    await expect(page.locator('header nav a[href="/en/docs"]')).toBeVisible();
+    await expect(page.locator('header nav a[href="/en/docs/v0.5"]')).toBeVisible();
     await expect(page.locator('header nav a[href="/en/community"]')).toBeVisible();
     await expect(page.locator('header nav a[href="/en/about"]')).toBeVisible();
 
@@ -55,7 +55,7 @@ test.describe('Documentation Engine E2E Suite', () => {
     // Localized Navbar verification
     const nav = page.locator('header nav[aria-label="Main navigation"]');
     await expect(nav).toBeVisible();
-    await expect(page.locator('header nav a[href="/es/docs"]')).toBeVisible();
+    await expect(page.locator('header nav a[href="/es/docs/v0.5"]')).toBeVisible();
     await expect(page.locator('header nav a[href="/es/community"]')).toBeVisible();
     await expect(page.locator('header nav a[href="/es/about"]')).toBeVisible();
 
@@ -78,7 +78,7 @@ test.describe('Documentation Engine E2E Suite', () => {
     // Localized Navbar verification
     const nav = page.locator('header nav[aria-label="Main navigation"]');
     await expect(nav).toBeVisible();
-    await expect(page.locator('header nav a[href="/pt-BR/docs"]')).toBeVisible();
+    await expect(page.locator('header nav a[href="/pt-BR/docs/v0.5"]')).toBeVisible();
     await expect(page.locator('header nav a[href="/pt-BR/community"]')).toBeVisible();
     await expect(page.locator('header nav a[href="/pt-BR/about"]')).toBeVisible();
 
@@ -97,7 +97,7 @@ test.describe('Documentation Engine E2E Suite', () => {
     await page.waitForLoadState('networkidle');
 
     // Click Docs link in Navbar
-    const docsLink = page.locator('header nav a[href="/en/docs"]').first();
+    const docsLink = page.locator('header nav a[href="/en/docs/v0.5"]').first();
     await docsLink.click();
     await page.waitForURL(/\/en\/docs/);
     await expect(page).toHaveURL(/\/en\/docs/);

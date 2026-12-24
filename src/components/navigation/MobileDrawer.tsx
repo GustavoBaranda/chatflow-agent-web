@@ -9,6 +9,7 @@ import { GitHubIcon } from '@/components/ui/icons';
 import { cn } from '@/lib/utils';
 import { LanguageSelector } from './LanguageSelector';
 import { menuSlide, slide } from './Animation';
+import { DEFAULT_DOCS_HREF } from '@/config/docs-versions';
 
 interface MobileDrawerProps {
   isOpen: boolean;
@@ -152,11 +153,11 @@ export function MobileDrawer({ isOpen, onClose, triggerRef }: MobileDrawerProps)
   }, [isOpen, onClose]);
 
   const navItems = [
-    { href: '/', label: t('home'), icon: Home },
-    { href: '/docs', label: t('docs'), icon: BookOpen },
-    { href: '/changelog', label: t('changelog'), icon: History },
-    { href: '/community', label: t('community'), icon: Users },
-    { href: '/about', label: t('about'), icon: Info },
+    { href: '/', section: '/', label: t('home'), icon: Home },
+    { href: DEFAULT_DOCS_HREF, section: '/docs', label: t('docs'), icon: BookOpen },
+    { href: '/changelog', section: '/changelog', label: t('changelog'), icon: History },
+    { href: '/community', section: '/community', label: t('community'), icon: Users },
+    { href: '/about', section: '/about', label: t('about'), icon: Info },
   ];
 
   return (
@@ -202,7 +203,7 @@ export function MobileDrawer({ isOpen, onClose, triggerRef }: MobileDrawerProps)
                   const isActive =
                     item.href === '/'
                       ? pathname === '/'
-                      : pathname === item.href || pathname.startsWith(`${item.href}/`);
+                      : pathname === item.section || pathname.startsWith(`${item.section}/`);
                   return (
                     <m.div
                       key={item.href}

@@ -2,6 +2,7 @@ import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { ExternalLink, Heart } from 'lucide-react';
 import { DEFAULT_DOC_TRACK } from '@/config/docs-versions';
+import { DEFAULT_DOCS_HREF } from '@/config/docs-versions';
 
 export function Footer() {
   const t = useTranslations('footer');
@@ -27,7 +28,7 @@ export function Footer() {
             <ul className="mt-3 space-y-2 text-xs">
               <li>
                 <Link
-                  href="/docs"
+                  href={DEFAULT_DOCS_HREF}
                   className="inline-block py-0.5 transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
                 >
                   {t('links.documentation')}

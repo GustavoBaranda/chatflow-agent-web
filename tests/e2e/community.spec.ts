@@ -12,7 +12,7 @@ test.describe('Home and Community Navigation Suite', () => {
     await expect(homeNav).toHaveClass(/font-semibold/);
 
     // Other nav links
-    const docsNav = page.locator('header nav a[href="/en/docs"]').first();
+    const docsNav = page.locator('header nav a[href="/en/docs/v0.5"]').first();
     const communityNav = page.locator('header nav a[href="/en/community"]').first();
     const aboutNav = page.locator('header nav a[href="/en/about"]').first();
 
@@ -82,7 +82,7 @@ test.describe('Home and Community Navigation Suite', () => {
 
     const docsCard = page.locator('section[aria-labelledby="featured-docs-heading"] article');
     await expect(docsCard).toBeVisible();
-    const docsLink = docsCard.locator('a[href="/en/docs"]');
+    const docsLink = docsCard.locator('a[href="/en/docs/v0.5"]');
     await expect(docsLink).toBeVisible();
     const quickstartBannerLink = docsCard.locator('a[href="/en/docs/v0.5/getting-started/quickstart"]');
     await expect(quickstartBannerLink).toBeVisible();

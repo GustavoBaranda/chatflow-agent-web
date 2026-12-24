@@ -48,7 +48,7 @@ test.describe('Mobile Sidebar and Upward Language Selector Suite', () => {
       const navLinks = drawer.locator('nav[aria-label="Mobile navigation"] a');
       await expect(navLinks).toHaveCount(6);
       await expect(drawer.locator('nav a[href="/en"]')).toBeVisible();
-      await expect(drawer.locator('nav a[href="/en/docs"]')).toBeVisible();
+      await expect(drawer.locator('nav a[href="/en/docs/v0.5"]')).toBeVisible();
       await expect(drawer.locator('nav a[href="/en/changelog"]')).toBeVisible();
       await expect(drawer.locator('nav a[href="/en/community"]')).toBeVisible();
       await expect(drawer.locator('nav a[href="/en/about"]')).toBeVisible();
@@ -330,7 +330,7 @@ test.describe('Mobile Sidebar and Upward Language Selector Suite', () => {
     await expect(drawer).toBeVisible();
 
     // Click Docs link
-    const docsLink = drawer.locator('nav a[href="/en/docs"]');
+    const docsLink = drawer.locator('nav a[href="/en/docs/v0.5"]');
     await docsLink.click();
     await page.waitForURL('**/en/docs/v0.5');
 
@@ -352,7 +352,7 @@ test.describe('Mobile Sidebar and Upward Language Selector Suite', () => {
 
     // Verify Spanish labels
     await expect(drawer.locator('nav a[href="/es"]')).toContainText('Inicio');
-    await expect(drawer.locator('nav a[href="/es/docs"]')).toContainText('Documentación');
+    await expect(drawer.locator('nav a[href="/es/docs/v0.5"]')).toContainText('Documentación');
 
     // Verify attribution in Spanish
     await expect(drawer.locator('text=Gustavo Baranda · © 2026')).toBeVisible();

@@ -1,8 +1,8 @@
 ---
 title: "WhatsApp Business Cloud API"
 description: "Integración de producción con WhatsApp utilizando Meta Cloud API, webhooks de FastAPI, verificación de firmas HMAC y gestión de ventana de 24 horas."
-sourceRevision: "f5a839b"
-sourceHash: "8f8b69af7dd86be87fd11fcc01712f1ecc6c4e48f107ea9af8097873435b1c21"
+sourceRevision: "6cd51e0"
+sourceHash: "0ef9c6a3d2de024c33299a4cb1c60ea9b55b08d432e4f704feff7c317dc09a3b"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -18,7 +18,7 @@ import { VersionBadge } from '@/components/docs/VersionBadge';
 Instala `chatflow-agent` con el extra `whatsapp` (`fastapi>=0.110.0`, `uvicorn>=0.29.0`):
 
 ```bash
-pip install "chatflow-agent[whatsapp]==0.5.0"
+pip install "chatflow-agent[whatsapp]==0.5.1"
 ```
 
 ## Arquitectura y Flujo de Mensajes
@@ -52,7 +52,7 @@ Meta WhatsApp Cloud API
 |   - Comprobación de Ventana de 24h de Atención al Cliente         |
 |   - Hook de Retorno on_24h_window_expired                         |
 |   - Fragmentación Saliente (split_message)                        |
-|   - POST https://graph.facebook.com/v21.0/{phone_number_id}       |
+|   - POST https://graph.facebook.com/v26.0/{phone_number_id}       |
 +-------------------------------------------------------------------+
 ```
 
@@ -112,6 +112,12 @@ if __name__ == "__main__":
     Apunta la URL del webhook de Meta a `https://tu-dominio.com/webhook` y especifica el Verify Token coincidente. Meta enviará una solicitud `GET` para verificar la suscripción, la cual `WhatsAppChannel` responderá de inmediato.
   </Step>
 </Steps>
+
+### Versión de la Graph API
+
+<VersionBadge version="0.5.1" status="beta" />
+
+Las respuestas salientes van a `https://graph.facebook.com/{api_version}/{phone_number_id}/messages`. El argumento `api_version` de `WhatsAppChannel` vale `"v26.0"` por defecto; hasta `0.5.0` era `"v21.0"`, que Meta retira el 21 de enero de 2027. Meta atiende las llamadas hechas con una versión vencida usando la más antigua que siga disponible, así que fija la versión que hayas probado, por ejemplo `WhatsAppChannel(..., api_version="v26.0")`.
 
 ## Estándares de Seguridad y Verificación
 

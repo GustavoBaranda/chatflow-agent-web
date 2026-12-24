@@ -1,8 +1,8 @@
 ---
 title: "Transferências Multiagente (Handoffs)"
 description: "Orquestração de enxames autônomos, delegação ponto a ponto, ferramentas sintéticas de transferência e prevenção de ciclos no chatflow-agent."
-sourceRevision: "f5a839b"
-sourceHash: "c88c43ffe60d45d94a89a8fcc049ec8ac48a2bc6d94e0e1e96b8fda990e8575c"
+sourceRevision: "6cd51e0"
+sourceHash: "7b50f5681b407bafeb623be287d03ee062c5c2cdf858b23e5a6c66ff6df596d7"
 ---
 
 import { VersionBadge } from '@/components/docs/VersionBadge';
@@ -41,13 +41,13 @@ from chatflow_agent import Agent
 billing_agent = Agent(
     name="BillingSpecialist",
     instructions="Handle payments, invoice queries, and subscription upgrades.",
-    model="gemini-2.5-flash",
+    model="gemini-3.5-flash-lite",
 )
 
 technical_agent = Agent(
     name="TechnicalSupport",
     instructions="Diagnose software bugs, API errors, and configuration issues.",
-    model="gemini-2.5-flash",
+    model="gemini-3.5-flash-lite",
 )
 
 # O agente de triagem roteia para os especialistas
@@ -58,7 +58,7 @@ triage_agent = Agent(
         "Transfer billing questions to BillingSpecialist and technical questions to TechnicalSupport."
     ),
     handoffs=[billing_agent, technical_agent],
-    model="gemini-2.5-flash",
+    model="gemini-3.5-flash-lite",
 )
 ```
 
@@ -70,8 +70,8 @@ Especialistas frequentemente precisam transferir usuários de um lado para o out
 # [executable]
 from chatflow_agent import Agent
 
-support = Agent(name="Support", instructions="General support", model="gpt-4o")
-billing = Agent(name="Billing", instructions="Billing support", model="gpt-4o")
+support = Agent(name="Support", instructions="General support", model="gpt-5.4-mini")
+billing = Agent(name="Billing", instructions="Billing support", model="gpt-5.4-mini")
 
 # Estabelecer transferência bidirecional
 support.add_handoff(billing)
@@ -149,7 +149,7 @@ Desde a `0.5.0`, booleanos, valores não inteiros e valores fora do intervalo em
 ```python
 from chatflow_agent import Agent, Runner
 
-triage = Agent(name="Triage", instructions="...", model="gpt-4o")
+triage = Agent(name="Triage", instructions="...", model="gpt-5.4-mini")
 
 # Configurar limites de turno mais estritos para endpoints de alta demanda ou custo controlado
 runner = Runner(
@@ -202,14 +202,14 @@ billing_agent = Agent(
     name="BillingAgent",
     instructions="Assist with refunds and payment disputes. Use issue_refund when appropriate.",
     tools=[issue_refund],
-    model="gemini-2.5-flash",
+    model="gemini-3.5-flash-lite",
 )
 
 tech_agent = Agent(
     name="TechSupportAgent",
     instructions="Assist with software errors. Use lookup_kb_article for troubleshooting.",
     tools=[lookup_kb_article],
-    model="gemini-2.5-flash",
+    model="gemini-3.5-flash-lite",
 )
 
 # 3. Agente de triagem
@@ -220,7 +220,7 @@ triage_agent = Agent(
         "Transfer billing/refund issues to BillingAgent and technical bugs to TechSupportAgent."
     ),
     handoffs=[billing_agent, tech_agent],
-    model="gemini-2.5-flash",
+    model="gemini-3.5-flash-lite",
 )
 
 # 4. Permitir que os especialistas transfiram de volta para a triagem se necessário

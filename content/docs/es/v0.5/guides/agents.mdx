@@ -1,8 +1,8 @@
 ---
 title: "Agentes e Instrucciones Dinámicas"
 description: "Profundiza en la abstracción de Agent, funciones invocables para instrucciones dinámicas en tiempo de ejecución, vinculación de herramientas y parámetros de configuración en chatflow-agent."
-sourceRevision: "4b7f2a6"
-sourceHash: "5752621c104bd09ff5d4994d54e736f5e20282ab80daa7dd661b369eb9f1624d"
+sourceRevision: "6cd51e0"
+sourceHash: "7d0e76da11351e6f56ea475f36ae6f605a9ddc0d7a22ea8451e290b94040d38b"
 ---
 
 import { VersionBadge } from '@/components/docs/VersionBadge';
@@ -27,7 +27,7 @@ from chatflow_agent import Agent
 agent = Agent(
     name="CustomerSupportAgent",
     instructions="You are a professional customer support assistant.",
-    model="gemini-2.5-flash",
+    model="gemini-3.5-flash-lite",
 )
 ```
 
@@ -37,7 +37,7 @@ agent = Agent(
 | :--- | :--- | :--- | :--- |
 | `name` | `str` | *Obligatorio* | Nombre único que identifica al agente en los árboles de transferencia y registros de sesión. |
 | `instructions` | `str \| Callable[[], str]` | *Obligatorio* | Instrucciones del sistema como cadena estática o función invocable dinámica. |
-| `model` | `str` | `"gemini-2.5-flash"` | Identificador del modelo (ej. `gemini-2.5-flash`, `gpt-4o`, `claude-3-5-sonnet-20241022`). |
+| `model` | `str \| None` | `None` | Identificador del modelo (ej. `gemini-3.5-flash-lite`, `gpt-5.4-mini`, `claude-sonnet-4-6`). Si se omite, es `gemini-3.5-flash-lite`; <VersionBadge version="0.5.1" status="beta" /> es obligatorio con un `provider` que no sea Gemini o con una `base_url`. |
 | `tools` | `list[Tool \| Callable] \| None` | `None` | Lista inicial de herramientas `Tool` o funciones estándar invocables de Python. |
 | `handoffs` | `list[Agent] \| None` | `None` | Lista de agentes objetivo a los que este agente puede transferir el diálogo de forma autónoma. |
 | `provider` | `str \| None` | `None` | Nombre explícito del proveedor (ej. `"openai"`, `"anthropic"`, `"gemini"`, `"groq"`). |
@@ -48,6 +48,38 @@ agent = Agent(
 <Callout type="info" title="El Modelo Pertenece al Agente, No al Motor">
 En <code>chatflow-agent</code>, la cadena <code>model</code> se configura directamente en el <code>Agent</code>, nunca en el constructor de <code>Engine</code>. Esto desacopla la capa de conexión de red de las decisiones específicas de modelo, permitiendo que múltiples agentes compartan una única instancia de motor mientras consultan distintos tamaños de modelo.
 </Callout>
+
+### Cuándo es Obligatorio `model`
+
+<VersionBadge version="0.5.1" status="beta" />
+
+Desde `0.5.1`, crear un `Agent` con un `provider` que no sea Gemini, o con cualquier `base_url`, y sin `model` lanza `ConfigurationError`. Las versiones anteriores enviaban el modelo de Gemini predeterminado a ese proveedor. Un agente sin `provider` ni `base_url`, o con `provider="gemini"` o `"google"`, sigue usando el modelo de Gemini predeterminado:
+
+```python
+# [min-version: 0.5.1]
+# [executable]
+from chatflow_agent import Agent, ConfigurationError
+
+try:
+    Agent(name="Support", instructions="Help customers.", provider="openai")
+except ConfigurationError as error:
+    assert "no 'model'" in str(error)
+
+# Define model junto con provider
+support = Agent(
+    name="Support",
+    instructions="Help customers.",
+    provider="openai",
+    model="gpt-5.4-mini",
+)
+assert support.model == "gpt-5.4-mini"
+
+# Sin provider ni base_url, el valor predeterminado es un modelo de Gemini
+assistant = Agent(name="Assistant", instructions="Help customers.")
+assert assistant.model == "gemini-3.5-flash-lite"
+```
+
+La comprobación no cubre un motor que pasas tú mismo: `Agent(engine=OpenAIEngine(...))` o `Runner(engine=...)` con un `OpenAIEngine` o un `AnthropicEngine`, y un agente sin `model`, siguen enviando el modelo de Gemini predeterminado ([#301](https://github.com/GustavoBaranda/chatflow-agent/issues/301)). Define `model` en esos agentes.
 
 ---
 
@@ -68,7 +100,7 @@ triage_agent = Agent(
         "Categorize customer inquiries and transfer technical issues to TechSupportAgent "
         "or billing inquiries to BillingAgent."
     ),
-    model="gemini-2.5-flash",
+    model="gemini-3.5-flash-lite",
 )
 ```
 
@@ -90,7 +122,7 @@ def dynamic_scheduler_prompt() -> str:
 scheduler_agent = Agent(
     name="SchedulerAgent",
     instructions=dynamic_scheduler_prompt,
-    model="gemini-2.5-flash",
+    model="gemini-3.5-flash-lite",
 )
 
 # Resolución en tiempo de ejecución
@@ -124,7 +156,7 @@ support_agent = Agent(
     name="SupportBot",
     instructions="Assist enterprise users.",
     tools=[fetch_user_plan],
-    model="gpt-4o",
+    model="gpt-5.4-mini",
 )
 ```
 
@@ -134,7 +166,7 @@ Añade herramientas dinámicamente tras la instanciación. Registros duplicados 
 ```python
 from chatflow_agent import Agent, tool
 
-agent = Agent(name="DynamicBot", instructions="Helper", model="gpt-4o")
+agent = Agent(name="DynamicBot", instructions="Helper", model="gpt-5.4-mini")
 
 @tool
 def calculate_tax(amount: float, rate: float = 0.21) -> float:
@@ -151,7 +183,7 @@ Registra una herramienta directamente sobre una instancia de agente. Esto vincul
 ```python
 from chatflow_agent import Agent
 
-agent = Agent(name="AnalyticsBot", instructions="Process metrics", model="gpt-4o")
+agent = Agent(name="AnalyticsBot", instructions="Process metrics", model="gpt-5.4-mini")
 
 @agent.tool(name="query_active_users", description="Count active sessions in the last N minutes.")
 def query_active_users(minutes: int = 15) -> int:
@@ -199,11 +231,11 @@ except ValueError as err:
 ```python
 # [INCORRECTO]: Los constructores de Engine no aceptan "model"
 from chatflow_agent import Agent, OpenAIEngine
-# engine = OpenAIEngine(model="gpt-4o")  # TypeError!
+# engine = OpenAIEngine(model="gpt-5.4-mini")  # TypeError!
 
 # [CORRECTO]: Pasa "model" al Agent, y las opciones de red al Engine
 engine = OpenAIEngine(api_key="sk-...")
-agent = Agent(name="Writer", instructions="...", model="gpt-4o", engine=engine)
+agent = Agent(name="Writer", instructions="...", model="gpt-5.4-mini", engine=engine)
 ```
 
 ### 2. Modificar Atributos del Agente en Tiempo de Ejecución para Rastrear Estado

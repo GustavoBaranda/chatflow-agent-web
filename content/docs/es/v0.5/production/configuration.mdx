@@ -1,8 +1,8 @@
 ---
 title: "Configuración y Entorno"
 description: "Gestiona variables de entorno, preajustes de proveedores, tiempos de espera y configuración de aplicaciones Doce Factores en implementaciones de chatflow-agent."
-sourceRevision: "f5a839b"
-sourceHash: "a65367fa429154d5444503226a7880291f3eaf10f3b427b01928abaa33d0e33b"
+sourceRevision: "6cd51e0"
+sourceHash: "b2546bfab324ef25f215948ad98b6408ef53862ebbdb4cc6432ae4cfd2088266"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -99,7 +99,7 @@ store = SQLiteSessionStore(
 
 support_agent = Agent(
     name="CustomerSupport",
-    model="gpt-4o",
+    model="gpt-5.4-mini",
     engine=production_engine,
     instructions="Provide timely and professional customer service.",
 )

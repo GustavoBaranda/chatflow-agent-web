@@ -1,8 +1,8 @@
 ---
 title: "Instalación"
-description: "Instala chatflow-agent 0.5.0 (Beta) desde PyPI, elige extras opcionales de canales y configura credenciales de proveedores LLM."
-sourceRevision: "f6d69bf"
-sourceHash: "3df28d7e35d2068cdc0cceb227511c79c5f9fe8de5cdc7f52952f9fa6b4770de"
+description: "Instala chatflow-agent 0.5.1 (Beta) desde PyPI, elige extras opcionales de canales y configura credenciales de proveedores LLM."
+sourceRevision: "6cd51e0"
+sourceHash: "c46c3f72464ec39df6d864fa532f73cc246190706bc740f1afe2bfd3b955dc92"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -11,13 +11,13 @@ import { Step, Steps } from 'fumadocs-ui/components/steps';
 import { VersionBadge } from '@/components/docs/VersionBadge';
 
 <div className="mb-4">
-  <VersionBadge version="0.5.0" status="beta" />
+  <VersionBadge version="0.5.1" status="beta" />
 </div>
 
 `chatflow-agent` se distribuye en [PyPI](https://pypi.org/project/chatflow-agent/) con un núcleo mínimo. El paquete principal depende únicamente de **`pydantic>=2.6.0`** y **`httpx>=0.27.0,<1.0`** (`google-genai` se eliminó en `v0.4.0` porque `GeminiEngine` ahora llama directamente a la API REST de Gemini sobre `httpx.AsyncClient`). Las integraciones de canales (`telegram`, `whatsapp`) se ofrecen como extras opcionales para mantener ligeros los contenedores de producción.
 
-<Callout type="warn" title="chatflow-agent 0.5.0 es una versión Beta">
-Esta documentación cubre `chatflow-agent` `0.5.0`, publicada el 21 de diciembre de 2026 con estado de desarrollo Beta y cambios incompatibles respecto a `0.4.x`. Un `pip install chatflow-agent` sin versión fija la instala; fija `chatflow-agent==0.5.0` para obtener exactamente la versión descrita aquí. Antes de actualizar desde `0.4.x`, lee el [historial de versiones](/es/changelog#v0.5.0) y la [guía de migración a 0.5](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.0/docs/MIGRATION_0.5.md).
+<Callout type="warn" title="chatflow-agent 0.5.1 es una versión Beta">
+Esta documentación cubre `chatflow-agent` `0.5.1`, publicada el 24 de diciembre de 2026 con estado de desarrollo Beta y cambios incompatibles respecto a `0.4.x`. Un `pip install chatflow-agent` sin versión fija la instala; fija `chatflow-agent==0.5.1` para obtener exactamente la versión descrita aquí. Antes de actualizar desde `0.4.x`, lee el [historial de versiones](/es/changelog#v0.5.1) y la [guía de migración a 0.5](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.1/docs/MIGRATION_0.5.md).
 </Callout>
 
 ## Requisitos del Sistema
@@ -58,36 +58,36 @@ source .venv/bin/activate
       </Tab>
       <Tab value="poetry">
 ```bash
-poetry add chatflow-agent@0.5.0
+poetry add chatflow-agent@0.5.1
 ```
       </Tab>
     </Tabs>
   </Step>
 
   <Step>
-    ### Instala `chatflow-agent` 0.5.0
+    ### Instala `chatflow-agent` 0.5.1
 
     Elige el comando de instalación según tu despliegue:
 
-    <Tabs items={['Core SDK (0.5.0)', 'Extra Telegram', 'Extra WhatsApp', 'Todos los Extras']}>
-      <Tab value="Core SDK (0.5.0)">
+    <Tabs items={['Core SDK (0.5.1)', 'Extra Telegram', 'Extra WhatsApp', 'Todos los Extras']}>
+      <Tab value="Core SDK (0.5.1)">
 ```bash
-pip install chatflow-agent==0.5.0
+pip install chatflow-agent==0.5.1
 ```
       </Tab>
       <Tab value="Extra Telegram">
 ```bash
-pip install "chatflow-agent[telegram]==0.5.0"
+pip install "chatflow-agent[telegram]==0.5.1"
 ```
       </Tab>
       <Tab value="Extra WhatsApp">
 ```bash
-pip install "chatflow-agent[whatsapp]==0.5.0"
+pip install "chatflow-agent[whatsapp]==0.5.1"
 ```
       </Tab>
       <Tab value="Todos los Extras">
 ```bash
-pip install "chatflow-agent[all]==0.5.0"
+pip install "chatflow-agent[all]==0.5.1"
 ```
       </Tab>
     </Tabs>
@@ -110,23 +110,23 @@ print("Installed version:", chatflow_agent.__version__)
 
 ## Matriz de Dependencias Principales y Extras Opcionales
 
-La tabla siguiente refleja exactamente los metadatos (`Requires-Dist` y `Provides-Extra`) publicados en la wheel **`chatflow-agent==0.5.0`**:
+La tabla siguiente refleja exactamente los metadatos (`Requires-Dist` y `Provides-Extra`) publicados en la wheel **`chatflow-agent==0.5.1`**:
 
 | Línea / Extra | Comando de Instalación | Paquetes Añadidos | Requerido Por |
 | :--- | :--- | :--- | :--- |
-| *(Core — siempre instalado)* | `pip install chatflow-agent==0.5.0` | `pydantic>=2.6.0`, `httpx>=0.27.0,<1.0` | `Agent`, `Runner`, `OpenAIEngine`, `GeminiEngine`, `AnthropicEngine`, `SessionStore`, `SQLiteSessionStore`, `CLIChannel` |
-| `telegram` | `pip install "chatflow-agent[telegram]==0.5.0"` | `python-telegram-bot>=21.0` | `TelegramChannel` |
-| `whatsapp` | `pip install "chatflow-agent[whatsapp]==0.5.0"` | `fastapi>=0.110.0`, `uvicorn>=0.29.0` | `WhatsAppChannel` |
-| `webhook` <VersionBadge version="0.5.0" status="deprecated">Obsoleto en 0.5.0</VersionBadge> | `pip install "chatflow-agent[webhook]==0.5.0"` | `fastapi>=0.110.0`, `uvicorn>=0.29.0` | Nada: no tiene ningún componente integrado e instala los mismos paquetes que `whatsapp`. Su eliminación está prevista para `0.6.0`. |
-| `all` | `pip install "chatflow-agent[all]==0.5.0"` | `python-telegram-bot>=21.0`, `fastapi>=0.110.0`, `uvicorn>=0.29.0` | Despliegues multicanal completos. Desde `0.5.0` se define como `[telegram,whatsapp]` e instala el mismo conjunto de paquetes que antes. |
-| `dev` | `pip install "chatflow-agent[dev]==0.5.0"` | `pytest>=8.0.0`, `pytest-asyncio>=0.23.0`, `ruff>=0.4.0`, `mypy>=1.9.0` | Contribuir y ejecutar la suite de pruebas del SDK |
+| *(Core — siempre instalado)* | `pip install chatflow-agent==0.5.1` | `pydantic>=2.6.0`, `httpx>=0.27.0,<1.0` | `Agent`, `Runner`, `OpenAIEngine`, `GeminiEngine`, `AnthropicEngine`, `SessionStore`, `SQLiteSessionStore`, `CLIChannel` |
+| `telegram` | `pip install "chatflow-agent[telegram]==0.5.1"` | `python-telegram-bot>=21.0` | `TelegramChannel` |
+| `whatsapp` | `pip install "chatflow-agent[whatsapp]==0.5.1"` | `fastapi>=0.110.0`, `uvicorn>=0.29.0` | `WhatsAppChannel` |
+| `webhook` <VersionBadge version="0.5.0" status="deprecated">Obsoleto en 0.5.0</VersionBadge> | `pip install "chatflow-agent[webhook]==0.5.1"` | `fastapi>=0.110.0`, `uvicorn>=0.29.0` | Nada: no tiene ningún componente integrado e instala los mismos paquetes que `whatsapp`. Su eliminación está prevista para `0.6.0`. |
+| `all` | `pip install "chatflow-agent[all]==0.5.1"` | `python-telegram-bot>=21.0`, `fastapi>=0.110.0`, `uvicorn>=0.29.0` | Despliegues multicanal completos. Desde `0.5.0` se define como `[telegram,whatsapp]` e instala el mismo conjunto de paquetes que antes. |
+| `dev` | `pip install "chatflow-agent[dev]==0.5.1"` | `pytest>=8.0.0`, `pytest-asyncio>=0.23.0`, `ruff>=0.4.0`, `mypy>=1.9.0` | Contribuir y ejecutar la suite de pruebas del SDK |
 
 <Callout type="warn" title="El extra webhook está obsoleto">
 El extra `webhook` sigue disponible durante toda la serie `0.5.x` y su eliminación está prevista para `0.6.0`. Solo afecta al empaquetado: `WhatsAppChannel` y los endpoints de webhook personalizados funcionan igual que antes. Actualiza tu comando de instalación antes de pasar a `0.6.0`:
 
-* Para `WhatsAppChannel`: `pip install "chatflow-agent[whatsapp]==0.5.0"`
-* Para un servicio FastAPI personalizado: `pip install chatflow-agent==0.5.0 fastapi uvicorn`
-* Para [`examples/webhook_api_service.py`](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.0/examples/webhook_api_service.py) del SDK: `pip install chatflow-agent==0.5.0 starlette uvicorn`
+* Para `WhatsAppChannel`: `pip install "chatflow-agent[whatsapp]==0.5.1"`
+* Para un servicio FastAPI personalizado: `pip install chatflow-agent==0.5.1 fastapi uvicorn`
+* Para [`examples/webhook_api_service.py`](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.1/examples/webhook_api_service.py) del SDK: `pip install chatflow-agent==0.5.1 starlette uvicorn`
 </Callout>
 
 <Callout type="info" title="Importaciones Perezosas de Canales y DependencyError">
@@ -139,12 +139,12 @@ Si intentas instanciar `TelegramChannel` o `WhatsAppChannel` sin instalar su ext
 
 | Proveedor | Variable de Entorno | Modelo de Ejemplo | Clase de Motor |
 | :--- | :--- | :--- | :--- |
-| **Google Gemini** | `GEMINI_API_KEY` *(usa `GOOGLE_API_KEY` como respaldo si no está definida; opcional `GOOGLE_GEMINI_BASE_URL` para proxies)* | `gemini-2.5-flash` | `GeminiEngine` |
-| **OpenAI** | `OPENAI_API_KEY` | `gpt-4o-mini` | `OpenAIEngine` |
-| **Anthropic** | `ANTHROPIC_API_KEY` | `claude-3-5-sonnet-latest` | `AnthropicEngine` |
+| **Google Gemini** | `GEMINI_API_KEY` *(usa `GOOGLE_API_KEY` como respaldo si no está definida; opcional `GOOGLE_GEMINI_BASE_URL` para proxies)* | `gemini-3.5-flash-lite` | `GeminiEngine` |
+| **OpenAI** | `OPENAI_API_KEY` | `gpt-5.4-mini` | `OpenAIEngine` |
+| **Anthropic** | `ANTHROPIC_API_KEY` | `claude-sonnet-4-6` | `AnthropicEngine` |
 | **DeepSeek** | `DEEPSEEK_API_KEY` | `deepseek-chat` | `OpenAIEngine(provider="deepseek")` |
 | **Groq** | `GROQ_API_KEY` | `llama-3.3-70b-versatile` | `OpenAIEngine(provider="groq")` |
-| **xAI Grok** (`provider="grok"` o `"xai"`) | `XAI_API_KEY` | `grok-2` | `OpenAIEngine(provider="grok")` |
+| **xAI Grok** (`provider="grok"` o `"xai"`) | `XAI_API_KEY` | `grok-4.7` | `OpenAIEngine(provider="grok")` |
 | **Ollama / Gemma (Local)** (`provider="ollama"` o `"gemma"`) | `OLLAMA_API_KEY` *(opcional; un servidor Ollama local no requiere clave)* | `gemma2:9b` | `OpenAIEngine(provider="ollama")` |
 
 Exporta las variables en tu terminal antes de iniciar la aplicación:

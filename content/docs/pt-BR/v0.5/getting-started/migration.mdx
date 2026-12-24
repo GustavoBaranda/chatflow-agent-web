@@ -1,8 +1,8 @@
 ---
-title: Migração da 0.4.x para a 0.5.0
-description: Guia passo a passo para atualizar o chatflow-agent da 0.4.x para a 0.5.0 (Beta) — MaxIterationsError, validação dos limites do Runner, metadados finitos no SQLite, deduplicação em stores customizados e o extra webhook obsoleto.
-sourceRevision: "2ea0f4b"
-sourceHash: "4d9433b4df71c4e2c693a6beddfa80804fb31035b18a04675f4dfef0b7da8fde"
+title: Migração da 0.4.x para a 0.5
+description: Guia passo a passo para atualizar o chatflow-agent da 0.4.x para a 0.5.1 (Beta) — MaxIterationsError, validação dos limites do Runner, metadados finitos no SQLite, deduplicação em stores customizados e o extra webhook obsoleto.
+sourceRevision: "6cd51e0"
+sourceHash: "823208004930a90df047e07c0b476530a8f38a2bdcd8b14ef8a0ef8eee94a83c"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -11,12 +11,12 @@ import { VersionBadge } from '@/components/docs/VersionBadge';
 
 <div className="mb-4 flex flex-wrap items-center gap-2">
   <VersionBadge version="0.5.0" status="beta" />
-  <span className="text-xs text-slate-500 dark:text-slate-400">Caminho de atualização: v0.4.x → v0.5.0</span>
+  <span className="text-xs text-slate-500 dark:text-slate-400">Caminho de atualização: v0.4.x → v0.5.1</span>
 </div>
 
-Este guia cobre o que verificar ao atualizar uma aplicação do **`chatflow-agent` `0.4.x`** (`0.4.0` ou `0.4.1`) para a **`0.5.0`**. Ele acompanha o [guia de migração para a 0.5](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.0/docs/MIGRATION_0.5.md) oficial do SDK. Muitas aplicações não precisam de nenhuma alteração no código, mas o código que depende do antigo texto de fallback do limite de iterações de ferramentas, que armazena números não finitos nos metadados do SQLite ou que usa um store de sessão customizado com `WhatsAppChannel` precisa ser atualizado.
+Este guia cobre o que verificar ao atualizar uma aplicação do **`chatflow-agent` `0.4.x`** (`0.4.0` ou `0.4.1`) para a **`0.5.1`**. Ele acompanha o [guia de migração para a 0.5](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.1/docs/MIGRATION_0.5.md) oficial do SDK. Muitas aplicações não precisam de nenhuma alteração no código, mas o código que depende do antigo texto de fallback do limite de iterações de ferramentas, que armazena números não finitos nos metadados do SQLite ou que usa um store de sessão customizado com `WhatsAppChannel` precisa ser atualizado.
 
-Bancos `SQLiteSessionStore` criados pela `0.4.x` continuam funcionando: a `0.5.0` usa o mesmo esquema (`PRAGMA user_version = 1`), portanto não é necessária nenhuma migração de banco de dados.
+Bancos `SQLiteSessionStore` criados pela `0.4.x` continuam funcionando: a `0.5.1` usa o mesmo esquema (`PRAGMA user_version = 1`), portanto não é necessária nenhuma migração de banco de dados.
 
 ## 1. Pré-requisitos e Comando de Atualização
 
@@ -26,17 +26,17 @@ Bancos `SQLiteSessionStore` criados pela `0.4.x` continuam funcionando: a `0.5.0
 <Tabs items={['pip', 'uv', 'Com Extras']}>
   <Tab value="pip">
 ```bash
-pip install --upgrade "chatflow-agent==0.5.0"
+pip install --upgrade "chatflow-agent==0.5.1"
 ```
   </Tab>
   <Tab value="uv">
 ```bash
-uv add "chatflow-agent==0.5.0"
+uv add "chatflow-agent==0.5.1"
 ```
   </Tab>
   <Tab value="Com Extras">
 ```bash
-pip install --upgrade "chatflow-agent[all]==0.5.0"
+pip install --upgrade "chatflow-agent[all]==0.5.1"
 ```
   </Tab>
 </Tabs>
@@ -50,6 +50,7 @@ pip install --upgrade "chatflow-agent[all]==0.5.0"
 | **3** | Os metadados do SQLite rejeitam números não finitos | Código que grava `NaN`, `Infinity` ou `-Infinity` nos metadados do `SQLiteSessionStore` |
 | **4** | Stores customizados precisam implementar a deduplicação para o `WhatsAppChannel` | Subclasses customizadas de `BaseSessionStore` usadas com `WhatsAppChannel` ou que chamam os métodos de deduplicação herdados |
 | **5** | Extra `webhook` obsoleto | Comandos de instalação que usam `chatflow-agent[webhook]` |
+| **6** | `model` obrigatório para provedores que não são Gemini e endpoints customizados (`0.5.1`) | Código que cria um `Agent` com um `provider` que não é Gemini ou com uma `base_url` e sem `model` |
 
 ## 3. Mudanças Detalhadas e Exemplos Antes / Depois
 
@@ -124,25 +125,36 @@ Para implementá-la, sobrescreva os dois métodos e defina `supports_message_ded
 
 O extra `webhook` está obsoleto na `0.5.0` e sua remoção está prevista para a `0.6.0`. Durante toda a `0.5.x`, `pip install "chatflow-agent[webhook]"` continua instalando `fastapi` e `uvicorn`, e o `chatflow-agent[all]` (agora definido como `[telegram,whatsapp]`) instala o mesmo conjunto de pacotes. Apenas o empacotamento é afetado; o `WhatsAppChannel` não muda. Atualize seu comando de instalação antes de migrar para a `0.6.0`:
 
-* Para o `WhatsAppChannel`: `pip install "chatflow-agent[whatsapp]==0.5.0"`
-* Para um serviço FastAPI customizado: `pip install chatflow-agent==0.5.0 fastapi uvicorn`
-* Para o `examples/webhook_api_service.py` do SDK: `pip install chatflow-agent==0.5.0 starlette uvicorn`
+* Para o `WhatsAppChannel`: `pip install "chatflow-agent[whatsapp]==0.5.1"`
+* Para um serviço FastAPI customizado: `pip install chatflow-agent==0.5.1 fastapi uvicorn`
+* Para o `examples/webhook_api_service.py` do SDK: `pip install chatflow-agent==0.5.1 starlette uvicorn`
+
+### Mudança 6: `model` É Obrigatório para Provedores que Não São Gemini
+
+<VersionBadge version="0.5.1" status="beta" />
+
+Antes da `0.5.1`, `Agent(provider="openai")` sem `model` enviava o modelo Gemini padrão à OpenAI, e o mesmo acontecia com todos os provedores que não são Gemini e com uma `base_url`. A maioria dessas requisições falhava no provedor. Desde a `0.5.1`, o agente lança `ConfigurationError` ao ser criado.
+
+Isso também afeta configurações que funcionavam, como uma `base_url` cujo servidor ignora o nome do modelo. Passe o modelo explicitamente, por exemplo `Agent(name="Support", instructions="...", provider="openai", model="gpt-5.4-mini")`. Veja [Quando `model` É Obrigatório](/docs/v0.5/guides/agents#quando-model-é-obrigatório).
 
 ## 4. Mudanças Que Não Exigem Alterações no Código
 
 * **Logs de turno:** `chatflow_agent.runner` agora registra cada turno sob um `turn_id`, e o `trace_id` dos erros de ferramenta é esse `turn_id`. Se você analisa esses logs, observe que os registros de erro de ferramenta não incluem mais o texto da exceção nem um stack trace. Veja [Observabilidade](/docs/v0.5/production/observability#logs-de-turno-com-turn_id).
 * **Uso de tokens:** `EngineTurnResult` aceita um `usage` keyword-only. Motores customizados que não o passam continuam funcionando.
 * **`CLIChannel` e `BaseChannel.dispatch()`:** o novo `turn_timeout` keyword-only tem `None` como padrão, o que mantém o comportamento anterior.
+* **Modelo Gemini padrão:** agentes sem `provider`, `base_url` e `model` agora usam `gemini-3.5-flash-lite` em vez de `gemini-2.5-flash`.
+* **Versão da Graph API do WhatsApp:** o `WhatsAppChannel` agora usa `api_version="v26.0"` por padrão. Passe `api_version` se precisar de outra versão.
 
 ## 5. Checklist de Atualização
 
-<Callout type="info" title="Antes de implantar a 0.5.0">
+<Callout type="info" title="Antes de implantar a 0.5.1">
 1. Procure `Execution iteration limit reached` no seu código e substitua essas verificações por `except MaxIterationsError`.
 2. Revise cada chamada `Runner(...)`: `max_tool_iterations` e `max_handoffs_per_turn` devem ser inteiros simples dentro do intervalo.
 3. Garanta que nada grave `NaN` ou `Infinity` nos metadados do `SQLiteSessionStore`.
 4. Se você usa um store de sessão customizado com `WhatsAppChannel`, implemente a deduplicação e defina `supports_message_dedup = True`.
 5. Substitua `chatflow-agent[webhook]` nos arquivos de requirements e Dockerfiles.
-6. Execute sua suíte de testes; o [ScriptedEngine](/docs/v0.5/guides/testing) pode cobrir os caminhos de limite de ferramentas e de falha sem chamar um provedor.
+6. Defina `model` em todo `Agent` que tenha um `provider` que não seja Gemini, uma `base_url` ou seu próprio `OpenAIEngine` ou `AnthropicEngine`.
+7. Execute sua suíte de testes; o [ScriptedEngine](/docs/v0.5/guides/testing) pode cobrir os caminhos de limite de ferramentas e de falha sem chamar um provedor.
 </Callout>
 
 ## 6. Solução de Erros Comuns na Atualização
@@ -152,6 +164,7 @@ O extra `webhook` está obsoleto na `0.5.0` e sua remoção está prevista para 
 | `MaxIterationsError: Tool iteration limit (10) reached by agent '...'` | O modelo continuou solicitando ferramentas até atingir `max_tool_iterations` | Capture `MaxIterationsError` e responda ao usuário; aumente o limite apenas se cadeias de ferramentas mais longas forem esperadas |
 | `ConfigurationError: max_tool_iterations must be an integer >= 1 (excluding bool).` | Foi passado um booleano, float, string ou `0` | Passe um inteiro maior ou igual a `1` |
 | `ConfigurationError: max_handoffs_per_turn must be an integer >= 0 (excluding bool).` | Foi passado um booleano, float, string ou valor negativo | Passe um inteiro maior ou igual a `0` |
+| `ConfigurationError: Agent '...' uses provider '...' but no 'model'. ...` | Um `Agent` tem um `provider` que não é Gemini e não tem `model` | Passe `model` com um modelo que esse provedor ofereça |
 | `JsonCodecError: Session metadata is not JSON-serializable and could not be coerced. ...` | Os metadados do `SQLiteSessionStore` contêm `NaN` ou `Infinity` | Armazene um número finito, `None` ou uma string |
 | `MessageDedupNotSupportedError` | Os métodos de deduplicação de um store customizado foram chamados sem uma implementação | Sobrescreva os dois métodos e defina `supports_message_dedup = True` |
 | O webhook do WhatsApp retorna HTTP 500 com `Message deduplication is not available` | O store customizado associado não implementa a deduplicação | Implemente a deduplicação no store |

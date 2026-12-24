@@ -1,8 +1,8 @@
 ---
 title: Início Rápido
 description: Construa e execute seu primeiro agente conversacional de IA com ferramentas e memória persistente em menos de 5 minutos.
-sourceRevision: "f5a839b"
-sourceHash: "cf2b739dd07abb2fc3921616dde96e7dac21a0312df8ca970811507cf0438f01"
+sourceRevision: "6cd51e0"
+sourceHash: "e86f46cd4a943f30f9fe74d1aec791f3dd676d2fcae254e290d5b8b8cb931cda"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -11,7 +11,7 @@ import { Step, Steps } from 'fumadocs-ui/components/steps';
 import { VersionBadge } from '@/components/docs/VersionBadge';
 
 <div className="mb-4">
-  <VersionBadge version="0.5.0" status="beta" />
+  <VersionBadge version="0.5.1" status="beta" />
 </div>
 
 Este guia mostra como criar um agente conversacional equipado com uma ferramenta Python personalizada, executar conversas multi-turno com o `Runner` e persistir o estado da sessão em SQLite.
@@ -26,7 +26,7 @@ from chatflow_agent import Agent, Runner
 assistant = Agent(
     name="Assistant",
     instructions="You are a concise, helpful technical assistant.",
-    model="gpt-4o",
+    model="gpt-5.4-mini",
 )
 
 runner = Runner(starting_agent=assistant)
@@ -59,7 +59,7 @@ sales_agent = Agent(
         "You help customers with pricing questions. "
         "Always use the calculate_discount tool for math calculations."
     ),
-    model="gpt-4o",
+    model="gpt-5.4-mini",
     tools=[calculate_discount],
 )
 
@@ -97,7 +97,7 @@ async def main() -> None:
     tutor = Agent(
         name="PythonTutor",
         instructions="You are a friendly Python tutor. Remember the student's name and goals.",
-        model="gemini-2.5-flash",
+        model="gemini-3.5-flash-lite",
     )
 
     runner = Runner(
@@ -136,7 +136,7 @@ from chatflow_agent import Agent, CLIChannel, Runner
 agent = Agent(
     name="LocalHelper",
     instructions="You are a helpful CLI assistant.",
-    model="gemini-2.5-flash",
+    model="gemini-3.5-flash-lite",
 )
 
 runner = Runner(starting_agent=agent)

@@ -1,8 +1,8 @@
 ---
 title: "Patrones de Despliegue en Producción"
 description: "Despliega aplicaciones chatflow-agent en producción, servicios ASGI con FastAPI, patrones de concurrencia en SQLite, contenerización con Docker y gestión de procesos."
-sourceRevision: "f5a839b"
-sourceHash: "3421f795f42f8bf9b20ae35e91bec72563eee1bb597ac0e3574f773c261eb0d0"
+sourceRevision: "6cd51e0"
+sourceHash: "81f7e049e80b756c6381c45eb02289c25e91921032eccb7bdf7059e6c63214a8"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -63,7 +63,7 @@ async def lifespan(app: FastAPI):
     store = SQLiteSessionStore("production_sessions.db", default_max_turns=40)
     agent = Agent(
         name="ProductionBot",
-        model="gpt-4o",
+        model="gpt-5.4-mini",
         instructions="Provide concise, accurate enterprise responses.",
     )
     runner = Runner(starting_agent=agent, session_store=store)

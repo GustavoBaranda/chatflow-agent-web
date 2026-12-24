@@ -1,8 +1,8 @@
 ---
 title: "Tratamento de Erros e Recuperação"
 description: "Tratamento de erros no chatflow-agent 0.5, a hierarquia de exceções do SDK, MaxIterationsError, validação de argumentos de ferramentas em tempo de execução e reversão transacional de turnos."
-sourceRevision: "501fb18"
-sourceHash: "1897be2275ff4db45bc68ec9e8d18c36b2f4a70e91d327b553c300e968f06fd4"
+sourceRevision: "6cd51e0"
+sourceHash: "cc1dbe9384a9bf2b4cfba8ebd4b8dc11c51d5fbe102f2c2b5534e9195c89ea00"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -41,8 +41,8 @@ ChatFlowError (Base)
 | Classe de Exceção | Herda de | Quando é Disparada | Estratégia de Recuperação |
 | :--- | :--- | :--- | :--- |
 | `ChatFlowError` | `Exception` | Classe base para todas as exceções do SDK. | Capture nas fronteiras de requisição de nível superior. |
-| `ConfigurationError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError`, `ValueError` | Configuração inválida de provedor ou motor, falta `api_key` em `base_url` remota customizada, `AnthropicEngine(max_tokens=...)` inválido, limites de canal inválidos ou, desde a `0.5.0`, um limite do `Runner` que é booleano, não é inteiro ou está fora do intervalo. | Corrija os parâmetros de configuração na inicialização. |
-| `DependencyError` | `ChatFlowError` | Um extra opcional de canal (ex.: `[telegram]`, `[whatsapp]`) não está instalado. | Instale o extra requerido via `pip install "chatflow-agent[extra]==0.5.0"`. |
+| `ConfigurationError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError`, `ValueError` | Configuração inválida de provedor ou motor, falta `api_key` em `base_url` remota customizada, `AnthropicEngine(max_tokens=...)` inválido, limites de canal inválidos, desde a `0.5.0`, um limite do `Runner` que é booleano, não é inteiro ou está fora do intervalo ou, desde a `0.5.1`, um `Agent` com um `provider` que não é Gemini ou com uma `base_url` e sem `model`. | Corrija os parâmetros de configuração na inicialização. |
+| `DependencyError` | `ChatFlowError` | Um extra opcional de canal (ex.: `[telegram]`, `[whatsapp]`) não está instalado. | Instale o extra requerido via `pip install "chatflow-agent[extra]==0.5.1"`. |
 | `JsonCodecError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError` | `metadata` da sessão contém um objeto não serializável em JSON (`datetime`, `date` e `time` são serializados automaticamente como ISO-8601). Desde a `0.5.0`, o `SQLiteSessionStore` também rejeita `NaN`, `Infinity` e `-Infinity`; dentro de um turno, a verificação ocorre na confirmação e o turno é revertido. | Armazene apenas valores serializáveis em JSON e números finitos em `metadata`. |
 | `MaxIterationsError` <VersionBadge version="0.5.0" status="beta" /> | `ChatFlowError` | Um turno executa `max_tool_iterations` rodadas modelo/ferramenta sem uma resposta final. O turno é revertido. Expõe `agent_name`, `max_tool_iterations` e `tool_calls_executed`. | Capture-a e envie ao usuário sua própria mensagem; aumente o limite apenas se cadeias de ferramentas mais longas forem esperadas. |
 | `ToolExecutionError` | `ChatFlowError` | Uma função de ferramenta levanta uma exceção não tratada durante a execução. | Dentro de um turno, o `Runner` a registra no log com um `trace_id` e retorna ao modelo um `ToolResult(is_error=True)` sanitizado. |
@@ -81,7 +81,7 @@ def process_refund(order_id: str, amount: float) -> str:
 
 agent = Agent(
     name="RefundBot",
-    model="gpt-4o",
+    model="gpt-5.4-mini",
     tools=[process_refund],
     instructions="Process refunds accurately. If an order ID format is invalid, clarify with the user.",
 )

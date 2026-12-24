@@ -1,8 +1,8 @@
 ---
 title: "Visão Geral dos Provedores de LLM"
 description: "Arquitetura de motores, resolução dinâmica de provedores, metadados de uso de tokens, políticas de segurança e execução de múltiplos modelos no chatflow-agent."
-sourceRevision: "7aa9d9d"
-sourceHash: "5c4afc5d9bc6f765e09a130b367d38921b36009ad0215910485d9f3d67c5d36d"
+sourceRevision: "6cd51e0"
+sourceHash: "f66758de60ffa809e06a4b73fd9b7141ff572accdd148c2c2f4df470844b203e"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -150,7 +150,7 @@ Um motor customizado também pode informar o uso: passe `usage=TurnUsage(...)` p
 
 ### Normalização Universal de IDs de Chamada de Ferramenta
 
-Quando ocorrem transferências (*handoffs*) multiagente entre diferentes famílias de modelos (por exemplo, transferindo do Anthropic Claude para o OpenAI GPT-4o), as mensagens históricas retêm os IDs de chamadas de ferramentas emitidos pelo modelo anterior. Como diferentes provedores impõem restrições conflitantes de validação de IDs (por exemplo, a OpenAI rejeita IDs de chamada de ferramenta com mais de 40 caracteres), o `chatflow-agent` adota uma substituição determinística:
+Quando ocorrem transferências (*handoffs*) multiagente entre diferentes famílias de modelos (por exemplo, transferindo do Anthropic Claude para o OpenAI), as mensagens históricas retêm os IDs de chamadas de ferramentas emitidos pelo modelo anterior. Como diferentes provedores impõem restrições conflitantes de validação de IDs (por exemplo, a OpenAI rejeita IDs de chamada de ferramenta com mais de 40 caracteres), o `chatflow-agent` adota uma substituição determinística:
 
 ```python
 # [min-version: 0.4.0]
@@ -165,15 +165,15 @@ safe_id = replacement_tool_call_id(original_id)
 
 ## Matriz de Capacidades dos Provedores
 
-<VersionBadge version="0.5.0" status="beta" />
+<VersionBadge version="0.5.1" status="beta" />
 
-Os três motores embutidos compartilham uma interface, mas diferem no transporte, nos timeouts e nos dados que informam. Esta matriz descreve o código dos motores publicado na `0.5.0`; os nomes de modelo em outras partes deste site são exemplos, não uma lista de modelos testados ou certificados.
+Os três motores embutidos compartilham uma interface, mas diferem no transporte, nos timeouts e nos dados que informam. Esta matriz descreve o código dos motores publicado na `0.5.1`; os nomes de modelo em outras partes deste site são exemplos, não uma lista de modelos testados ou certificados.
 
 | | `GeminiEngine` | `OpenAIEngine` | `AnthropicEngine` |
 | :--- | :--- | :--- | :--- |
 | **Endpoint** | Gemini Developer API `https://generativelanguage.googleapis.com/v1beta`. Vertex AI e Application Default Credentials não são suportados. | O endpoint do preset (`openai`, `grok`/`xai`, `groq`, `deepseek`, `ollama`/`gemma`) ou qualquer `base_url` compatível com OpenAI. | `https://api.anthropic.com/v1` (Messages API, `anthropic_version="2023-06-01"`). |
 | **Credenciais** | `GEMINI_API_KEY`, com `GOOGLE_API_KEY` como alternativa; enviada no cabeçalho `x-goog-api-key`, a menos que `api_key_in_query=True`. | A variável do preset (por exemplo `OPENAI_API_KEY`), enviada apenas ao endpoint HTTPS oficial desse provedor; o preset local `ollama` lê uma `OLLAMA_API_KEY` opcional. | `ANTHROPIC_API_KEY`, enviada apenas ao endpoint oficial. |
-| **Chamada de ferramentas** | Sim, normalizada para `ToolCall`. | Sim, normalizada para `ToolCall`. | Sim, normalizada para `ToolCall`. |
+| **Chamada de ferramentas** | Sim, normalizada para `ToolCall`; as assinaturas de pensamento são mantidas. | Sim, normalizada para `ToolCall`. | Sim, normalizada para `ToolCall`. |
 | **Streaming** | Não suportado. | Não suportado. | Não suportado. |
 | **Uso de tokens** (`EngineTurnResult.usage`) | Tokens de entrada, de saída, total e de raciocínio, quando a resposta os informa. | Tokens de entrada, de saída e total, e tokens de raciocínio de `completion_tokens_details`, quando informados. | Tokens de entrada e de saída; `total_tokens` e `reasoning_tokens` são sempre `None`. |
 | **Status HTTP repetidos** | `429`, `500`, `502`, `503`, `504`. | `429`, `500`, `502`, `503`, `504`. | `429`, `500`, `502`, `503`, `504`, `529`. |
@@ -332,13 +332,22 @@ Um turno completo, com todas as tentativas e novas tentativas, continua limitado
 * **Motor de testes:** `chatflow_agent.testing.ScriptedEngine` reproduz turnos fixos do modelo sem chamar um provedor. Veja [Testes](/docs/v0.5/guides/testing).
 * Nenhuma dependência nova. As assinaturas dos construtores, as novas tentativas e a resolução de motores não mudam.
 
+## Mudanças na `v0.5.1`
+
+<VersionBadge version="0.5.1" status="beta" />
+
+* **Modelo obrigatório:** um `Agent` com um `provider` que não seja Gemini ou com uma `base_url` e sem `model` lança `ConfigurationError`. Veja [Quando `model` É Obrigatório](/docs/v0.5/guides/agents#quando-model-é-obrigatório).
+* **Modelo Gemini padrão:** `gemini-3.5-flash-lite` substitui `gemini-2.5-flash`, que o Google desligou em 1º de dezembro de 2026.
+* **Chamadas de ferramentas do Gemini:** as assinaturas de pensamento são mantidas e reenviadas. Veja [Assinaturas de Pensamento nas Chamadas de Ferramentas](/docs/v0.5/providers/gemini-anthropic#assinaturas-de-pensamento-nas-chamadas-de-ferramentas).
+* **Mensagens de erro:** uma `base_url` malformada aparece como `<invalid URL>` em vez de ser exibida com suas credenciais.
+
 ## Próximos Passos
 
 Explore os guias detalhados de configuração para cada provedor:
 
 <Cards>
   <Card title="OpenAI e Endpoints Compatíveis" href="/pt-BR/docs/v0.5/providers/openai">
-    Configure GPT-4o, Groq, DeepSeek e gateways proxy corporativos.
+    Configure OpenAI, Groq, DeepSeek e gateways proxy corporativos.
   </Card>
   <Card title="Google Gemini e Anthropic Claude" href="/pt-BR/docs/v0.5/providers/gemini-anthropic">
     Integração direta via REST com Gemini v1beta e Anthropic Messages API.

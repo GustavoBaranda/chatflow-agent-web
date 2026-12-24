@@ -52,7 +52,7 @@ describe('VersionSelector Component Unit Tests', () => {
 
     expect(html).toContain('v0.5');
     expect(html).toContain('Latest / Beta');
-    expect(html).toContain('0.5.0');
+    expect(html).toContain('0.5.1');
     expect(html).toContain('bg-amber-100');
   });
 

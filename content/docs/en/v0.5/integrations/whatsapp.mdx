@@ -16,7 +16,7 @@ import { VersionBadge } from '@/components/docs/VersionBadge';
 Install `chatflow-agent` with the `whatsapp` extra (`fastapi>=0.110.0`, `uvicorn>=0.29.0`):
 
 ```bash
-pip install "chatflow-agent[whatsapp]==0.5.0"
+pip install "chatflow-agent[whatsapp]==0.5.1"
 ```
 
 ## Architecture and Message Flow
@@ -50,7 +50,7 @@ Meta WhatsApp Cloud API
 |   - 24h Customer Service Window Check                             |
 |   - on_24h_window_expired Callback Hook                           |
 |   - Outbound Chunking (split_message)                             |
-|   - POST https://graph.facebook.com/v21.0/{phone_number_id}       |
+|   - POST https://graph.facebook.com/v26.0/{phone_number_id}       |
 +-------------------------------------------------------------------+
 ```
 
@@ -110,6 +110,12 @@ if __name__ == "__main__":
     Point your Meta Webhook URL to `https://your-domain.com/webhook` and specify the matching Verify Token. Meta sends a `GET` request to verify the subscription, which `WhatsAppChannel` answers immediately.
   </Step>
 </Steps>
+
+### Graph API Version
+
+<VersionBadge version="0.5.1" status="beta" />
+
+Outbound replies go to `https://graph.facebook.com/{api_version}/{phone_number_id}/messages`. The `api_version` argument of `WhatsAppChannel` defaults to `"v26.0"`; until `0.5.0` it was `"v21.0"`, which Meta retires on January 21, 2027. Meta serves calls made with an expired version using the oldest version still available, so pin the version you have tested, for example `WhatsAppChannel(..., api_version="v26.0")`.
 
 ## Security and Verification Standards
 

@@ -1,8 +1,8 @@
 ---
 title: "Modelos Locales con Ollama"
 description: "Ejecuta modelos de pesos abiertos como Google Gemma 2, Llama 3 y Mistral en hardware local sin costos en la nube."
-sourceRevision: "f5a839b"
-sourceHash: "3fc060483d5896c08266d3eb4900080368daa60a068c52c0d44548fe872bbd58"
+sourceRevision: "6cd51e0"
+sourceHash: "90b1581e032b00bacefc1564e91118bc059a95555d257ba5f2fb432a343711b6"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -158,7 +158,7 @@ triage_agent = Agent(
 # Agente en la nube para síntesis
 synthesis_agent = Agent(
     name="CloudSynthesis",
-    model="gemini-2.5-flash",
+    model="gemini-3.5-flash-lite",
     engine=GeminiEngine(api_key=os.environ.get("GEMINI_API_KEY")),
     instructions="Synthesize public knowledge into structured reports.",
 )

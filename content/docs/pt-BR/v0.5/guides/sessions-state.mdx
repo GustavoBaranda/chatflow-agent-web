@@ -1,8 +1,8 @@
 ---
 title: "Sessões e Estado da Conversação"
 description: "Guia completo sobre memória de sessão, poda por janela deslizante, persistência em memória e SQLite e deduplicação de mensagens no chatflow-agent."
-sourceRevision: "f5a839b"
-sourceHash: "5eb4e9596eefe1d0eeadba9e93317c131e010a320c16243bdd0282e19668e7ee"
+sourceRevision: "6cd51e0"
+sourceHash: "e327a3d85e6e0de5b9b149cd33ad5eb679da9ecdb9ea7df30b724648be05bb16"
 ---
 
 import { VersionBadge } from '@/components/docs/VersionBadge';
@@ -23,7 +23,7 @@ Cada sessão de diálogo é encapsulada por um objeto `SessionContext`:
 from chatflow_agent import Agent
 from chatflow_agent.core.memory import SessionContext
 
-agent = Agent(name="Assistant", instructions="Helpful bot", model="gpt-4o")
+agent = Agent(name="Assistant", instructions="Helpful bot", model="gpt-5.4-mini")
 
 session = SessionContext(
     session_id="user-session-1001",
@@ -78,7 +78,7 @@ Mecanismo rápido baseado em dicionário em memória. Ele serializa os turnos de
 from chatflow_agent import Agent, Runner, SessionStore
 
 store = SessionStore(default_max_turns=40)
-agent = Agent(name="Bot", instructions="Assistant", model="gpt-4o")
+agent = Agent(name="Bot", instructions="Assistant", model="gpt-5.4-mini")
 runner = Runner(starting_agent=agent, session_store=store)
 
 # Sessões são criadas sob demanda
@@ -164,8 +164,8 @@ Para revincular a sessão persistida à instância Python real do `Agent` (com s
 ```python
 from chatflow_agent import Agent, Runner, SQLiteSessionStore
 
-billing = Agent(name="Billing", instructions="Billing specialist", model="gpt-4o")
-support = Agent(name="Support", instructions="Support", handoffs=[billing], model="gpt-4o")
+billing = Agent(name="Billing", instructions="Billing specialist", model="gpt-5.4-mini")
+support = Agent(name="Support", instructions="Support", handoffs=[billing], model="gpt-5.4-mini")
 
 store = SQLiteSessionStore(db_path="agents.db")
 
@@ -369,7 +369,7 @@ agent = Agent(
     name="OrderTrackingAgent",
     instructions="Assist customers with order queries. Use check_order_status.",
     tools=[check_order_status],
-    model="gemini-2.5-flash",
+    model="gemini-3.5-flash-lite",
 )
 
 # Use um caminho de arquivo para que sessões e registros de deduplicação sobrevivam a reinicializações.

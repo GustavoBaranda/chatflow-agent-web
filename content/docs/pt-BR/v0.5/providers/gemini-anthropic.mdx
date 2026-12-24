@@ -1,8 +1,8 @@
 ---
 title: "Google Gemini e Anthropic Claude"
 description: "Integração de modelos de fronteira de alto desempenho com Google Gemini REST v1beta e Anthropic Claude Messages API."
-sourceRevision: "4b7f2a6"
-sourceHash: "81a51db321d127812e772d560b3d6251c76370945912a29727dc58b2c57890fd"
+sourceRevision: "6cd51e0"
+sourceHash: "c67450ad9e12c74f8e870a6ae2ed6ebd5c7a8ca0cc35e488a4ec606f17cd3dbe"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -46,7 +46,7 @@ gemini_engine = GeminiEngine(
 
 assistant = Agent(
     name="GeminiAssistant",
-    model="gemini-2.5-flash",
+    model="gemini-3.5-flash-lite",
     engine=gemini_engine,
     instructions="Provide concise, accurate answers.",
 )
@@ -73,7 +73,7 @@ from chatflow_agent import Agent, Runner
 agent = Agent(
     name="Assistant",
     instructions="Provide concise, accurate answers.",
-    model="gemini-2.5-flash",
+    model="gemini-3.5-flash-lite",
 )
 runner = Runner(starting_agent=agent)
 
@@ -86,6 +86,14 @@ async def main():
 
 asyncio.run(main())
 ```
+
+### Assinaturas de Pensamento nas Chamadas de Ferramentas
+
+<VersionBadge version="0.5.1" status="beta" />
+
+O Gemini retorna um `thoughtSignature` com as chamadas de função, e os modelos que o exigem, como `gemini-3.5-flash-lite`, rejeitam a próxima requisição do turno com HTTP 400 quando ele falta. O `GeminiEngine` guarda a assinatura no campo opcional `ToolCall.thought_signature` (oculto no `repr`), armazena-a com a sessão e a reenvia sem alterações. Você não precisa tratá-la.
+
+As chamadas sem assinatura, de sessões anteriores ou de outros provedores, recebem o valor do Google `skip_thought_signature_validator` na primeira chamada de cada mensagem do modelo. As sessões SQLite existentes continuam carregando. `OpenAIEngine` e `AnthropicEngine` nunca enviam a assinatura. A versão `0.5.0` a descartava, então atualize se seus agentes Gemini usam ferramentas ou transferências.
 
 ### Configuração de Proxy Customizado
 
@@ -100,7 +108,7 @@ O motor anexa automaticamente `/v1beta` à URL base.
 
 ## Anthropic Claude Engine
 
-O `AnthropicEngine` oferece integração nativa com o Claude 3.5 Sonnet, Claude 3.5 Haiku e Claude 3 Opus da Anthropic através da Messages API.
+O `AnthropicEngine` oferece integração nativa com os modelos Claude da Anthropic, como `claude-sonnet-4-6`, através da Messages API.
 
 ### Autenticação e Cabeçalhos
 
@@ -127,13 +135,17 @@ claude_engine = AnthropicEngine(
 
 editor = Agent(
     name="Editor",
-    model="claude-3-5-sonnet-20241022",
+    model="claude-sonnet-4-6",
     engine=claude_engine,
     instructions="Edit and refine technical documentation.",
 )
 ```
 
 Desde a `v0.4.0`, o `AnthropicEngine` aceita um parâmetro keyword-only `max_tokens: int = 4096` (validado com `ConfigurationError` para inteiros não positivos ou booleanos) e registra um aviso sempre que a Anthropic trunca uma resposta com `stop_reason == "max_tokens"`.
+
+### Ferramentas com Modelos de Pensamento
+
+O `AnthropicEngine` não mantém os blocos de pensamento do Claude entre chamadas de ferramentas ([#303](https://github.com/GustavoBaranda/chatflow-agent/issues/303)). Com modelos que pensam por padrão, como Claude Sonnet 5.5 e 5.6, o raciocínio se perde entre as chamadas e a API pode responder HTTP 400. Para agentes com ferramentas, use um modelo que não pense por padrão, como `claude-sonnet-4-6`.
 
 ### Tentativas Automáticas e Backoff com Jitter
 
@@ -160,14 +172,14 @@ claude = AnthropicEngine()
 
 researcher = Agent(
     name="Researcher",
-    model="gemini-2.5-flash",
+    model="gemini-3.5-flash-lite",
     engine=gemini,
     instructions="Gather facts quickly using Gemini's high-throughput processing.",
 )
 
 synthesizer = Agent(
     name="Synthesizer",
-    model="claude-3-5-sonnet-20241022",
+    model="claude-sonnet-4-6",
     engine=claude,
     instructions="Synthesize gathered facts into clear, well-structured prose.",
 )
@@ -181,5 +193,5 @@ runner = Runner(starting_agent=researcher)
 
 Neste enxame:
 1. O **Researcher** opera com o Gemini 2.5 Flash para ingestão rápida e busca de alta vazão.
-2. Assim que os dados são coletados, a sessão é transferida para o **Synthesizer** no Claude 3.5 Sonnet.
+2. Assim que os dados são coletados, a sessão é transferida para o **Synthesizer** no Claude Sonnet 4.6.
 3. Mensagens históricas e IDs de chamada de ferramenta são normalizados automaticamente, evitando incompatibilidades de formato entre os diferentes provedores.

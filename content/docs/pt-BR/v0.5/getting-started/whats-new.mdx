@@ -1,8 +1,8 @@
 ---
-title: "Novidades na 0.5.0"
+title: "Novidades na 0.5"
 description: Visão geral do chatflow-agent 0.5.0 (Beta) — MaxIterationsError, logs de turno com turn_id, TurnUsage, ScriptedEngine, turn_timeout no CLIChannel, regras de sessão mais estritas e o extra webhook obsoleto.
-sourceRevision: "2ea0f4b"
-sourceHash: "418700aec210bf8590d1cb3c5f2393dcd90c9c02e8c5eb68fb00645d64e9dfeb"
+sourceRevision: "6cd51e0"
+sourceHash: "8d0382bb87cc81883ca24e1986983be73cf87589e2688c70d3c7d2826d01f6f2"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -19,6 +19,18 @@ O **`chatflow-agent` `0.5.0`** foi publicado no PyPI em 21 de dezembro de 2026. 
 <Callout type="warn" title="Mudanças incompatíveis">
 Duas mudanças podem quebrar código existente: esgotar as iterações de ferramentas agora lança `MaxIterationsError`, e os metadados do `SQLiteSessionStore` rejeitam números não finitos. Stores de sessão customizados usados com `WhatsAppChannel` também precisam implementar a deduplicação de mensagens. Leia o [guia de migração](/docs/v0.5/getting-started/migration) antes de atualizar.
 </Callout>
+
+## Versão de Correção `0.5.1`
+
+<VersionBadge version="0.5.1" status="beta" />
+
+A `0.5.1` foi publicada em 24 de dezembro de 2026 com correções para a Beta `0.5`. O restante desta página descreve o que a `0.5.0` introduziu.
+
+* **`model` é obrigatório para provedores que não são Gemini e para endpoints customizados.** Isso pode quebrar código existente: um `Agent` com um `provider` desse tipo, ou com uma `base_url`, e sem `model` lança `ConfigurationError`. Veja [Quando `model` É Obrigatório](/docs/v0.5/guides/agents#quando-model-é-obrigatório).
+* **O modelo Gemini padrão é `gemini-3.5-flash-lite`.** O Google desligou o `gemini-2.5-flash` em 1º de dezembro de 2026.
+* **As chamadas de ferramentas do Gemini mantêm suas assinaturas de pensamento.** Chamadas de ferramentas e transferências falhavam com HTTP 400 nos modelos que as exigem. Veja [Assinaturas de Pensamento nas Chamadas de Ferramentas](/docs/v0.5/providers/gemini-anthropic#assinaturas-de-pensamento-nas-chamadas-de-ferramentas).
+* **O `WhatsAppChannel` usa a Graph API `v26.0` por padrão.** A Meta desativa a `v21.0` em 21 de janeiro de 2027. Veja [Versão da Graph API](/docs/v0.5/integrations/whatsapp#versão-da-graph-api).
+* **Os erros de configuração ocultam as credenciais de uma `base_url` malformada,** que agora aparece como `<invalid URL>`.
 
 ## Destaques da Versão (`0.4.1` → `0.5.0`)
 
@@ -102,7 +114,7 @@ Veja [Instalação](/docs/v0.5/getting-started/installation).
 
 Estas mudanças afetam a forma como o SDK é publicado e mantido, não sua API:
 
-* **Status de desenvolvimento Beta:** o classificador do PyPI muda de `Development Status :: 5 - Production/Stable` para `Development Status :: 4 - Beta`. Os artefatos publicados da `0.4.1` não mudam, e a política de segurança do SDK agora dá suporte apenas à `0.5.0`.
+* **Status de desenvolvimento Beta:** o classificador do PyPI muda de `Development Status :: 5 - Production/Stable` para `Development Status :: 4 - Beta`. Os artefatos publicados da `0.4.1` não mudam, e a política de segurança do SDK agora dá suporte apenas à versão mais recente.
 * **Auditoria de dependências:** um workflow executa `pip-audit` sobre a wheel principal e o extra `all` em pull requests, em pushes para `main` e uma vez por semana; o Dependabot propõe atualizações semanais.
 * **Actions de CI e ferramentas de build fixadas:** as actions dos workflows usam SHAs de commit fixos e as ferramentas de build usam versões exatas. Contribuição de [@rahul05ranjan](https://github.com/rahul05ranjan) em [#285](https://github.com/GustavoBaranda/chatflow-agent/pull/285).
 * **Escopo e limites documentados:** o README do SDK lista o que um turno em um processo garante e o que não garante. Speech-to-text e text-to-speech ficam fora da instalação principal.
@@ -118,10 +130,10 @@ Estas mudanças afetam a forma como o SDK é publicado e mantido, não sua API:
 | `ScriptedEngine`, `ScriptExhaustedError`, `reply`, `call_tool`, `call_tools`, `handoff_to`, `fail` | `chatflow_agent.testing` | Utilitários de teste |
 | `BaseSessionStore.supports_message_dedup` | `chatflow_agent` | Atributo de classe |
 
-As notas completas da versão, incluindo as referências às issues, estão no [histórico de versões](/pt-BR/changelog#v0.5.0) e no [CHANGELOG do SDK](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.0/CHANGELOG.md).
+As notas completas da versão, incluindo as referências às issues, estão no [histórico de versões](/pt-BR/changelog#v0.5.1) e no [CHANGELOG do SDK](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.1/CHANGELOG.md).
 
 <Cards>
-  <Card title="Migração da 0.4.x para a 0.5.0" href="/pt-BR/docs/v0.5/getting-started/migration">
+  <Card title="Migração da 0.4.x para a 0.5" href="/pt-BR/docs/v0.5/getting-started/migration">
     Mudanças incompatíveis com exemplos antes e depois, e um checklist de atualização.
   </Card>
   <Card title="Testes com ScriptedEngine" href="/pt-BR/docs/v0.5/guides/testing">

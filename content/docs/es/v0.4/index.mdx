@@ -1,8 +1,8 @@
 ---
 title: Visión General de la Documentación
 description: Documentación técnica oficial para chatflow-agent v0.4.1 (Última Estable) — el framework asíncrono y ligero en Python para flujos conversacionales multi-agente.
-sourceRevision: "e918057"
-sourceHash: "d2147b6b31685c9e0dce19d459516c774416fc5c9823e861a7088c10948d5003"
+sourceRevision: "6cd51e0"
+sourceHash: "0e83fe7d67786f167d05b45219c32b692b7bf4da4ac75f177f8ca9700119c913"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -21,8 +21,8 @@ import { VersionBadge } from '@/components/docs/VersionBadge';
 Estás consultando la documentación oficial de **`chatflow-agent` `v0.4.1` (`Última Estable`)**. Entre las capacidades clave de la línea `0.4` se incluyen validación Pydantic de argumentos de herramientas activada por defecto (`validate_args=True` y `ToolArgumentValidationError`), transporte REST directo de Gemini vía `httpx` (eliminando la dependencia `google-genai`), reversión transaccional completa de turnos (historial, agente activo y metadatos ante excepciones, cancelaciones y timeouts), prevención de deadlocks por reentrancia (`ReentrantTurnError` y `Runner.spawn_turn()`), `Runner.reset_session_async()` seguro para la sesión, SQLite persistente en memoria (`db_path=":memory:"`) y validación estricta `ConfigurationError`. ¿Actualizás desde `v0.3.4`? Consultá [Novedades en 0.4.0](/es/docs/v0.4/getting-started/whats-new) y la [Guía de Migración (0.3.4 → 0.4.0)](/es/docs/v0.4/getting-started/migration).
 </Callout>
 
-<Callout type="warn" title="chatflow-agent 0.5.0 (Beta) ya está disponible">
-`chatflow-agent` `0.5.0` se publicó el 21 de diciembre de 2026 como versión Beta con cambios incompatibles, y un `pip install chatflow-agent` sin versión fija ahora la instala. Esta documentación cubre `0.4.1`: fijá `chatflow-agent==0.4.1` para seguirla. Consultá el [historial de versiones](/es/changelog#v0.5.0) y la [guía de migración a 0.5](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.0/docs/MIGRATION_0.5.md) para ver qué cambió.
+<Callout type="warn" title="chatflow-agent 0.5.1 (Beta) ya está disponible">
+`chatflow-agent` `0.5.1` se publicó el 24 de diciembre de 2026 como versión Beta con cambios incompatibles, y un `pip install chatflow-agent` sin versión fija ahora la instala. Esta documentación cubre `0.4.1`: fijá `chatflow-agent==0.4.1` para seguirla. Consultá el [historial de versiones](/es/changelog#v0.5.1) y la [guía de migración a 0.5](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.1/docs/MIGRATION_0.5.md) para ver qué cambió.
 </Callout>
 
 ## Arquitectura del Sistema de un Vistazo

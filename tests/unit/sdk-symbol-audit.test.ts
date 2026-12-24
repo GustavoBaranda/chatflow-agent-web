@@ -12,7 +12,7 @@ const resolveSdkPython = (version: string) =>
 const PYTHON_34 = resolveSdkPython('0.3.4');
 const PYTHON_40 = resolveSdkPython('0.4.0');
 const PYTHON_41 = resolveSdkPython('0.4.1');
-const PYTHON_50 = resolveSdkPython('0.5.0');
+const PYTHON_51 = resolveSdkPython('0.5.1');
 
 const LOADER_PRELUDE = `
 import sys, os, json, importlib.util
@@ -109,13 +109,13 @@ print(json.dumps(val.audit_prose_symbols(inspectors, [r"${dir}"])))
   });
 
   it('finds no unpublished SDK names in the current documentation and changelog', () => {
-    // 0.5.0 is published (labeled Beta) but documented only in the changelog.
+    // The newest inspector is the release documented by the default v0.5 track.
     const result = runPython(`
 inspectors = [
     val.ReleaseInspector("0.3.4", r"${PYTHON_34}"),
     val.ReleaseInspector("0.4.0", r"${PYTHON_40}"),
     val.ReleaseInspector("0.4.1", r"${PYTHON_41}"),
-    val.ReleaseInspector("0.5.0", r"${PYTHON_50}"),
+    val.ReleaseInspector("0.5.1", r"${PYTHON_51}"),
 ]
 print(json.dumps(val.audit_prose_symbols(inspectors)))
 `);

@@ -1,8 +1,8 @@
 ---
 title: "OpenAI y Endpoints Compatibles"
 description: "Configuración, preajustes, pasarelas personalizadas y políticas de seguridad para OpenAI, Groq, DeepSeek y xAI Grok."
-sourceRevision: "7aa9d9d"
-sourceHash: "7252221d42e258c895e621a421252345474f04c2ce4e668dc3cd196868527b5d"
+sourceRevision: "6cd51e0"
+sourceHash: "e0578b5582e75d7f71887d69ecbb07998879596a565c1a31b8e35e2058ba5430"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -11,7 +11,7 @@ import { Step, Steps } from 'fumadocs-ui/components/steps';
 import { Card, Cards } from 'fumadocs-ui/components/card';
 import { VersionBadge } from '@/components/docs/VersionBadge';
 
-`OpenAIEngine` impulsa modelos que implementan el protocolo estándar OpenAI `/chat/completions`. Más allá de los modelos oficiales de OpenAI (como GPT-4o y o3-mini), este motor universal se conecta directamente a xAI Grok, DeepSeek, Groq, servidores locales de inferencia (vLLM, LM Studio) y pasarelas de API corporativas internas.
+`OpenAIEngine` impulsa modelos que implementan el protocolo estándar OpenAI `/chat/completions`. Más allá de los modelos oficiales de OpenAI (como `gpt-5.4-mini`), este motor universal se conecta directamente a xAI Grok, DeepSeek, Groq, servidores locales de inferencia (vLLM, LM Studio) y pasarelas de API corporativas internas.
 
 ## Preajustes de Proveedores Integrados
 
@@ -19,14 +19,14 @@ Para minimizar la configuración manual de endpoints, `chatflow-agent` incluye p
 
 | Clave de Proveedor | Endpoint Oficial (`base_url`) | Variable de Entorno | Modelo de Ejemplo |
 | :--- | :--- | :--- | :--- |
-| `"openai"` | `https://api.openai.com/v1` | `OPENAI_API_KEY` | `gpt-4o-mini` |
-| `"grok"` / `"xai"` | `https://api.x.ai/v1` | `XAI_API_KEY` | `grok-2` |
+| `"openai"` | `https://api.openai.com/v1` | `OPENAI_API_KEY` | `gpt-5.4-mini` |
+| `"grok"` / `"xai"` | `https://api.x.ai/v1` | `XAI_API_KEY` | `grok-4.7` |
 | `"deepseek"` | `https://api.deepseek.com/v1` | `DEEPSEEK_API_KEY` | `deepseek-chat` |
 | `"groq"` | `https://api.groq.com/openai/v1` | `GROQ_API_KEY` | `llama-3.3-70b-versatile` |
 | `"ollama"` | `http://localhost:11434/v1` | `OLLAMA_API_KEY` | `gemma2:9b` |
 
 <Callout type="warn" title="Configura siempre el modelo">
-Un preajuste no elige el modelo. Las peticiones siempre envían `Agent.model`, cuyo valor predeterminado es `gemini-2.5-flash`, así que un agente creado solo con `provider="openai"` (u otro preajuste compatible con OpenAI) envía `gemini-2.5-flash` a ese proveedor, un modelo que no sirve. Define `model` en cada agente que use `OpenAIEngine`.
+Un preajuste no elige el modelo. Desde `0.5.1`, un `Agent` con un `provider` que no sea Gemini o con una `base_url` y sin `model` lanza `ConfigurationError` al crearse; las versiones anteriores enviaban el modelo de Gemini predeterminado a ese proveedor. La comprobación no cubre un motor que pasas tú mismo: `Agent(engine=OpenAIEngine(...))` o `Runner(engine=...)` con un `OpenAIEngine` o un `AnthropicEngine`, y un agente sin `model`, siguen enviando el modelo de Gemini predeterminado ([#301](https://github.com/GustavoBaranda/chatflow-agent/issues/301)). Define `model` en esos agentes.
 </Callout>
 
 ## Configuración de Modelos Oficiales de OpenAI
@@ -41,7 +41,7 @@ from chatflow_agent.core.engines.openai_compatible import OpenAIEngine
 # Opción 1: Resolución implícita del motor mediante el prefijo del nombre del modelo
 analyst = Agent(
     name="Analyst",
-    model="gpt-4o",
+    model="gpt-5.4-mini",
     instructions="Analyze structured operational data.",
 )
 
@@ -49,7 +49,7 @@ analyst = Agent(
 writer = Agent(
     name="Writer",
     provider="openai",
-    model="gpt-4o-mini",
+    model="gpt-5.4-mini",
     instructions="Draft concise summaries.",
 )
 
@@ -61,7 +61,7 @@ custom_engine = OpenAIEngine(
 )
 senior_agent = Agent(
     name="SeniorAgent",
-    model="gpt-4o",
+    model="gpt-5.4-mini",
     engine=custom_engine,
     instructions="Review critical business decisions.",
 )
@@ -122,7 +122,7 @@ from chatflow_agent import Agent
 grok_agent = Agent(
     name="GrokAgent",
     provider="grok",
-    model="grok-2",
+    model="grok-4.7",
     instructions="Provide witty and technically precise answers.",
 )
 ```
@@ -185,10 +185,15 @@ OpenAI impone una longitud máxima estricta de 40 caracteres en `tool_call_id` e
 1. **Reemplazo Determinista e IDs de Respaldo sin Estado:** Con `provider="openai"`, si un mensaje histórico contiene un ID de llamada a herramienta vacío o de más de 40 caracteres, `OpenAIEngine` envía en su lugar un identificador determinista derivado con SHA-256 (`call_` + 24 caracteres hexadecimales), el mismo en la llamada y en su resultado. Cuando una respuesta compatible con OpenAI omite el `id` de una llamada a herramienta, `OpenAIEngine` genera un ID sintético único y sin estado de 29 caracteres (`call_<24 hex>`), de modo que las llamadas a herramientas de varios turnos nunca colisionan.
 2. **Normalización de Tipos de Esquema:** El motor normaliza automáticamente los tipos de parámetros del esquema JSON (`_lowercase_schema_types`) preservando al mismo tiempo los esquemas de propiedades personalizadas, lo que garantiza la compatibilidad de herramientas en diferentes versiones de modelos de OpenAI.
 
+## Herramientas con Modelos de Razonamiento
+
+`OpenAIEngine` usa Chat Completions y no puede enviar `reasoning_effort`. Los modelos GPT-5.6 y GPT-6 razonan de forma predeterminada, y Chat Completions rechaza sus herramientas, incluidas las transferencias, salvo con `reasoning_effort="none"` ([#302](https://github.com/GustavoBaranda/chatflow-agent/issues/302)). Para agentes con herramientas, usa un modelo que no razone de forma predeterminada, como `gpt-5.4-mini`.
+
 ## Solución de Problemas
 
 | Error | Causa | Solución |
 | :--- | :--- | :--- |
 | `ConfigurationError: A custom or unofficial base_url was provided ... without an explicit api_key` | La protección de seguridad detectó una `base_url` personalizada mientras `api_key` no se pasó explícitamente (nota: `ConfigurationError` es una subclase de `ValueError`). | Pasa `api_key="tu-clave"` o `api_key=""` explícitamente para confirmar el host de destino. |
+| `ConfigurationError: Agent '...' uses provider 'openai' but no 'model'. ...` | Desde `0.5.1`, un `provider` que no sea Gemini o una `base_url` exigen `model`. | Pasa `model` con un modelo que ese proveedor o endpoint sirva. |
 | `ProviderError: 401 Unauthorized` | Clave de API inválida o expirada. | Verifica `OPENAI_API_KEY`, `GROQ_API_KEY` o `DEEPSEEK_API_KEY` en tu entorno. |
 | `ProviderError: 429 Too Many Requests` | Límite de tasa o agotamiento de cuota. | Implementa limitación de tasa, mejora tu plan de cuotas o alterna a un preajuste de proveedor secundario. |

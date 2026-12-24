@@ -1,18 +1,18 @@
 ---
 title: "Alcance y Límites"
-description: "Qué garantiza un turno de chatflow-agent 0.5.0 dentro de un proceso y qué no: streaming, concurrencia, SQLite, herramientas síncronas, entrega de WhatsApp, almacenes personalizados y audio."
-sourceRevision: "9466d96"
-sourceHash: "40e45a26e2b8b15412935907f86ddb08713da87b5224f2ba3afa55137c08e6de"
+description: "Qué garantiza un turno de chatflow-agent 0.5.1 dentro de un proceso y qué no: streaming, concurrencia, SQLite, herramientas síncronas, entrega de WhatsApp, almacenes personalizados y audio."
+sourceRevision: "6cd51e0"
+sourceHash: "6cb8a048dfd11e7bfa71887cdb886ece7871bb138fc9267a321d2b66b69ce6be"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
 import { VersionBadge } from '@/components/docs/VersionBadge';
 
 <div className="mb-4">
-  <VersionBadge version="0.5.0" status="beta" />
+  <VersionBadge version="0.5.1" status="beta" />
 </div>
 
-`chatflow-agent` `0.5.0` ejecuta un turno completo dentro de un proceso. Esta página reúne ese contrato en un solo lugar, para que puedas revisarlo antes de diseñar alrededor de una capacidad que ofrecen otros frameworks de agentes. Describe la versión publicada; no es una hoja de ruta.
+`chatflow-agent` `0.5.1` ejecuta un turno completo dentro de un proceso. Esta página reúne ese contrato en un solo lugar, para que puedas revisarlo antes de diseñar alrededor de una capacidad que ofrecen otros frameworks de agentes. Describe la versión publicada; no es una hoja de ruta.
 
 ## Turnos Completos, Sin Streaming
 
@@ -68,5 +68,5 @@ Consulta [Almacenes Personalizados y Deduplicación](/docs/v0.5/guides/sessions-
 No hay API de voz a texto, de texto a voz ni de audio. Un mensaje de WhatsApp que no es de texto, incluida una nota de voz, no se transcribe; cuando las credenciales de salida están configuradas, el canal responde con `unsupported_media_message`. Convierte el audio a texto antes de llamar a `Runner.run_async()`, y la respuesta de vuelta a audio después, en tu aplicación.
 
 <Callout type="info" title="Fuente">
-Esta página sigue la sección "Scope and limits" del [README del SDK en `v0.5.0`](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.0/README.md#scope-and-limits) y de su [guía de arquitectura](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.0/docs/ARCHITECTURE.md#scope-and-limits).
+Esta página sigue la sección "Scope and limits" del [README del SDK en `v0.5.1`](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.1/README.md#scope-and-limits) y de su [guía de arquitectura](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.1/docs/ARCHITECTURE.md#scope-and-limits).
 </Callout>

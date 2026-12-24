@@ -9,7 +9,7 @@ import { Step, Steps } from 'fumadocs-ui/components/steps';
 import { VersionBadge } from '@/components/docs/VersionBadge';
 
 <div className="mb-4">
-  <VersionBadge version="0.5.0" status="beta" />
+  <VersionBadge version="0.5.1" status="beta" />
 </div>
 
 This guide walks you through creating a conversational agent equipped with a custom Python tool, executing multi-turn conversations through a `Runner`, and persisting session state to SQLite.
@@ -24,7 +24,7 @@ from chatflow_agent import Agent, Runner
 assistant = Agent(
     name="Assistant",
     instructions="You are a concise, helpful technical assistant.",
-    model="gpt-4o",
+    model="gpt-5.4-mini",
 )
 
 runner = Runner(starting_agent=assistant)
@@ -57,7 +57,7 @@ sales_agent = Agent(
         "You help customers with pricing questions. "
         "Always use the calculate_discount tool for math calculations."
     ),
-    model="gpt-4o",
+    model="gpt-5.4-mini",
     tools=[calculate_discount],
 )
 
@@ -95,7 +95,7 @@ async def main() -> None:
     tutor = Agent(
         name="PythonTutor",
         instructions="You are a friendly Python tutor. Remember the student's name and goals.",
-        model="gemini-2.5-flash",
+        model="gemini-3.5-flash-lite",
     )
 
     runner = Runner(
@@ -134,7 +134,7 @@ from chatflow_agent import Agent, CLIChannel, Runner
 agent = Agent(
     name="LocalHelper",
     instructions="You are a helpful CLI assistant.",
-    model="gemini-2.5-flash",
+    model="gemini-3.5-flash-lite",
 )
 
 runner = Runner(starting_agent=agent)

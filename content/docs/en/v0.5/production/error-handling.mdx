@@ -39,8 +39,8 @@ ChatFlowError (Base)
 | Exception Class | Inherits From | Raised When | Recovery Strategy |
 | :--- | :--- | :--- | :--- |
 | `ChatFlowError` | `Exception` | Base class for all SDK exceptions. | Catch at top-level request boundaries. |
-| `ConfigurationError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError`, `ValueError` | Invalid provider/engine setup, missing `api_key` on custom remote `base_url`, invalid `AnthropicEngine(max_tokens=...)`, invalid channel limits, or, since `0.5.0`, a `Runner` limit that is a boolean, not an integer, or out of range. | Fix configuration parameters at startup. |
-| `DependencyError` | `ChatFlowError` | An optional channel extra (e.g. `[telegram]`, `[whatsapp]`) is not installed. | Install the required extra via `pip install "chatflow-agent[extra]==0.5.0"`. |
+| `ConfigurationError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError`, `ValueError` | Invalid provider/engine setup, missing `api_key` on custom remote `base_url`, invalid `AnthropicEngine(max_tokens=...)`, invalid channel limits, since `0.5.0`, a `Runner` limit that is a boolean, not an integer, or out of range, or, since `0.5.1`, an `Agent` with a non-Gemini `provider` or a `base_url` and no `model`. | Fix configuration parameters at startup. |
+| `DependencyError` | `ChatFlowError` | An optional channel extra (e.g. `[telegram]`, `[whatsapp]`) is not installed. | Install the required extra via `pip install "chatflow-agent[extra]==0.5.1"`. |
 | `JsonCodecError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError` | Session `metadata` contains an object that cannot be serialized to JSON (`datetime`, `date`, and `time` are supported automatically as ISO-8601). Since `0.5.0`, `SQLiteSessionStore` also rejects `NaN`, `Infinity`, and `-Infinity`; inside a turn the check runs at commit and the turn is rolled back. | Store only JSON-serializable values and finite numbers in `metadata`. |
 | `MaxIterationsError` <VersionBadge version="0.5.0" status="beta" /> | `ChatFlowError` | A turn runs `max_tool_iterations` model/tool rounds without a final reply. The turn is rolled back. Exposes `agent_name`, `max_tool_iterations`, and `tool_calls_executed`. | Catch it and send the user your own message; raise the limit only if longer tool chains are expected. |
 | `ToolExecutionError` | `ChatFlowError` | A tool function raises an uncaught exception during execution. | Inside a turn, `Runner` logs it with a `trace_id` and returns a sanitized `ToolResult(is_error=True)` to the model. |
@@ -79,7 +79,7 @@ def process_refund(order_id: str, amount: float) -> str:
 
 agent = Agent(
     name="RefundBot",
-    model="gpt-4o",
+    model="gpt-5.4-mini",
     tools=[process_refund],
     instructions="Process refunds accurately. If an order ID format is invalid, clarify with the user.",
 )

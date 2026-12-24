@@ -1,5 +1,5 @@
 ---
-title: "What's New in 0.5.0"
+title: "What's New in 0.5"
 description: Overview of chatflow-agent 0.5.0 (Beta) — MaxIterationsError, turn logging with turn_id, TurnUsage, ScriptedEngine, CLIChannel turn_timeout, stricter session rules, and the deprecated webhook extra.
 ---
 
@@ -17,6 +17,18 @@ import { VersionBadge } from '@/components/docs/VersionBadge';
 <Callout type="warn" title="Breaking changes">
 Two changes can break existing code: exhausted tool iterations now raise `MaxIterationsError`, and `SQLiteSessionStore` metadata rejects non-finite numbers. Custom session stores used with `WhatsAppChannel` must also implement message deduplication. Read the [migration guide](/docs/v0.5/getting-started/migration) before upgrading.
 </Callout>
+
+## Patch Release `0.5.1`
+
+<VersionBadge version="0.5.1" status="beta" />
+
+`0.5.1` was published on December 24, 2026 with fixes for the `0.5` Beta. The rest of this page describes what `0.5.0` introduced.
+
+* **`model` is required for non-Gemini providers and custom endpoints.** This can break existing code: an `Agent` with such a `provider`, or with a `base_url`, and no `model` raises `ConfigurationError`. See [When `model` Is Required](/docs/v0.5/guides/agents#when-model-is-required).
+* **The default Gemini model is `gemini-3.5-flash-lite`.** Google shut down `gemini-2.5-flash` on December 1, 2026.
+* **Gemini tool calls keep their thought signatures.** Tool calls and handoffs failed with HTTP 400 on models that require them. See [Thought Signatures in Tool Calls](/docs/v0.5/providers/gemini-anthropic#thought-signatures-in-tool-calls).
+* **`WhatsAppChannel` defaults to Graph API `v26.0`.** Meta retires `v21.0` on January 21, 2027. See [Graph API Version](/docs/v0.5/integrations/whatsapp#graph-api-version).
+* **Configuration errors hide credentials from a malformed `base_url`,** which now appears as `<invalid URL>`.
 
 ## Release Highlights (`0.4.1` → `0.5.0`)
 
@@ -100,7 +112,7 @@ See [Installation](/docs/v0.5/getting-started/installation).
 
 These changes affect how the SDK is published and maintained, not its API:
 
-* **Development status Beta:** the PyPI classifier changes from `Development Status :: 5 - Production/Stable` to `Development Status :: 4 - Beta`. Published `0.4.1` artifacts are unchanged, and the SDK's security policy now supports only `0.5.0`.
+* **Development status Beta:** the PyPI classifier changes from `Development Status :: 5 - Production/Stable` to `Development Status :: 4 - Beta`. Published `0.4.1` artifacts are unchanged, and the SDK's security policy now supports only the latest release.
 * **Dependency audit:** a workflow runs `pip-audit` on the core wheel and the `all` extra for pull requests, pushes to `main`, and once a week; Dependabot proposes weekly updates.
 * **Pinned CI actions and build tools:** workflow actions use pinned commit SHAs and build tools use exact versions. Contributed by [@rahul05ranjan](https://github.com/rahul05ranjan) in [#285](https://github.com/GustavoBaranda/chatflow-agent/pull/285).
 * **Scope and limits documented:** the SDK README lists what one turn in one process guarantees and what it does not. Speech-to-text and text-to-speech stay outside the core install.
@@ -116,10 +128,10 @@ These changes affect how the SDK is published and maintained, not its API:
 | `ScriptedEngine`, `ScriptExhaustedError`, `reply`, `call_tool`, `call_tools`, `handoff_to`, `fail` | `chatflow_agent.testing` | Test helpers |
 | `BaseSessionStore.supports_message_dedup` | `chatflow_agent` | Class attribute |
 
-The full release notes, including the issue references, are in the [changelog](/en/changelog#v0.5.0) and the [SDK CHANGELOG](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.0/CHANGELOG.md).
+The full release notes, including the issue references, are in the [changelog](/en/changelog#v0.5.1) and the [SDK CHANGELOG](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.1/CHANGELOG.md).
 
 <Cards>
-  <Card title="Migrating from 0.4.x to 0.5.0" href="/en/docs/v0.5/getting-started/migration">
+  <Card title="Migrating from 0.4.x to 0.5" href="/en/docs/v0.5/getting-started/migration">
     Breaking changes with before and after examples, and an upgrade checklist.
   </Card>
   <Card title="Testing with ScriptedEngine" href="/en/docs/v0.5/guides/testing">

@@ -61,7 +61,7 @@ async def lifespan(app: FastAPI):
     store = SQLiteSessionStore("production_sessions.db", default_max_turns=40)
     agent = Agent(
         name="ProductionBot",
-        model="gpt-4o",
+        model="gpt-5.4-mini",
         instructions="Provide concise, accurate enterprise responses.",
     )
     runner = Runner(starting_agent=agent, session_store=store)

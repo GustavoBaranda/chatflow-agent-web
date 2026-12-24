@@ -25,7 +25,7 @@ from chatflow_agent import Agent
 agent = Agent(
     name="CustomerSupportAgent",
     instructions="You are a professional customer support assistant.",
-    model="gemini-2.5-flash",
+    model="gemini-3.5-flash-lite",
 )
 ```
 
@@ -35,7 +35,7 @@ agent = Agent(
 | :--- | :--- | :--- | :--- |
 | `name` | `str` | *Required* | Unique name identifying the agent across handoff trees and session logs. |
 | `instructions` | `str \| Callable[[], str]` | *Required* | System instructions provided as a static string or a dynamic callable. |
-| `model` | `str` | `"gemini-2.5-flash"` | Model identifier (e.g., `gemini-2.5-flash`, `gpt-4o`, `claude-3-5-sonnet-20241022`). |
+| `model` | `str \| None` | `None` | Model identifier (e.g., `gemini-3.5-flash-lite`, `gpt-5.4-mini`, `claude-sonnet-4-6`). Omitted, it becomes `gemini-3.5-flash-lite`; <VersionBadge version="0.5.1" status="beta" /> it is required with a non-Gemini `provider` or a `base_url`. |
 | `tools` | `list[Tool \| Callable] \| None` | `None` | Initial list of introspected `Tool` instances or regular Python callables. |
 | `handoffs` | `list[Agent] \| None` | `None` | List of target peer agents to which this agent can autonomously hand off dialogue. |
 | `provider` | `str \| None` | `None` | Explicit provider name (e.g., `"openai"`, `"anthropic"`, `"gemini"`, `"groq"`). |
@@ -46,6 +46,38 @@ agent = Agent(
 <Callout type="info" title="Model Belongs to Agent, Not Engine">
 In <code>chatflow-agent</code>, the <code>model</code> string is configured directly on the <code>Agent</code>, never inside the <code>Engine</code> constructor. This decouples the network connection layer from specific model choices, allowing different agents to share a single engine instance while querying distinct model sizes.
 </Callout>
+
+### When `model` Is Required
+
+<VersionBadge version="0.5.1" status="beta" />
+
+Since `0.5.1`, creating an `Agent` with a non-Gemini `provider`, or with any `base_url`, and no `model` raises `ConfigurationError`. Earlier versions sent the default Gemini model to that provider. An agent without `provider` and `base_url`, or with `provider="gemini"` or `"google"`, still uses the default Gemini model:
+
+```python
+# [min-version: 0.5.1]
+# [executable]
+from chatflow_agent import Agent, ConfigurationError
+
+try:
+    Agent(name="Support", instructions="Help customers.", provider="openai")
+except ConfigurationError as error:
+    assert "no 'model'" in str(error)
+
+# Set model together with provider
+support = Agent(
+    name="Support",
+    instructions="Help customers.",
+    provider="openai",
+    model="gpt-5.4-mini",
+)
+assert support.model == "gpt-5.4-mini"
+
+# Without provider or base_url, the default is a Gemini model
+assistant = Agent(name="Assistant", instructions="Help customers.")
+assert assistant.model == "gemini-3.5-flash-lite"
+```
+
+The check does not cover an engine you pass yourself: `Agent(engine=OpenAIEngine(...))` or `Runner(engine=...)` with an `OpenAIEngine` or `AnthropicEngine`, and an agent without `model`, still sends the default Gemini model ([#301](https://github.com/GustavoBaranda/chatflow-agent/issues/301)). Set `model` on those agents.
 
 ---
 
@@ -66,7 +98,7 @@ triage_agent = Agent(
         "Categorize customer inquiries and transfer technical issues to TechSupportAgent "
         "or billing inquiries to BillingAgent."
     ),
-    model="gemini-2.5-flash",
+    model="gemini-3.5-flash-lite",
 )
 ```
 
@@ -88,7 +120,7 @@ def dynamic_scheduler_prompt() -> str:
 scheduler_agent = Agent(
     name="SchedulerAgent",
     instructions=dynamic_scheduler_prompt,
-    model="gemini-2.5-flash",
+    model="gemini-3.5-flash-lite",
 )
 
 # Resolution at runtime
@@ -122,7 +154,7 @@ support_agent = Agent(
     name="SupportBot",
     instructions="Assist enterprise users.",
     tools=[fetch_user_plan],
-    model="gpt-4o",
+    model="gpt-5.4-mini",
 )
 ```
 
@@ -132,7 +164,7 @@ Add tools dynamically after instantiation. Duplicate registrations with the same
 ```python
 from chatflow_agent import Agent, tool
 
-agent = Agent(name="DynamicBot", instructions="Helper", model="gpt-4o")
+agent = Agent(name="DynamicBot", instructions="Helper", model="gpt-5.4-mini")
 
 @tool
 def calculate_tax(amount: float, rate: float = 0.21) -> float:
@@ -149,7 +181,7 @@ Register a tool directly onto an agent instance. This binds the function without
 ```python
 from chatflow_agent import Agent
 
-agent = Agent(name="AnalyticsBot", instructions="Process metrics", model="gpt-4o")
+agent = Agent(name="AnalyticsBot", instructions="Process metrics", model="gpt-5.4-mini")
 
 @agent.tool(name="query_active_users", description="Count active sessions in the last N minutes.")
 def query_active_users(minutes: int = 15) -> int:
@@ -197,11 +229,11 @@ except ValueError as err:
 ```python
 # [INCORRECT]: Engine constructors do not accept "model"
 from chatflow_agent import Agent, OpenAIEngine
-# engine = OpenAIEngine(model="gpt-4o")  # TypeError!
+# engine = OpenAIEngine(model="gpt-5.4-mini")  # TypeError!
 
 # [CORRECT]: Pass "model" to Agent, and network options to Engine
 engine = OpenAIEngine(api_key="sk-...")
-agent = Agent(name="Writer", instructions="...", model="gpt-4o", engine=engine)
+agent = Agent(name="Writer", instructions="...", model="gpt-5.4-mini", engine=engine)
 ```
 
 ### 2. Modifying Agent Attributes at Runtime for State Tracking

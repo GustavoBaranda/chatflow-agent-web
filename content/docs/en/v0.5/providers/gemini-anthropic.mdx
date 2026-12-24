@@ -44,7 +44,7 @@ gemini_engine = GeminiEngine(
 
 assistant = Agent(
     name="GeminiAssistant",
-    model="gemini-2.5-flash",
+    model="gemini-3.5-flash-lite",
     engine=gemini_engine,
     instructions="Provide concise, accurate answers.",
 )
@@ -71,7 +71,7 @@ from chatflow_agent import Agent, Runner
 agent = Agent(
     name="Assistant",
     instructions="Provide concise, accurate answers.",
-    model="gemini-2.5-flash",
+    model="gemini-3.5-flash-lite",
 )
 runner = Runner(starting_agent=agent)
 
@@ -84,6 +84,14 @@ async def main():
 
 asyncio.run(main())
 ```
+
+### Thought Signatures in Tool Calls
+
+<VersionBadge version="0.5.1" status="beta" />
+
+Gemini returns a `thoughtSignature` with function calls, and models that require it, such as `gemini-3.5-flash-lite`, reject the next request of the turn with HTTP 400 when it is missing. `GeminiEngine` keeps the signature in the optional `ToolCall.thought_signature` field (hidden from `repr`), stores it with the session, and sends it back unchanged. You do not need to handle it.
+
+Calls without a signature, from earlier sessions or other providers, get Google's placeholder `skip_thought_signature_validator` on the first call of each model message. Existing SQLite sessions keep loading. `OpenAIEngine` and `AnthropicEngine` never send the signature. Version `0.5.0` dropped it, so upgrade if your Gemini agents use tools or handoffs.
 
 ### Custom Proxy Configuration
 
@@ -98,7 +106,7 @@ The engine automatically appends `/v1beta` to the base URL.
 
 ## Anthropic Claude Engine
 
-`AnthropicEngine` provides native integration with Anthropic's Claude 3.5 Sonnet, Claude 3.5 Haiku, and Claude 3 Opus via the Messages API.
+`AnthropicEngine` provides native integration with Anthropic's Claude models, such as `claude-sonnet-4-6`, via the Messages API.
 
 ### Authentication and Headers
 
@@ -125,13 +133,17 @@ claude_engine = AnthropicEngine(
 
 editor = Agent(
     name="Editor",
-    model="claude-3-5-sonnet-20241022",
+    model="claude-sonnet-4-6",
     engine=claude_engine,
     instructions="Edit and refine technical documentation.",
 )
 ```
 
 Since `v0.4.0`, `AnthropicEngine` accepts a keyword-only `max_tokens: int = 4096` parameter (validated with `ConfigurationError` for non-positive integers or booleans) and logs a warning whenever Anthropic truncates a response with `stop_reason == "max_tokens"`.
+
+### Tools with Thinking Models
+
+`AnthropicEngine` does not keep Claude's thinking blocks between tool calls ([#303](https://github.com/GustavoBaranda/chatflow-agent/issues/303)). With models that think by default, such as Claude Sonnet 5.5 and 5.6, the reasoning is lost between calls and the API can answer HTTP 400. For agents with tools, use a model that runs without thinking by default, such as `claude-sonnet-4-6`.
 
 ### Automatic Retries and Jittered Backoff
 
@@ -158,14 +170,14 @@ claude = AnthropicEngine()
 
 researcher = Agent(
     name="Researcher",
-    model="gemini-2.5-flash",
+    model="gemini-3.5-flash-lite",
     engine=gemini,
     instructions="Gather facts quickly using Gemini's high-throughput processing.",
 )
 
 synthesizer = Agent(
     name="Synthesizer",
-    model="claude-3-5-sonnet-20241022",
+    model="claude-sonnet-4-6",
     engine=claude,
     instructions="Synthesize gathered facts into clear, well-structured prose.",
 )
@@ -179,5 +191,5 @@ runner = Runner(starting_agent=researcher)
 
 In this swarm:
 1. The **Researcher** runs on Gemini 2.5 Flash for rapid ingestion and search.
-2. Once data is collected, the session hands off to the **Synthesizer** on Claude 3.5 Sonnet.
+2. Once data is collected, the session hands off to the **Synthesizer** on Claude Sonnet 4.6.
 3. Historical messages and tool call IDs are automatically normalized, preventing cross-provider format mismatches.

@@ -16,7 +16,7 @@ import { VersionBadge } from '@/components/docs/VersionBadge';
 Install `chatflow-agent` with the `telegram` extra to include required dependencies (`python-telegram-bot>=21.0`):
 
 ```bash
-pip install "chatflow-agent[telegram]==0.5.1"
+pip install "chatflow-agent[telegram]==0.5.2"
 ```
 
 ## Quickstart Bot Setup
@@ -53,7 +53,7 @@ runner = Runner(starting_agent=support_agent, session_store=store)
 
 # Initialize Telegram Channel
 telegram = TelegramChannel(
-    token=os.environ.get("TELEGRAM_BOT_TOKEN", "your-bot-token"),
+    token=os.environ["TELEGRAM_BOT_TOKEN"],
     start_message="Welcome! How can I assist you today?",
 )
 
@@ -75,7 +75,7 @@ The `TelegramChannel` constructor accepts the following options:
 | :--- | :--- | :--- | :--- |
 | `token` | `str` | *Required* | Telegram Bot API token issued by @BotFather. |
 | `start_message` | `str` | `"Hello! I am your AI..."` | Greeting message sent when a user triggers `/start`. |
-| `fallback_message` | `str` | `"Disculpa, ocurrió un..."` | User-facing message sent when model execution fails before any chunk is delivered. |
+| `fallback_message` | `str` | `"Disculpa, ocurrió un..."` | User-facing message sent when the turn fails or times out, or when Telegram rejects the reply before any chunk is delivered. |
 | `allowed_updates` | `list[str] \| None` | `None` | Restrict update types (e.g. `["message"]`). Defaults to all. |
 | `concurrent_updates` | `bool \| int \| BaseUpdateProcessor` | `False` | Keyword-only (`v0.4.0`). Enables concurrent update processing across different chats (validated with `ConfigurationError`). |
 | `max_retry_after_seconds` | `float` | `60.0` | Keyword-only (`v0.4.0`). Maximum flood-control `RetryAfter` wait time (in seconds) per outbound chunk retry (validated with `ConfigurationError`). |
@@ -102,7 +102,7 @@ telegram = TelegramChannel(
 ```
 
 * **Validation:** The value must be a positive, finite number of seconds and is stored as `float`. Booleans, `0`, negative numbers, `nan`, `inf`, and non-numeric values raise `ConfigurationError` when the channel is created.
-* **On expiry:** The runner rolls the session back, the bot sends `fallback_message` (if no part of the reply was sent yet), and the handler returns, so the next update is processed even when `concurrent_updates` is `False`. The log line names `turn_timeout` and the `chat_id`, without the user's text or the bot token.
+* **On expiry:** The runner rolls the session back, the bot sends `fallback_message`, and the handler returns, so the next update is processed even when `concurrent_updates` is `False`. The log line names `turn_timeout` and the `chat_id`, without the user's text or the bot token.
 * **Limits:** A synchronous tool that already started is not stopped; that chat stays blocked until it returns, while other chats keep receiving replies.
 
 A positive limit is recommended in production, especially with `concurrent_updates=False` or synchronous tools, where one stalled turn would otherwise hold every later update.
@@ -153,6 +153,14 @@ Since `v0.4.0`, if Telegram raises `telegram.error.RetryAfter` while sending a c
 * If `retry_after <= max_retry_after_seconds`, it sleeps for `retry_after` seconds and retries **only the unsent chunk** (up to 3 retries) without duplicating already-delivered chunks.
 * If `retry_after > max_retry_after_seconds`, it logs an error and **aborts sending the reply immediately** without sleeping.
 * If a failure occurs after at least one chunk was already sent, the channel does not send a contradictory `fallback_message`.
+
+<VersionBadge version="0.5.2" status="beta" /> When the turn succeeded but its reply cannot be sent, the error class decides what happens:
+
+* **`TimedOut` and any other `telegram.error.NetworkError`:** delivery is uncertain, because the chunk may have reached the chat. The channel does not send `fallback_message` and does not retry.
+* **`Forbidden`:** usually the user blocked the bot. The error is only logged.
+* **`BadRequest` and other errors:** the channel sends `fallback_message` if no chunk was delivered yet.
+
+A turn that fails or times out still sends `fallback_message`.
 
 ## Typing Indicators & User Experience
 

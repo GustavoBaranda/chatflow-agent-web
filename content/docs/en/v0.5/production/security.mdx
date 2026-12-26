@@ -85,11 +85,11 @@ channel = WhatsAppChannel(
 )
 ```
 
-With `verify_signature=True` (the default), constructing the channel without an `app_secret` raises `ValueError`. Read secrets without fallback values: a non-empty placeholder such as `"secret"` would pass that check and let anyone who knows it forge signed requests.
+With `verify_signature=True` (the default), constructing the channel without an `app_secret` raises `ConfigurationError`, a subclass of `ValueError`. Read secrets without fallback values: a non-empty placeholder such as `"secret"` would pass that check and let anyone who knows it forge signed requests.
 
 ### Automatic Phone Number Masking
 
-Customer phone numbers received through WhatsApp are Personally Identifiable Information (PII). Since `v0.4.0`, `WhatsAppChannel` masks values both in its own log messages and in the webhook's JSON HTTP response (`"sender"`) by retaining the first four and last three input characters; for example, the Meta sender `14155552671` becomes `1415***671`. The raw number is still used as the session ID and metadata stored by the session store and passed to `on_24h_window_expired`. Applications and external tools must apply their own redaction policies to persisted session data.
+Customer phone numbers received through WhatsApp are Personally Identifiable Information (PII). Since `v0.4.0`, `WhatsAppChannel` masks values both in its own log messages and in the webhook's JSON HTTP response (`"sender"`) by retaining the first four and last three input characters; for example, the Meta sender `14155552671` becomes `1415***671`. Since `0.5.2`, the number is also masked in the tracebacks of background errors and in the `SQLiteSessionStore` warnings that name a session. Errors raised to your code, such as `SessionDeletedError`, keep the full session ID. The raw number is still used as the session ID and metadata stored by the session store and passed to `on_24h_window_expired`. Applications and external tools must apply their own redaction policies to persisted session data.
 
 ### Telegram Group Chat Administration
 

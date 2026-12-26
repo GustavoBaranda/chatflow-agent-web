@@ -139,7 +139,7 @@ editor = Agent(
 )
 ```
 
-Since `v0.4.0`, `AnthropicEngine` accepts a keyword-only `max_tokens: int = 4096` parameter (validated with `ConfigurationError` for non-positive integers or booleans) and logs a warning whenever Anthropic truncates a response with `stop_reason == "max_tokens"`.
+Since `v0.4.0`, `AnthropicEngine` accepts a keyword-only `max_tokens: int = 4096` parameter (validated with `ConfigurationError` for non-positive integers or booleans) and logs a warning whenever Anthropic truncates a response with `stop_reason == "max_tokens"`. Truncated text is kept. Since `0.5.2`, a truncated response that contains tool calls, or that has no text, raises `ProviderError`; see [Truncated and Refused Responses](/docs/v0.5/production/error-handling#truncated-and-refused-responses).
 
 ### Tools with Thinking Models
 

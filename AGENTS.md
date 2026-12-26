@@ -139,7 +139,7 @@
 1. **Authoritative Source:** Every code example, guide, and API reference must be validated against published, verifiable releases of [https://github.com/GustavoBaranda/chatflow-agent](https://github.com/GustavoBaranda/chatflow-agent).
 2. **Ambiguity Resolution:** If the exact signature or behavior of a `chatflow-agent` Python feature is unknown, pause and ask the user for clarification or consult the verified reference manifest rather than guessing.
 3. **Runnable Snippets:** All Python code blocks in documentation must represent syntactically valid Python code compatible with Python `>=3.10`.
-4. **Version Baselines:** The default `v0.5` track documents the published SDK `0.5.1` (a final version labeled Beta by the SDK), the previous `v0.4` track documents `0.4.1`, and the legacy `v0.3` track documents `0.3.4`. `src/config/docs-versions.ts` is the source of truth. Document only final releases published on PyPI, verify against the release tag and its wheel (never the SDK's unreleased `main` branch), and mark behavior added in a release with its `VersionBadge` (`status="beta"` for `0.5.x`). Keep install commands pinned to the release each track documents.
+4. **Version Baselines:** The default `v0.5` track documents the published SDK `0.5.2` (a final version labeled Beta by the SDK), the previous `v0.4` track documents `0.4.1`, and the legacy `v0.3` track documents `0.3.4`. `src/config/docs-versions.ts` is the source of truth. Document only final releases published on PyPI, verify against the release tag and its wheel (never the SDK's unreleased `main` branch), and mark behavior added in a release with its `VersionBadge` (`status="beta"` for `0.5.x`). Keep install commands pinned to the release each track documents.
 
 ---
 

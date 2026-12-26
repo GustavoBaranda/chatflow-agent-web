@@ -1,8 +1,8 @@
 ---
 title: "Manejo de Errores y Recuperación"
 description: "Manejo de errores en chatflow-agent 0.5, la jerarquía de excepciones del SDK, MaxIterationsError, la validación de argumentos de herramientas en tiempo de ejecución y la reversión transaccional de turnos."
-sourceRevision: "6cd51e0"
-sourceHash: "cc1dbe9384a9bf2b4cfba8ebd4b8dc11c51d5fbe102f2c2b5534e9195c89ea00"
+sourceRevision: "9ae258f"
+sourceHash: "e1c75cd1308840a8e963c7ad5e689cabb1d9756ffab49fad213fd1890ea11b99"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -41,8 +41,8 @@ ChatFlowError (Base)
 | Clase de Excepción | Hereda de | Lanzada Cuando | Estrategia de Recuperación |
 | :--- | :--- | :--- | :--- |
 | `ChatFlowError` | `Exception` | Clase base para todas las excepciones del SDK. | Capturar en las fronteras de petición de nivel superior. |
-| `ConfigurationError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError`, `ValueError` | Configuración inválida de proveedor o motor, falta `api_key` en `base_url` remota personalizada, `AnthropicEngine(max_tokens=...)` inválido, límites de canal inválidos, desde `0.5.0`, un límite del `Runner` que es un booleano, no es un entero o está fuera de rango o, desde `0.5.1`, un `Agent` con un `provider` que no es Gemini o con una `base_url` y sin `model`. | Corregir parámetros de configuración al iniciar. |
-| `DependencyError` | `ChatFlowError` | Falta instalar un extra opcional de canal (ej. `[telegram]`, `[whatsapp]`). | Instalar el extra requerido vía `pip install "chatflow-agent[extra]==0.5.1"`. |
+| `ConfigurationError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError`, `ValueError` | Configuración inválida de proveedor o motor, falta `api_key` en `base_url` remota personalizada, `AnthropicEngine(max_tokens=...)` inválido, límites de canal inválidos, desde `0.5.0`, un límite del `Runner` que es un booleano, no es un entero o está fuera de rango o, desde `0.5.1`, un `Agent` con un `provider` que no es Gemini o con una `base_url` y sin `model` o, desde `0.5.2`, un `WhatsAppChannel` sin `app_secret`. | Corregir parámetros de configuración al iniciar. |
+| `DependencyError` | `ChatFlowError` | Falta instalar un extra opcional de canal (ej. `[telegram]`, `[whatsapp]`). | Instalar el extra requerido vía `pip install "chatflow-agent[extra]==0.5.2"`. |
 | `JsonCodecError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError` | `metadata` de sesión contiene un objeto no serializable a JSON (`datetime`, `date` y `time` se serializan automáticamente como ISO-8601). Desde `0.5.0`, `SQLiteSessionStore` también rechaza `NaN`, `Infinity` y `-Infinity`; dentro de un turno la comprobación se hace al confirmar el turno y este se revierte. | Guardar solo valores serializables a JSON y números finitos en `metadata`. |
 | `MaxIterationsError` <VersionBadge version="0.5.0" status="beta" /> | `ChatFlowError` | Un turno ejecuta `max_tool_iterations` rondas modelo/herramientas sin una respuesta final. El turno se revierte. Expone `agent_name`, `max_tool_iterations` y `tool_calls_executed`. | Capturarla y enviar al usuario un mensaje propio; aumentar el límite solo si se esperan cadenas de herramientas más largas. |
 | `ToolExecutionError` | `ChatFlowError` | Una función de herramienta lanza una excepción no capturada durante la ejecución. | Dentro de un turno, el `Runner` lo registra en el log con un `trace_id` y devuelve al modelo un `ToolResult(is_error=True)` saneado. |
@@ -50,7 +50,7 @@ ChatFlowError (Base)
 | `ToolSchemaError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError` | Se crea una herramienta con una anotación de unión que contiene un miembro sin mapeo concreto de esquema (ej. `CustomClass \| None` o `int \| datetime`). Los tipos no-unión desconocidos mantienen el fallback `"STRING"` / `"string"`. | Reemplazar los miembros no mapeables de la unión por primitivos o colecciones soportadas en tiempo de desarrollo. |
 | `AgentHandoffError` | `ChatFlowError` | El destino de la transferencia no existe o no está declarado en los `handoffs` del agente actual. Superar `max_handoffs_per_turn` no lanza la excepción: en su lugar añade un resultado de herramienta con error. | Verificar los destinos de transferencia. |
 | `MessageDedupNotSupportedError` <VersionBadge version="0.5.0" status="beta" /> | `ChatFlowError` | Se llama a `is_message_processed()` o `record_processed_message()` sobre un almacén personalizado que no implementa la deduplicación. `WhatsAppChannel` responde al webhook con HTTP 500. | Implementar ambos métodos y definir `supports_message_dedup = True`, o no usar el almacén con `WhatsAppChannel`. |
-| `ProviderError` | `ChatFlowError` | El proveedor de modelos retorna un código de error HTTP (ej. 429, 500, 503). Los secretos se redactan y se suprimen las cadenas `__cause__` originales de `httpx`/`JSONDecodeError`. | El motor ya reintentó los fallos transitorios antes de lanzarla (ver [Errores del Proveedor y Reintentos Integrados](#errores-del-proveedor-y-reintentos-integrados)), así que no envuelvas el turno en un segundo bucle de retroceso exponencial. Indica al usuario que lo intente más tarde, o alterna a un motor diferente. |
+| `ProviderError` | `ChatFlowError` | El proveedor de modelos retorna un código de error HTTP (ej. 429, 500, 503) o, desde `0.5.2`, una [respuesta truncada o rechazada](#respuestas-truncadas-y-rechazadas) que no se puede usar. Los secretos se redactan y se suprimen las cadenas `__cause__` originales de `httpx`/`JSONDecodeError`. | El motor ya reintentó los fallos transitorios antes de lanzarla (ver [Errores del Proveedor y Reintentos Integrados](#errores-del-proveedor-y-reintentos-integrados)), así que no envuelvas el turno en un segundo bucle de retroceso exponencial. Indica al usuario que lo intente más tarde, o alterna a un motor diferente. |
 | `CrossLoopTurnError` <VersionBadge version="0.4.1" status="stable" /> | `ChatFlowError`, `RuntimeError` | Un turno o reinicio sobre una sesión de `SessionStore` comienza en un bucle de eventos mientras esa sesión ya está en uso en otro bucle. `SQLiteSessionStore` no la lanza. `turn_timeout` no cubre esta comprobación. | Ejecuta todos los turnos de una sesión en un mismo bucle de eventos, o espera a que termine el turno del otro bucle. |
 | `ReentrantTurnError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError`, `RuntimeError` | Código iniciado por un turno en curso inicia otro turno o reinicio para la misma sesión. | Utilizar `Runner.spawn_turn()` para encolar un turno posterior. |
 | `SessionDeletedError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError` | Un turno en curso almacena o revierte cambios después de que su sesión haya sido eliminada. | Notificar al usuario para reiniciar el flujo; un turno posterior inicia una sesión nueva y vacía. |
@@ -181,6 +181,22 @@ Como el motor ya esperó y reintentó, agregar tu propio retroceso exponencial a
 * Responde al usuario con un mensaje breve de "inténtalo más tarde"; el turno se revirtió, así que el siguiente mensaje parte de un estado limpio.
 * Alterna a un agente o `Runner` que use otro motor o proveedor.
 * Ajusta el motor: `max_retries`, `base_delay` y `max_delay` en `GeminiEngine` y, desde `0.4.1`, en `OpenAIEngine` y `AnthropicEngine` como argumentos solo por nombre. Limita el turno completo, reintentos incluidos, con `turn_timeout`.
+
+### Respuestas Truncadas y Rechazadas
+
+<VersionBadge version="0.5.2" status="beta" />
+
+Cada motor comprueba por qué terminó la respuesta antes de que `Runner` la use:
+
+| Respuesta | Comportamiento |
+| :--- | :--- |
+| **Truncada, con llamadas a herramientas** | Lanza `ProviderError`. No se ejecuta ninguna herramienta, porque los argumentos pueden estar incompletos. |
+| **Truncada, sin texto** | Lanza `ProviderError` en lugar de devolver una respuesta vacía. |
+| **Texto truncado, sin llamadas a herramientas** | El texto se conserva y se registra un `WARNING`. |
+| **Rechazada, filtrada, bloqueada o mal formada** | Lanza `ProviderError` y la respuesta se descarta. |
+| **Cualquier otro motivo** | Se registra un `WARNING` y la respuesta se usa tal como llegó. |
+
+Como con cualquier `ProviderError`, el turno se revierte; `TelegramChannel` y `WhatsAppChannel` envían `fallback_message`, y `CLIChannel` imprime el error. Los errores y los logs nombran el motivo, nunca el contenido de la conversación. La [matriz de capacidades de los proveedores](/docs/v0.5/providers#matriz-de-capacidades-de-los-proveedores) indica los valores que comprueba cada motor.
 
 ## Reversión Transaccional de Turnos (Checkpoint Rollback)
 

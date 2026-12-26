@@ -193,5 +193,6 @@ OpenAI enforces a strict maximum length of 40 characters on `tool_call_id` in fu
 | :--- | :--- | :--- |
 | `ConfigurationError: A custom or unofficial base_url was provided ... without an explicit api_key` | Security guard detected a custom `base_url` while `api_key` was not explicitly passed (note: `ConfigurationError` is a subclass of `ValueError`). | Pass `api_key="your-key"` or `api_key=""` explicitly to confirm the destination host. |
 | `ConfigurationError: Agent '...' uses provider 'openai' but no 'model'. ...` | Since `0.5.1`, a non-Gemini `provider` or a `base_url` requires `model`. | Pass `model` with a model that provider or endpoint serves. |
+| `ProviderError: OPENAI API key is not configured. ...` | Since `0.5.2`, an official endpoint without `api_key` and without the provider's environment variable fails before sending the request. The message names the provider and the variable. | Set the variable or pass `api_key`. `api_key=""` deliberately sends no credential; local and custom endpoints are unchanged. |
 | `ProviderError: 401 Unauthorized` | Invalid or expired API key. | Verify `OPENAI_API_KEY`, `GROQ_API_KEY`, or `DEEPSEEK_API_KEY` in your environment. |
 | `ProviderError: 429 Too Many Requests` | Rate limit or quota exhaustion. | Implement rate limiting, upgrade your tier, or fall back to an alternate provider preset. |

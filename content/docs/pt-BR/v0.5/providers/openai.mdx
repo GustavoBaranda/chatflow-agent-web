@@ -1,8 +1,8 @@
 ---
 title: "OpenAI e Endpoints Compatíveis"
 description: "Configuração, presets, gateways customizados e políticas de segurança para OpenAI, Groq, DeepSeek e xAI Grok."
-sourceRevision: "6cd51e0"
-sourceHash: "e0578b5582e75d7f71887d69ecbb07998879596a565c1a31b8e35e2058ba5430"
+sourceRevision: "9ae258f"
+sourceHash: "2dfdf3b826187165f2b8a58a4049aef4f0050cd0a5233a57db8edc482c82d7ce"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -195,5 +195,6 @@ O `OpenAIEngine` usa Chat Completions e não consegue enviar `reasoning_effort`.
 | :--- | :--- | :--- |
 | `ConfigurationError: A custom or unofficial base_url was provided ... without an explicit api_key` | A proteção de segurança detectou uma `base_url` customizada sem uma `api_key` passada explicitamente (observação: `ConfigurationError` é uma subclasse de `ValueError`). | Passe `api_key="sua-chave"` ou `api_key=""` explicitamente para confirmar o host de destino. |
 | `ConfigurationError: Agent '...' uses provider 'openai' but no 'model'. ...` | Desde a `0.5.1`, um `provider` que não seja Gemini ou uma `base_url` exigem `model`. | Passe `model` com um modelo que esse provedor ou endpoint ofereça. |
+| `ProviderError: OPENAI API key is not configured. ...` | Desde a `0.5.2`, um endpoint oficial sem `api_key` e sem a variável de ambiente do provedor falha antes de enviar a requisição. A mensagem informa o provedor e a variável. | Defina a variável ou passe `api_key`. `api_key=""` deliberadamente não envia credencial; endpoints locais e customizados não mudam. |
 | `ProviderError: 401 Unauthorized` | Chave de API inválida ou expirada. | Verifique `OPENAI_API_KEY`, `GROQ_API_KEY` ou `DEEPSEEK_API_KEY` no seu ambiente. |
 | `ProviderError: 429 Too Many Requests` | Limite de taxa ou cota esgotada. | Implemente controle de taxa, aumente seu limite ou use um preset alternativo de provedor. |

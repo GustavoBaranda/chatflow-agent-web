@@ -1,8 +1,8 @@
 ---
 title: "Novedades en 0.5"
 description: Resumen de chatflow-agent 0.5.0 (Beta) — MaxIterationsError, registros de turno con turn_id, TurnUsage, ScriptedEngine, turn_timeout en CLIChannel, reglas de sesión más estrictas y el extra webhook obsoleto.
-sourceRevision: "6cd51e0"
-sourceHash: "8d0382bb87cc81883ca24e1986983be73cf87589e2688c70d3c7d2826d01f6f2"
+sourceRevision: "9ae258f"
+sourceHash: "6aa1a49ae92ff62f5bf7c4d1311da741519881add3ced002cff392b90f4c2d95"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -20,17 +20,34 @@ import { VersionBadge } from '@/components/docs/VersionBadge';
 Dos cambios pueden romper código existente: agotar las iteraciones de herramientas ahora lanza `MaxIterationsError`, y los metadatos de `SQLiteSessionStore` rechazan números no finitos. Además, los almacenes de sesión personalizados que se usan con `WhatsAppChannel` deben implementar la deduplicación de mensajes. Lee la [guía de migración](/docs/v0.5/getting-started/migration) antes de actualizar.
 </Callout>
 
+## Versión de Corrección `0.5.2`
+
+<VersionBadge version="0.5.2" status="beta" />
+
+`0.5.2` se publicó el 25 de diciembre de 2026 con correcciones para la Beta `0.5`. No elimina ni renombra ningún nombre público, pero varios caminos de fallo se comportan de otra manera.
+
+* **Los motores comprueban por qué terminó una respuesta.** Ninguna herramienta se ejecuta a partir de una respuesta truncada, y las respuestas rechazadas, filtradas o mal formadas lanzan `ProviderError`. Consulta [Respuestas Truncadas y Rechazadas](/docs/v0.5/production/error-handling#respuestas-truncadas-y-rechazadas).
+* **Se omiten las llamadas posteriores a una transferencia en la misma respuesta.** Consulta [Llamadas Posteriores a una Transferencia en la Misma Respuesta](/docs/v0.5/guides/multi-agent-handoffs#llamadas-posteriores-a-una-transferencia-en-la-misma-respuesta).
+* **`OpenAIEngine` falla antes de enviar** cuando un endpoint oficial no tiene clave de API.
+* **`TelegramChannel` no envía el mensaje de respaldo tras una entrega incierta.** Consulta [Fragmentación de Mensajes Salientes](/docs/v0.5/integrations/telegram#fragmentación-de-mensajes-salientes-split_message).
+* **`WhatsAppChannel` conserva los mensajes anteriores de una entrega** cuando falla el registro de uno posterior, y lanza `ConfigurationError` cuando falta `app_secret`. Consulta [Deduplicación de Mensajes](/docs/v0.5/integrations/whatsapp#deduplicación-de-mensajes-ttl).
+* **Un resultado de herramienta que no se puede codificar se convierte en un error de herramienta** en lugar de hacer fallar todo el turno. Consulta [Aislamiento de Errores y Tolerancia a Fallos](/docs/v0.5/guides/tools#aislamiento-de-errores-y-tolerancia-a-fallos).
+* **Los almacenes y motores personalizados que se evalúan como falsos se usan tal cual,** y un `SystemExit` o `KeyboardInterrupt` lanzado por una herramienta asíncrona revierte el turno.
+* **Los números de teléfono se enmascaran** en los errores en segundo plano de WhatsApp y en las advertencias de `SQLiteSessionStore`.
+
 ## Versión de Corrección `0.5.1`
 
 <VersionBadge version="0.5.1" status="beta" />
 
-`0.5.1` se publicó el 24 de diciembre de 2026 con correcciones para la Beta `0.5`. El resto de esta página describe lo que incorporó `0.5.0`.
+`0.5.1` se publicó el 24 de diciembre de 2026 con correcciones para la Beta `0.5`.
 
 * **`model` es obligatorio para proveedores que no son Gemini y para endpoints personalizados.** Puede romper código existente: un `Agent` con un `provider` de ese tipo, o con una `base_url`, y sin `model` lanza `ConfigurationError`. Consulta [Cuándo es Obligatorio `model`](/docs/v0.5/guides/agents#cuándo-es-obligatorio-model).
 * **El modelo de Gemini predeterminado es `gemini-3.5-flash-lite`.** Google apagó `gemini-2.5-flash` el 1 de diciembre de 2026.
 * **Las llamadas a herramientas de Gemini conservan sus firmas de pensamiento.** Las llamadas a herramientas y las transferencias fallaban con HTTP 400 en los modelos que las exigen. Consulta [Firmas de Pensamiento en las Llamadas a Herramientas](/docs/v0.5/providers/gemini-anthropic#firmas-de-pensamiento-en-las-llamadas-a-herramientas).
 * **`WhatsAppChannel` usa la Graph API `v26.0` por defecto.** Meta retira `v21.0` el 21 de enero de 2027. Consulta [Versión de la Graph API](/docs/v0.5/integrations/whatsapp#versión-de-la-graph-api).
 * **Los errores de configuración ocultan las credenciales de una `base_url` mal formada,** que ahora aparece como `<invalid URL>`.
+
+El resto de esta página describe lo que incorporó `0.5.0`.
 
 ## Aspectos Destacados de la Versión (`0.4.1` → `0.5.0`)
 
@@ -130,7 +147,7 @@ Estos cambios afectan a cómo se publica y mantiene el SDK, no a su API:
 | `ScriptedEngine`, `ScriptExhaustedError`, `reply`, `call_tool`, `call_tools`, `handoff_to`, `fail` | `chatflow_agent.testing` | Utilidades de prueba |
 | `BaseSessionStore.supports_message_dedup` | `chatflow_agent` | Atributo de clase |
 
-Las notas completas de la versión, con las referencias a los issues, están en el [historial de versiones](/es/changelog#v0.5.1) y en el [CHANGELOG del SDK](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.1/CHANGELOG.md).
+Las notas completas de la versión, con las referencias a los issues, están en el [historial de versiones](/es/changelog#v0.5.2) y en el [CHANGELOG del SDK](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.2/CHANGELOG.md).
 
 <Cards>
   <Card title="Migración de 0.4.x a 0.5" href="/es/docs/v0.5/getting-started/migration">

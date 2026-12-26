@@ -33,6 +33,13 @@ describe('Legacy documentation redirects', () => {
     expect(getLegacyDocumentationRedirect(`/${locale}/docs/0.5.1`, locales)).toBe(`/${locale}/docs/v0.5`);
   });
 
+  it.each(locales)('redirects the %s release URLs of 0.5.2 (v0.5.2, 0.5.2) to the v0.5 track', (locale) => {
+    expect(
+      getLegacyDocumentationRedirect(`/${locale}/docs/v0.5.2/guides/testing`, locales),
+    ).toBe(`/${locale}/docs/v0.5/guides/testing`);
+    expect(getLegacyDocumentationRedirect(`/${locale}/docs/0.5.2`, locales)).toBe(`/${locale}/docs/v0.5`);
+  });
+
   it.each(locales)('redirects legacy RC and full patch URLs (v0.4.0rc1, v0.4.0, v0.3.4) to canonical tracks', (locale) => {
     expect(
       getLegacyDocumentationRedirect(`/${locale}/docs/v0.4.0rc1/guides/agents`, locales),

@@ -18,17 +18,34 @@ import { VersionBadge } from '@/components/docs/VersionBadge';
 Two changes can break existing code: exhausted tool iterations now raise `MaxIterationsError`, and `SQLiteSessionStore` metadata rejects non-finite numbers. Custom session stores used with `WhatsAppChannel` must also implement message deduplication. Read the [migration guide](/docs/v0.5/getting-started/migration) before upgrading.
 </Callout>
 
+## Patch Release `0.5.2`
+
+<VersionBadge version="0.5.2" status="beta" />
+
+`0.5.2` was published on December 25, 2026 with fixes for the `0.5` Beta. It removes and renames no public name, but several failure paths behave differently.
+
+* **Engines check why a response ended.** No tool runs from a truncated response, and refused, filtered, or malformed responses raise `ProviderError`. See [Truncated and Refused Responses](/docs/v0.5/production/error-handling#truncated-and-refused-responses).
+* **Calls after a handoff in the same response are skipped.** See [Calls After a Handoff in the Same Response](/docs/v0.5/guides/multi-agent-handoffs#calls-after-a-handoff-in-the-same-response).
+* **`OpenAIEngine` fails before sending** when an official endpoint has no API key.
+* **`TelegramChannel` does not send the fallback after an uncertain delivery.** See [Outbound Message Chunking](/docs/v0.5/integrations/telegram#outbound-message-chunking-split_message).
+* **`WhatsAppChannel` keeps the earlier messages of a delivery** when recording a later one fails, and raises `ConfigurationError` when `app_secret` is missing. See [Message Deduplication](/docs/v0.5/integrations/whatsapp#message-deduplication-ttl).
+* **A tool result that cannot be encoded becomes a tool error** instead of failing the whole turn. See [Error Isolation & Fault Tolerance](/docs/v0.5/guides/tools#error-isolation--fault-tolerance).
+* **Custom stores and engines that evaluate as false are used as given,** and `SystemExit` or `KeyboardInterrupt` raised by an async tool rolls the turn back.
+* **Phone numbers are masked** in WhatsApp background errors and in `SQLiteSessionStore` warnings.
+
 ## Patch Release `0.5.1`
 
 <VersionBadge version="0.5.1" status="beta" />
 
-`0.5.1` was published on December 24, 2026 with fixes for the `0.5` Beta. The rest of this page describes what `0.5.0` introduced.
+`0.5.1` was published on December 24, 2026 with fixes for the `0.5` Beta.
 
 * **`model` is required for non-Gemini providers and custom endpoints.** This can break existing code: an `Agent` with such a `provider`, or with a `base_url`, and no `model` raises `ConfigurationError`. See [When `model` Is Required](/docs/v0.5/guides/agents#when-model-is-required).
 * **The default Gemini model is `gemini-3.5-flash-lite`.** Google shut down `gemini-2.5-flash` on December 1, 2026.
 * **Gemini tool calls keep their thought signatures.** Tool calls and handoffs failed with HTTP 400 on models that require them. See [Thought Signatures in Tool Calls](/docs/v0.5/providers/gemini-anthropic#thought-signatures-in-tool-calls).
 * **`WhatsAppChannel` defaults to Graph API `v26.0`.** Meta retires `v21.0` on January 21, 2027. See [Graph API Version](/docs/v0.5/integrations/whatsapp#graph-api-version).
 * **Configuration errors hide credentials from a malformed `base_url`,** which now appears as `<invalid URL>`.
+
+The rest of this page describes what `0.5.0` introduced.
 
 ## Release Highlights (`0.4.1` → `0.5.0`)
 
@@ -128,7 +145,7 @@ These changes affect how the SDK is published and maintained, not its API:
 | `ScriptedEngine`, `ScriptExhaustedError`, `reply`, `call_tool`, `call_tools`, `handoff_to`, `fail` | `chatflow_agent.testing` | Test helpers |
 | `BaseSessionStore.supports_message_dedup` | `chatflow_agent` | Class attribute |
 
-The full release notes, including the issue references, are in the [changelog](/en/changelog#v0.5.1) and the [SDK CHANGELOG](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.1/CHANGELOG.md).
+The full release notes, including the issue references, are in the [changelog](/en/changelog#v0.5.2) and the [SDK CHANGELOG](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.2/CHANGELOG.md).
 
 <Cards>
   <Card title="Migrating from 0.4.x to 0.5" href="/en/docs/v0.5/getting-started/migration">

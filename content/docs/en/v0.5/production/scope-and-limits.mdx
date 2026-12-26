@@ -1,16 +1,16 @@
 ---
 title: Scope and Limits
-description: What one chatflow-agent 0.5.1 turn guarantees inside one process, and what it does not — streaming, concurrency, SQLite, synchronous tools, WhatsApp delivery, custom stores, and audio.
+description: What one chatflow-agent 0.5.2 turn guarantees inside one process, and what it does not — streaming, concurrency, SQLite, synchronous tools, WhatsApp delivery, custom stores, and audio.
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
 import { VersionBadge } from '@/components/docs/VersionBadge';
 
 <div className="mb-4">
-  <VersionBadge version="0.5.1" status="beta" />
+  <VersionBadge version="0.5.2" status="beta" />
 </div>
 
-`chatflow-agent` `0.5.1` runs one complete turn inside one process. This page lists that contract in one place, so you can check it before you design around a capability that other agent frameworks offer. It describes the published release; it is not a roadmap.
+`chatflow-agent` `0.5.2` runs one complete turn inside one process. This page lists that contract in one place, so you can check it before you design around a capability that other agent frameworks offer. It describes the published release; it is not a roadmap.
 
 ## Complete Turns, No Streaming
 
@@ -51,7 +51,7 @@ See [Error Handling & Recovery](/docs/v0.5/production/error-handling).
 With an attached `Runner`, `WhatsAppChannel` records the message ID (`wamid`), queues the background turn, and returns HTTP 200. If the process stops after that record and before the turn finishes, the ID stays stored and a later delivery of the same message is skipped: delivery is at-most-once, not exactly-once.
 
 * A provider failure during the background turn does not change that HTTP 200; the user receives `fallback_message`.
-* A store that does not implement deduplication, or a deduplication write that stays locked beyond `busy_timeout`, makes the webhook return HTTP 500 without recording the ID.
+* A store that does not implement deduplication, or a deduplication write that fails (for example, one that stays locked beyond `busy_timeout`), makes the webhook return HTTP 500 without recording that ID or the later ones of the same delivery. Messages of the delivery recorded before the failure still run once, and Meta's retry processes the missing ones.
 
 See [WhatsApp Integration](/docs/v0.5/integrations/whatsapp).
 
@@ -66,5 +66,5 @@ See [Custom Stores and Deduplication](/docs/v0.5/guides/sessions-state#custom-st
 There is no speech-to-text, text-to-speech, or audio API. A WhatsApp message that is not text, including a voice note, is not transcribed; when outbound credentials are set, the channel replies with `unsupported_media_message`. Convert audio to text before calling `Runner.run_async()`, and the reply back to audio afterwards, in your application.
 
 <Callout type="info" title="Source">
-This page follows the "Scope and limits" section of the [SDK README at `v0.5.1`](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.1/README.md#scope-and-limits) and its [architecture guide](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.1/docs/ARCHITECTURE.md#scope-and-limits).
+This page follows the "Scope and limits" section of the [SDK README at `v0.5.2`](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.2/README.md#scope-and-limits) and its [architecture guide](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.2/docs/ARCHITECTURE.md#scope-and-limits).
 </Callout>

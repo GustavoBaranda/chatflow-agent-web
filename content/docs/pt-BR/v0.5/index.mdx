@@ -1,8 +1,8 @@
 ---
 title: Visão Geral da Documentação (v0.5 Beta)
-description: Documentação técnica oficial do chatflow-agent 0.5.1 (Beta) — o framework leve e assíncrono em Python para fluxos conversacionais multiagente.
-sourceRevision: "6cd51e0"
-sourceHash: "b59e785b908b1d9b7b12790b03edcbd20b8a4ec2bbeb67c95b03da6099cf9881"
+description: Documentação técnica oficial do chatflow-agent 0.5.2 (Beta) — o framework leve e assíncrono em Python para fluxos conversacionais multiagente.
+sourceRevision: "9ae258f"
+sourceHash: "f9323ce0a8b9857a9d992ad8adf66cde648fa0faa7d4e76cce8684cc432fd9ff"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -11,14 +11,14 @@ import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
 import { VersionBadge } from '@/components/docs/VersionBadge';
 
 <div className="mb-4 flex flex-wrap items-center gap-2">
-  <VersionBadge version="0.5.1" status="beta" />
+  <VersionBadge version="0.5.2" status="beta" />
   <span className="text-xs text-slate-500 dark:text-slate-400">Python &gt;= 3.10 • Licença MIT • Autor: Gustavo Baranda</span>
 </div>
 
 O **`chatflow-agent`** é um framework Python open-source, leve e assíncrono projetado para orquestrar agentes conversacionais de IA, chamadas de funções validadas em tempo de execução, transferências (*handoffs*) multiagente e pipelines multicanal sem um framework monolítico.
 
-<Callout type="warn" title="chatflow-agent 0.5.1 — Versão Beta">
-Você está consultando a documentação do **`chatflow-agent` `0.5.1`**, publicado em 24 de dezembro de 2026 com o status de desenvolvimento Beta. Ele adiciona `MaxIterationsError`, logs de turno com `turn_id`, uso de tokens via `TurnUsage`, o motor de testes `ScriptedEngine` e um timeout de turno no `CLIChannel`, e contém mudanças incompatíveis em relação à `0.4.x`. A versão `0.5.1` exige `model` para provedores que não são Gemini e corrige as chamadas de ferramentas do Gemini. Atualizando da `0.4.x`? Leia [Novidades na 0.5](/pt-BR/docs/v0.5/getting-started/whats-new) e o [Guia de Migração (0.4.x → 0.5)](/pt-BR/docs/v0.5/getting-started/migration).
+<Callout type="warn" title="chatflow-agent 0.5.2 — Versão Beta">
+Você está consultando a documentação do **`chatflow-agent` `0.5.2`**, publicado em 25 de dezembro de 2026 com o status de desenvolvimento Beta. Ele adiciona `MaxIterationsError`, logs de turno com `turn_id`, uso de tokens via `TurnUsage`, o motor de testes `ScriptedEngine` e um timeout de turno no `CLIChannel`, e contém mudanças incompatíveis em relação à `0.4.x`. A versão `0.5.1` exige `model` para provedores que não são Gemini e corrige as chamadas de ferramentas do Gemini; a `0.5.2` evita que respostas truncadas ou recusadas do modelo sejam usadas como se estivessem completas. Atualizando da `0.4.x`? Leia [Novidades na 0.5](/pt-BR/docs/v0.5/getting-started/whats-new) e o [Guia de Migração (0.4.x → 0.5)](/pt-BR/docs/v0.5/getting-started/migration).
 </Callout>
 
 ## Arquitetura do Sistema em Resumo
@@ -68,18 +68,18 @@ O `chatflow-agent` desacopla claramente o **raciocínio conversacional** (`Agent
 <Tabs items={['pip', 'uv', 'Com Extras de Canais']}>
   <Tab value="pip">
 ```bash
-pip install chatflow-agent==0.5.1
+pip install chatflow-agent==0.5.2
 ```
   </Tab>
   <Tab value="uv">
 ```bash
-uv add chatflow-agent==0.5.1
+uv add chatflow-agent==0.5.2
 ```
   </Tab>
   <Tab value="Com Extras de Canais">
 ```bash
 # Instalar com todos os canais opcionais (Telegram, WhatsApp)
-pip install "chatflow-agent[all]==0.5.1"
+pip install "chatflow-agent[all]==0.5.2"
 ```
   </Tab>
 </Tabs>

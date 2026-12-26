@@ -1,17 +1,53 @@
 ---
 title: Historial de versiones
 description: Historial de versiones del SDK de Python chatflow-agent, desde la última versión estable hasta la primera publicación, con notas de actualización para cada línea.
-sourceRevision: "187030e"
-sourceHash: "456e1328f6a7295700776bcc45a270e87371086bb2e2186c68630db65024c36a"
+sourceRevision: "9d2acc8"
+sourceHash: "1cb9d59d445dd715ca8a7c43898b7322fe4d1106590d28e048d560b9b9300bba"
 ---
 
-Versiones de `chatflow-agent` publicadas en PyPI, de la más reciente a la más antigua; no se listan las compilaciones publicadas antes de una versión final. Cada entrada resume qué cambió y, cuando hace falta, qué revisar antes de actualizar. El registro técnico completo, con referencias a issues y pull requests y el reconocimiento a cada colaborador, está en el [changelog del SDK en GitHub](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.1/CHANGELOG.md).
+Versiones de `chatflow-agent` publicadas en PyPI, de la más reciente a la más antigua; no se listan las compilaciones publicadas antes de una versión final. Cada entrada resume qué cambió y, cuando hace falta, qué revisar antes de actualizar. El registro técnico completo, con referencias a issues y pull requests y el reconocimiento a cada colaborador, está en el [changelog del SDK en GitHub](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.2/CHANGELOG.md).
 
 ## Línea 0.5
 
+<Release version="0.5.2" date="2026-12-25">
+
+Correcciones para la Beta `0.5`. No se eliminó ni se renombró ningún nombre público, parámetro ni valor por defecto, pero varios caminos de fallo se comportan de otra manera. Este sitio documenta `0.5.2` en la línea `v0.5`.
+
+#### Cambios
+
+- Los tres motores comprueban por qué terminó una respuesta. Una respuesta truncada que contiene llamadas a herramientas, o que no tiene texto, lanza `ProviderError` y no se ejecuta ninguna herramienta. El texto truncado sin llamadas a herramientas se conserva y se registra en el log. Las respuestas rechazadas, filtradas, bloqueadas o mal formadas lanzan `ProviderError`.
+- Después de la primera transferencia exitosa, las llamadas restantes de la misma respuesta del modelo se omiten, y `tool_calls_executed` no las incluye.
+- `OpenAIEngine` lanza `ProviderError` antes de enviar la petición cuando un endpoint oficial no tiene clave de API.
+- `TelegramChannel` no envía `fallback_message` cuando la entrega de una respuesta exitosa es incierta (`TimedOut` u otro `telegram.error.NetworkError`) ni cuando Telegram responde `Forbidden`.
+- `WhatsAppChannel` lanza `ConfigurationError`, una subclase de `ValueError`, cuando falta `app_secret`.
+
+#### Correcciones
+
+- Cuando falla el registro de un mensaje de una entrega de WhatsApp, los mensajes anteriores de esa entrega se ejecutan igual. El webhook responde HTTP 500 con `detail` y `messages_queued`, y el reintento de Meta procesa los mensajes que faltan.
+- Un resultado de herramienta que no se puede codificar como JSON se convierte en un error de herramienta en lugar de hacer fallar todo el turno.
+- Un almacén de sesiones o un motor personalizado que se evalúa como falso ya no se reemplaza por el predeterminado.
+- `SystemExit` y `KeyboardInterrupt` lanzados por una herramienta asíncrona revierten el turno.
+
+#### Seguridad
+
+- Los números de teléfono se enmascaran en los errores de los turnos en segundo plano de WhatsApp y en las advertencias de `SQLiteSessionStore` que nombran una sesión.
+
+#### Problemas conocidos
+
+- Un agente sin `model` que usa un `OpenAIEngine` o un `AnthropicEngine` explícito sigue enviando el modelo de Gemini por defecto. Pasá `model`.
+- Dos instancias de `Runner` con grafos de agentes distintos sobre un mismo `SQLiteSessionStore` pueden cambiar cada una el agente activo de la otra. Usá un almacén por `Runner`.
+
+#### Qué revisar al actualizar desde 0.5.1
+
+- Manejá `ProviderError` donde una respuesta del modelo pueda quedar truncada o ser rechazada.
+- Revisá el código y las pruebas que esperan que se ejecuten herramientas después de una transferencia en la misma respuesta.
+- Si monitoreás el webhook de WhatsApp, una escritura de deduplicación fallida ahora devuelve un cuerpo JSON con `messages_queued`.
+
+</Release>
+
 <Release version="0.5.1" date="2026-12-24">
 
-Correcciones para la Beta `0.5`. Un cambio puede romper código existente: un `Agent` con un `provider` que no sea Gemini o con una `base_url` ahora tiene que definir `model`. Este sitio documenta `0.5.1` en la línea `v0.5`.
+Correcciones para la Beta `0.5`. Un cambio puede romper código existente: un `Agent` con un `provider` que no sea Gemini o con una `base_url` ahora tiene que definir `model`.
 
 #### Cambios
 

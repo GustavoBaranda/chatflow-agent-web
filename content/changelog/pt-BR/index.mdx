@@ -1,17 +1,53 @@
 ---
 title: Histórico de versões
 description: Histórico de versões do SDK Python chatflow-agent, da versão estável mais recente até a primeira publicação, com notas de atualização para cada linha.
-sourceRevision: "187030e"
-sourceHash: "456e1328f6a7295700776bcc45a270e87371086bb2e2186c68630db65024c36a"
+sourceRevision: "9d2acc8"
+sourceHash: "1cb9d59d445dd715ca8a7c43898b7322fe4d1106590d28e048d560b9b9300bba"
 ---
 
-Versões do `chatflow-agent` publicadas no PyPI, da mais recente para a mais antiga; builds publicados antes de uma versão final não são listados. Cada entrada resume o que mudou e, quando necessário, o que verificar antes de atualizar. O registro técnico completo, com referências a issues e pull requests e o crédito a cada colaborador, está no [changelog do SDK no GitHub](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.1/CHANGELOG.md).
+Versões do `chatflow-agent` publicadas no PyPI, da mais recente para a mais antiga; builds publicados antes de uma versão final não são listados. Cada entrada resume o que mudou e, quando necessário, o que verificar antes de atualizar. O registro técnico completo, com referências a issues e pull requests e o crédito a cada colaborador, está no [changelog do SDK no GitHub](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.2/CHANGELOG.md).
 
 ## Linha 0.5
 
+<Release version="0.5.2" date="2026-12-25">
+
+Correções para a Beta `0.5`. Nenhum nome público, parâmetro ou valor padrão foi removido ou renomeado, mas vários caminhos de falha se comportam de outra forma. Este site documenta a `0.5.2` na linha `v0.5`.
+
+#### Alterações
+
+- Os três motores verificam por que uma resposta terminou. Uma resposta truncada que contém chamadas de ferramentas, ou que não tem texto, lança `ProviderError`, e nenhuma ferramenta é executada. O texto truncado sem chamadas de ferramentas é mantido e registrado em log. Respostas recusadas, filtradas, bloqueadas ou malformadas lançam `ProviderError`.
+- Após a primeira transferência bem-sucedida, as chamadas restantes da mesma resposta do modelo são ignoradas, e `tool_calls_executed` não as lista.
+- O `OpenAIEngine` lança `ProviderError` antes de enviar a requisição quando um endpoint oficial não tem chave de API.
+- O `TelegramChannel` não envia `fallback_message` quando a entrega de uma resposta bem-sucedida é incerta (`TimedOut` ou outro `telegram.error.NetworkError`) nem quando o Telegram responde `Forbidden`.
+- O `WhatsAppChannel` lança `ConfigurationError`, uma subclasse de `ValueError`, quando falta `app_secret`.
+
+#### Correções
+
+- Quando o registro de uma mensagem de uma entrega do WhatsApp falha, as mensagens anteriores dessa entrega ainda são executadas. O webhook retorna HTTP 500 com `detail` e `messages_queued`, e a nova tentativa da Meta processa as mensagens que faltam.
+- Um resultado de ferramenta que não pode ser codificado como JSON se torna um erro de ferramenta em vez de fazer o turno inteiro falhar.
+- Um armazenamento de sessões ou motor personalizado avaliado como falso não é mais substituído pelo padrão.
+- `SystemExit` e `KeyboardInterrupt` lançados por uma ferramenta assíncrona revertem o turno.
+
+#### Segurança
+
+- Os números de telefone são mascarados nos erros dos turnos em segundo plano do WhatsApp e nos avisos do `SQLiteSessionStore` que nomeiam uma sessão.
+
+#### Problemas conhecidos
+
+- Um agente sem `model` que usa um `OpenAIEngine` ou `AnthropicEngine` explícito ainda envia o modelo Gemini padrão. Passe `model`.
+- Duas instâncias de `Runner` com grafos de agentes diferentes em um mesmo `SQLiteSessionStore` podem alterar o agente ativo uma da outra. Use um armazenamento por `Runner`.
+
+#### O que verificar ao atualizar da 0.5.1
+
+- Trate `ProviderError` onde uma resposta do modelo puder ser truncada ou recusada.
+- Revise o código e os testes que esperam a execução de ferramentas após uma transferência na mesma resposta.
+- Se você monitora o webhook do WhatsApp, uma escrita de deduplicação com falha agora retorna um corpo JSON com `messages_queued`.
+
+</Release>
+
 <Release version="0.5.1" date="2026-12-24">
 
-Correções para a Beta `0.5`. Uma mudança pode quebrar código existente: um `Agent` com um `provider` que não seja Gemini ou com uma `base_url` agora precisa definir `model`. Este site documenta a `0.5.1` na linha `v0.5`.
+Correções para a Beta `0.5`. Uma mudança pode quebrar código existente: um `Agent` com um `provider` que não seja Gemini ou com uma `base_url` agora precisa definir `model`.
 
 #### Alterações
 

@@ -12,7 +12,7 @@ const resolveSdkPython = (version: string) =>
 const PYTHON_34 = resolveSdkPython('0.3.4');
 const PYTHON_40 = resolveSdkPython('0.4.0');
 const PYTHON_41 = resolveSdkPython('0.4.1');
-const PYTHON_51 = resolveSdkPython('0.5.1');
+const PYTHON_52 = resolveSdkPython('0.5.2');
 
 const LOADER_PRELUDE = `
 import sys, os, json, importlib.util
@@ -83,6 +83,7 @@ print(json.dumps({k: [ok, err] for k, (ok, err) in out.items()}))
           'Use `chatflow_agent.testing.ScriptedEngine` in tests.',
           'Valid: `CrossLoopTurnError`, `SQLiteSessionStore`, `asyncio.CancelledError`, `JSONDecodeError`.',
           'Valid path: `chatflow_agent.core.runner.Runner`; logger: `chatflow_agent.runner`.',
+          'Third party: `telegram.error.NetworkError` is accepted; the bare `NetworkError` is not.',
           '```python',
           'from chatflow_agent import TurnUsage  # code blocks are checked by the import audit instead',
           '```',
@@ -99,9 +100,10 @@ print(json.dumps(val.audit_prose_symbols(inspectors, [r"${dir}"])))
       expect(result.status, result.stderr).toBe(0);
       const problems = JSON.parse(result.stdout.trim()) as string[];
       // The unpublished path is reported both as a path and through its class name.
-      expect(problems).toHaveLength(3);
+      expect(problems).toHaveLength(4);
       expect(problems.some((p) => p.includes("'MaxIterationsError'"))).toBe(true);
       expect(problems.some((p) => p.includes("'ScriptedEngine'"))).toBe(true);
+      expect(problems.some((p) => p.includes("'NetworkError'"))).toBe(true);
       expect(problems.some((p) => p.includes("'chatflow_agent.testing.ScriptedEngine'"))).toBe(true);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
@@ -115,7 +117,7 @@ inspectors = [
     val.ReleaseInspector("0.3.4", r"${PYTHON_34}"),
     val.ReleaseInspector("0.4.0", r"${PYTHON_40}"),
     val.ReleaseInspector("0.4.1", r"${PYTHON_41}"),
-    val.ReleaseInspector("0.5.1", r"${PYTHON_51}"),
+    val.ReleaseInspector("0.5.2", r"${PYTHON_52}"),
 ]
 print(json.dumps(val.audit_prose_symbols(inspectors)))
 `);

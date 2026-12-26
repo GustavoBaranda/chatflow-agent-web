@@ -54,11 +54,17 @@ TARGET_VERSIONS: dict[str, dict[str, str]] = {
         "expected_sha256": "bfbdda7f711b34699a8b377325db36b8ad647ab14243a3fa48e15fd3674acdfb",
         "status": "beta",
     },
-    # Patch release of the 0.5 line, labeled Beta by the SDK; the v0.5 track documents it.
+    # Patch releases of the 0.5 line, labeled Beta by the SDK; the v0.5 track documents the latest one.
     "0.5.1": {
         "tag": "v0.5.1",
         "pypi_version": "0.5.1",
         "expected_sha256": "d45d19f8e8a4b8b9d84699b76e16771f0569d50b6b803561b6b6b014ef635c8c",
+        "status": "beta",
+    },
+    "0.5.2": {
+        "tag": "v0.5.2",
+        "pypi_version": "0.5.2",
+        "expected_sha256": "79445032d56d307c25f4a3c38a2c21d7052738a3a03905bea9d17b1003ea8526",
         "status": "beta",
     },
 }

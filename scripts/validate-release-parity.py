@@ -31,7 +31,7 @@ CACHE_DIR = os.path.join(ROOT_DIR, ".cache")
 VENVS_DIR = os.path.join(CACHE_DIR, "sdk-venvs")
 WHEELS_DIR = os.path.join(CACHE_DIR, "sdk-wheels")
 
-SEMVER_ORDER = ["0.3.0", "0.3.1", "0.3.2", "0.3.3", "0.3.4", "0.4.0rc1", "0.4.0", "0.4.1", "0.5.0", "0.5.1"]
+SEMVER_ORDER = ["0.3.0", "0.3.1", "0.3.2", "0.3.3", "0.3.4", "0.4.0rc1", "0.4.0", "0.4.1", "0.5.0", "0.5.1", "0.5.2"]
 
 
 def semver_gte(v1: str, v2: str) -> bool:
@@ -631,12 +631,12 @@ def audit_prose_symbols(inspectors: list[ReleaseInspector], roots: list[str] | N
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Validate SDK documentation parity")
-    parser.add_argument("--version", choices=["0.3.4", "0.4.0", "0.4.1", "0.5.0", "0.5.1"], help="Target SDK version")
+    parser.add_argument("--version", choices=["0.3.4", "0.4.0", "0.4.1", "0.5.0", "0.5.1", "0.5.2"], help="Target SDK version")
     parser.add_argument("--track", choices=["v0.3", "v0.4", "all", "auto"], default="auto", help="Documentation track (default: auto)")
     parser.add_argument("--all", action="store_true", help="Validate all versions")
     args = parser.parse_args()
 
-    versions = ["0.3.4", "0.4.0", "0.4.1", "0.5.0", "0.5.1"] if args.all or not args.version else [args.version]
+    versions = ["0.3.4", "0.4.0", "0.4.1", "0.5.0", "0.5.1", "0.5.2"] if args.all or not args.version else [args.version]
     inspectors: list[ReleaseInspector] = []
 
     exit_code = 0

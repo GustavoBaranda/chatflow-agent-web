@@ -31,7 +31,7 @@ CACHE_DIR = os.path.join(ROOT_DIR, ".cache")
 VENVS_DIR = os.path.join(CACHE_DIR, "sdk-venvs")
 WHEELS_DIR = os.path.join(CACHE_DIR, "sdk-wheels")
 
-SEMVER_ORDER = ["0.3.0", "0.3.1", "0.3.2", "0.3.3", "0.3.4", "0.4.0rc1", "0.4.0", "0.4.1", "0.5.0", "0.5.1"]
+SEMVER_ORDER = ["0.3.0", "0.3.1", "0.3.2", "0.3.3", "0.3.4", "0.4.0rc1", "0.4.0", "0.4.1", "0.5.0", "0.5.1", "0.5.2"]
 
 
 def semver_gte(v1: str, v2: str) -> bool:
@@ -577,6 +577,10 @@ CONTENT_ROOTS = [
 # Names in inline code that look like SDK classes; Python standard library names are allowed.
 PROSE_SYMBOL_RE = re.compile(r"\b([A-Z][A-Za-z0-9]*(?:Error|Exception|Engine|Channel|Store|Context|Usage))\b")
 PROSE_DOTTED_RE = re.compile(r"\bchatflow_agent(?:\.[A-Za-z_][A-Za-z0-9_]*)+")
+
+# Third-party names the documentation mentions because the SDK reacts to them. Only the
+# full dotted path is accepted, so the bare name still has to exist in the SDK.
+EXTERNAL_PROSE_NAMES = ("telegram.error.NetworkError",)
 STDLIB_SYMBOL_MODULES = ("builtins", "asyncio", "json", "sqlite3", "concurrent.futures")
 
 
@@ -612,6 +616,8 @@ def audit_prose_symbols(inspectors: list[ReleaseInspector], roots: list[str] | N
                 with open(path, "r", encoding="utf-8") as f:
                     text = re.sub(r"```[\s\S]*?```", "", f.read())
                 for span in re.findall(r"`([^`\n]+)`", text):
+                    if span in EXTERNAL_PROSE_NAMES:
+                        continue
                     for name in PROSE_SYMBOL_RE.findall(span):
                         if name not in allowed:
                             problems.append(f"{rel}: '{name}' does not exist in any published SDK release ({versions})")
@@ -631,12 +637,12 @@ def audit_prose_symbols(inspectors: list[ReleaseInspector], roots: list[str] | N
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Validate SDK documentation parity")
-    parser.add_argument("--version", choices=["0.3.4", "0.4.0", "0.4.1", "0.5.0", "0.5.1"], help="Target SDK version")
+    parser.add_argument("--version", choices=["0.3.4", "0.4.0", "0.4.1", "0.5.0", "0.5.1", "0.5.2"], help="Target SDK version")
     parser.add_argument("--track", choices=["v0.3", "v0.4", "all", "auto"], default="auto", help="Documentation track (default: auto)")
     parser.add_argument("--all", action="store_true", help="Validate all versions")
     args = parser.parse_args()
 
-    versions = ["0.3.4", "0.4.0", "0.4.1", "0.5.0", "0.5.1"] if args.all or not args.version else [args.version]
+    versions = ["0.3.4", "0.4.0", "0.4.1", "0.5.0", "0.5.1", "0.5.2"] if args.all or not args.version else [args.version]
     inspectors: list[ReleaseInspector] = []
 
     exit_code = 0

@@ -1,8 +1,8 @@
 ---
 title: "Integración con Bots de Telegram"
 description: "Despliega asistentes de IA multi-agente en Telegram con python-telegram-bot, memoria de sesión, división de mensajes y controles de administración para grupos."
-sourceRevision: "6cd51e0"
-sourceHash: "0203cdc9274d6c8558da397def214e6c4f0bfc352b453fefea370d4c364e983a"
+sourceRevision: "9ae258f"
+sourceHash: "25e3e82fa3bf6884aa94bd397178e787c24dd830983c1f17c1b470b1c4c9cce3"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -18,7 +18,7 @@ import { VersionBadge } from '@/components/docs/VersionBadge';
 Instala `chatflow-agent` con el extra `telegram` para incluir las dependencias requeridas (`python-telegram-bot>=21.0`):
 
 ```bash
-pip install "chatflow-agent[telegram]==0.5.1"
+pip install "chatflow-agent[telegram]==0.5.2"
 ```
 
 ## Configuración Rápida del Bot
@@ -55,7 +55,7 @@ runner = Runner(starting_agent=support_agent, session_store=store)
 
 # Inicializar el canal de Telegram
 telegram = TelegramChannel(
-    token=os.environ.get("TELEGRAM_BOT_TOKEN", "your-bot-token"),
+    token=os.environ["TELEGRAM_BOT_TOKEN"],
     start_message="Welcome! How can I assist you today?",
 )
 
@@ -77,7 +77,7 @@ El constructor de `TelegramChannel` acepta las siguientes opciones:
 | :--- | :--- | :--- | :--- |
 | `token` | `str` | *Requerido* | Token de Telegram Bot API emitido por @BotFather. |
 | `start_message` | `str` | `"Hello! I am your AI..."` | Mensaje de bienvenida enviado cuando un usuario ejecuta `/start`. |
-| `fallback_message` | `str` | `"Disculpa, ocurrió un..."` | Mensaje de cara al usuario enviado si falla la ejecución del modelo antes de entregar algún fragmento. |
+| `fallback_message` | `str` | `"Disculpa, ocurrió un..."` | Mensaje para el usuario que se envía cuando el turno falla o supera el tiempo límite, o cuando Telegram rechaza la respuesta antes de entregar algún fragmento. |
 | `allowed_updates` | `list[str] \| None` | `None` | Restringe tipos de actualizaciones (ej. `["message"]`). Por defecto todas. |
 | `concurrent_updates` | `bool \| int \| BaseUpdateProcessor` | `False` | Keyword-only (`v0.4.0`). Habilita el procesamiento concurrente entre distintos chats (validado con `ConfigurationError`). |
 | `max_retry_after_seconds` | `float` | `60.0` | Keyword-only (`v0.4.0`). Tiempo máximo de espera (en segundos) ante `RetryAfter` por bloque saliente (validado con `ConfigurationError`). |
@@ -104,7 +104,7 @@ telegram = TelegramChannel(
 ```
 
 * **Validación:** El valor debe ser un número de segundos positivo y finito, y se guarda como `float`. Los booleanos, `0`, los números negativos, `nan`, `inf` y los valores no numéricos lanzan `ConfigurationError` al crear el canal.
-* **Al vencer:** El runner revierte la sesión, el bot envía `fallback_message` (si todavía no se envió ninguna parte de la respuesta) y el handler retorna, así que la siguiente actualización se procesa aunque `concurrent_updates` sea `False`. La línea de log indica `turn_timeout` y el `chat_id`, sin el texto del usuario ni el token del bot.
+* **Al vencer:** El runner revierte la sesión, el bot envía `fallback_message` y el handler retorna, así que la siguiente actualización se procesa aunque `concurrent_updates` sea `False`. La línea de log indica `turn_timeout` y el `chat_id`, sin el texto del usuario ni el token del bot.
 * **Límites:** Una herramienta síncrona que ya empezó no se detiene; ese chat queda bloqueado hasta que termine, mientras los demás chats siguen recibiendo respuestas.
 
 Se recomienda un límite positivo en producción, sobre todo con `concurrent_updates=False` o con herramientas síncronas, donde un turno trabado retendría todas las actualizaciones siguientes.
@@ -155,6 +155,14 @@ Desde `v0.4.0`, si Telegram lanza `telegram.error.RetryAfter` al enviar un fragm
 * Si `retry_after <= max_retry_after_seconds`, espera `retry_after` segundos y reintenta **solo el fragmento no enviado** (hasta 3 reintentos) sin duplicar los ya entregados.
 * Si `retry_after > max_retry_after_seconds`, registra un error y **aborta el envío inmediatamente** sin esperar.
 * Si ocurre un fallo después de haber entregado al menos un fragmento, no envía un `fallback_message` contradictorio.
+
+<VersionBadge version="0.5.2" status="beta" /> Cuando el turno tuvo éxito pero no se puede enviar su respuesta, la clase del error decide qué ocurre:
+
+* **`TimedOut` y cualquier otro `telegram.error.NetworkError`:** la entrega es incierta, porque el fragmento pudo haber llegado al chat. El canal no envía `fallback_message` ni reintenta.
+* **`Forbidden`:** normalmente el usuario bloqueó el bot. El error solo se registra en el log.
+* **`BadRequest` y otros errores:** el canal envía `fallback_message` si todavía no se entregó ningún fragmento.
+
+Un turno que falla o que supera el tiempo límite sigue enviando `fallback_message`.
 
 ## Indicadores de Escritura y Experiencia de Usuario
 

@@ -1,8 +1,8 @@
 ---
 title: "Visão Geral dos Provedores de LLM"
 description: "Arquitetura de motores, resolução dinâmica de provedores, metadados de uso de tokens, políticas de segurança e execução de múltiplos modelos no chatflow-agent."
-sourceRevision: "6cd51e0"
-sourceHash: "f66758de60ffa809e06a4b73fd9b7141ff572accdd148c2c2f4df470844b203e"
+sourceRevision: "9ae258f"
+sourceHash: "c6bdf58df4238b3467e19ecb6d52010ea100b97ebb2cfc17ac60e11565e09686"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -165,9 +165,9 @@ safe_id = replacement_tool_call_id(original_id)
 
 ## Matriz de Capacidades dos Provedores
 
-<VersionBadge version="0.5.1" status="beta" />
+<VersionBadge version="0.5.2" status="beta" />
 
-Os três motores embutidos compartilham uma interface, mas diferem no transporte, nos timeouts e nos dados que informam. Esta matriz descreve o código dos motores publicado na `0.5.1`; os nomes de modelo em outras partes deste site são exemplos, não uma lista de modelos testados ou certificados.
+Os três motores embutidos compartilham uma interface, mas diferem no transporte, nos timeouts e nos dados que informam. Esta matriz descreve o código dos motores publicado na `0.5.2`; os nomes de modelo em outras partes deste site são exemplos, não uma lista de modelos testados ou certificados.
 
 | | `GeminiEngine` | `OpenAIEngine` | `AnthropicEngine` |
 | :--- | :--- | :--- | :--- |
@@ -179,6 +179,7 @@ Os três motores embutidos compartilham uma interface, mas diferem no transporte
 | **Status HTTP repetidos** | `429`, `500`, `502`, `503`, `504`. | `429`, `500`, `502`, `503`, `504`. | `429`, `500`, `502`, `503`, `504`, `529`. |
 | **Timeout de requisição** | `timeout_seconds=30.0` limita cada tentativa como um todo. | `timeout=60.0` por operação de conexão, leitura, escrita e pool; o argumento opcional somente nomeado `attempt_timeout_seconds` limita cada tentativa. | Igual ao `OpenAIEngine`. |
 | **Configurações de nova tentativa** | `max_retries=3`, `base_delay=1.0`, `max_delay=10.0` como argumentos do construtor. | Os mesmos três, somente nomeados. | Os mesmos três, somente nomeados. |
+| **Respostas truncadas ou recusadas** | `finishReason`: `MAX_TOKENS` e `CONTINUATION` são truncadas; os motivos de bloqueio ou de formato inválido lançam `ProviderError`. | `finish_reason`: `length` é truncada, assim como `insufficient_system_resource` e `aborted` da DeepSeek; `content_filter` lança `ProviderError`. | `stop_reason`: `max_tokens` e `model_context_window_exceeded` são truncadas; `refusal` e `schema_enforcement_failed` lançam `ProviderError`. |
 | **Específico do motor** | Autenticação por cabeçalho por padrão (`api_key_in_query=False`). | O modelo é sempre `Agent.model`: defina-o explicitamente (veja [OpenAI e Endpoints Compatíveis](/docs/v0.5/providers/openai)). | `max_tokens=4096` somente nomeado; um aviso é registrado em log quando uma resposta é cortada por esse limite. |
 
 Todo motor lança `ProviderError` depois que suas novas tentativas se esgotam; veja [Erros de Provedor e Novas Tentativas Integradas](/docs/v0.5/production/error-handling#erros-de-provedor-e-novas-tentativas-integradas).
@@ -340,6 +341,13 @@ Um turno completo, com todas as tentativas e novas tentativas, continua limitado
 * **Modelo Gemini padrão:** `gemini-3.5-flash-lite` substitui `gemini-2.5-flash`, que o Google desligou em 1º de dezembro de 2026.
 * **Chamadas de ferramentas do Gemini:** as assinaturas de pensamento são mantidas e reenviadas. Veja [Assinaturas de Pensamento nas Chamadas de Ferramentas](/docs/v0.5/providers/gemini-anthropic#assinaturas-de-pensamento-nas-chamadas-de-ferramentas).
 * **Mensagens de erro:** uma `base_url` malformada aparece como `<invalid URL>` em vez de ser exibida com suas credenciais.
+
+## Mudanças na `v0.5.2`
+
+<VersionBadge version="0.5.2" status="beta" />
+
+* **Respostas truncadas e recusadas:** os três motores verificam por que uma resposta terminou. Veja [Respostas Truncadas e Recusadas](/docs/v0.5/production/error-handling#respostas-truncadas-e-recusadas).
+* **Chave de API ausente:** o `OpenAIEngine` lança `ProviderError` antes de enviar a requisição quando um endpoint oficial não tem chave. Veja [Solução de Problemas](/docs/v0.5/providers/openai#solução-de-problemas).
 
 ## Próximos Passos
 

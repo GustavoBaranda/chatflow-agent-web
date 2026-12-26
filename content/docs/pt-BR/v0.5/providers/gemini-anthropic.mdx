@@ -1,8 +1,8 @@
 ---
 title: "Google Gemini e Anthropic Claude"
 description: "Integração de modelos de fronteira de alto desempenho com Google Gemini REST v1beta e Anthropic Claude Messages API."
-sourceRevision: "6cd51e0"
-sourceHash: "c67450ad9e12c74f8e870a6ae2ed6ebd5c7a8ca0cc35e488a4ec606f17cd3dbe"
+sourceRevision: "9ae258f"
+sourceHash: "06da71353d96b5e0df151535de32190f69271f6b1dd271d038e56a89b4f438c3"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -141,7 +141,7 @@ editor = Agent(
 )
 ```
 
-Desde a `v0.4.0`, o `AnthropicEngine` aceita um parâmetro keyword-only `max_tokens: int = 4096` (validado com `ConfigurationError` para inteiros não positivos ou booleanos) e registra um aviso sempre que a Anthropic trunca uma resposta com `stop_reason == "max_tokens"`.
+Desde a `v0.4.0`, o `AnthropicEngine` aceita um parâmetro keyword-only `max_tokens: int = 4096` (validado com `ConfigurationError` para inteiros não positivos ou booleanos) e registra um aviso sempre que a Anthropic trunca uma resposta com `stop_reason == "max_tokens"`. O texto truncado é mantido. Desde a `0.5.2`, uma resposta truncada que contém chamadas de ferramentas, ou que não tem texto, lança `ProviderError`; veja [Respostas Truncadas e Recusadas](/docs/v0.5/production/error-handling#respostas-truncadas-e-recusadas).
 
 ### Ferramentas com Modelos de Pensamento
 

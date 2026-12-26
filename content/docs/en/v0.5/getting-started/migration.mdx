@@ -1,6 +1,6 @@
 ---
 title: Migrating from 0.4.x to 0.5
-description: Step-by-step guide for upgrading chatflow-agent from 0.4.x to 0.5.1 (Beta) — MaxIterationsError, Runner limit validation, finite SQLite metadata, custom store deduplication, and the deprecated webhook extra.
+description: Step-by-step guide for upgrading chatflow-agent from 0.4.x to 0.5.2 (Beta) — MaxIterationsError, Runner limit validation, finite SQLite metadata, custom store deduplication, and the deprecated webhook extra.
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -9,12 +9,12 @@ import { VersionBadge } from '@/components/docs/VersionBadge';
 
 <div className="mb-4 flex flex-wrap items-center gap-2">
   <VersionBadge version="0.5.0" status="beta" />
-  <span className="text-xs text-slate-500 dark:text-slate-400">Upgrade Path: v0.4.x → v0.5.1</span>
+  <span className="text-xs text-slate-500 dark:text-slate-400">Upgrade Path: v0.4.x → v0.5.2</span>
 </div>
 
-This guide covers what to check when upgrading an application from **`chatflow-agent` `0.4.x`** (`0.4.0` or `0.4.1`) to **`0.5.1`**. It follows the SDK's official [0.5 migration guide](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.1/docs/MIGRATION_0.5.md). Many applications need no code change, but code that relies on the old tool-iteration fallback text, stores non-finite numbers in SQLite metadata, or uses a custom session store with `WhatsAppChannel` must be updated.
+This guide covers what to check when upgrading an application from **`chatflow-agent` `0.4.x`** (`0.4.0` or `0.4.1`) to **`0.5.2`**. It follows the SDK's official [0.5 migration guide](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.2/docs/MIGRATION_0.5.md). Many applications need no code change, but code that relies on the old tool-iteration fallback text, stores non-finite numbers in SQLite metadata, or uses a custom session store with `WhatsAppChannel` must be updated.
 
-`SQLiteSessionStore` databases created by `0.4.x` keep working: `0.5.1` uses the same schema (`PRAGMA user_version = 1`), so no database migration is required.
+`SQLiteSessionStore` databases created by `0.4.x` keep working: `0.5.2` uses the same schema (`PRAGMA user_version = 1`), so no database migration is required.
 
 ## 1. Prerequisites & Upgrade Command
 
@@ -24,17 +24,17 @@ This guide covers what to check when upgrading an application from **`chatflow-a
 <Tabs items={['pip', 'uv', 'With Extras']}>
   <Tab value="pip">
 ```bash
-pip install --upgrade "chatflow-agent==0.5.1"
+pip install --upgrade "chatflow-agent==0.5.2"
 ```
   </Tab>
   <Tab value="uv">
 ```bash
-uv add "chatflow-agent==0.5.1"
+uv add "chatflow-agent==0.5.2"
 ```
   </Tab>
   <Tab value="With Extras">
 ```bash
-pip install --upgrade "chatflow-agent[all]==0.5.1"
+pip install --upgrade "chatflow-agent[all]==0.5.2"
 ```
   </Tab>
 </Tabs>
@@ -123,9 +123,9 @@ To implement it, override both methods and set `supports_message_dedup = True`. 
 
 The `webhook` extra is deprecated in `0.5.0` and scheduled for removal in `0.6.0`. Throughout `0.5.x`, `pip install "chatflow-agent[webhook]"` keeps installing `fastapi` and `uvicorn`, and `chatflow-agent[all]` (now defined as `[telegram,whatsapp]`) installs the same package set. Only packaging is affected; `WhatsAppChannel` is unchanged. Update your install command before upgrading to `0.6.0`:
 
-* For `WhatsAppChannel`: `pip install "chatflow-agent[whatsapp]==0.5.1"`
-* For a custom FastAPI service: `pip install chatflow-agent==0.5.1 fastapi uvicorn`
-* For the SDK's `examples/webhook_api_service.py`: `pip install chatflow-agent==0.5.1 starlette uvicorn`
+* For `WhatsAppChannel`: `pip install "chatflow-agent[whatsapp]==0.5.2"`
+* For a custom FastAPI service: `pip install chatflow-agent==0.5.2 fastapi uvicorn`
+* For the SDK's `examples/webhook_api_service.py`: `pip install chatflow-agent==0.5.2 starlette uvicorn`
 
 ### Change 6: `model` Is Required for Non-Gemini Providers
 
@@ -142,10 +142,11 @@ This also affects setups that used to work, such as a `base_url` whose server ig
 * **`CLIChannel` and `BaseChannel.dispatch()`:** the new keyword-only `turn_timeout` defaults to `None`, which keeps the previous behavior.
 * **Default Gemini model:** agents without `provider`, `base_url`, and `model` now use `gemini-3.5-flash-lite` instead of `gemini-2.5-flash`.
 * **WhatsApp Graph API version:** `WhatsAppChannel` now defaults to `api_version="v26.0"`. Pass `api_version` if you need another version.
+* **Failure paths in `0.5.2`:** truncated or refused model responses raise `ProviderError`, calls after a handoff in the same response are skipped, and `TelegramChannel` does not send `fallback_message` after an uncertain delivery. Review code or tests that depend on the earlier behavior; see [What's New in 0.5](/docs/v0.5/getting-started/whats-new#patch-release-052).
 
 ## 5. Upgrade Checklist
 
-<Callout type="info" title="Before deploying 0.5.1">
+<Callout type="info" title="Before deploying 0.5.2">
 1. Search your code for `Execution iteration limit reached` and replace those checks with `except MaxIterationsError`.
 2. Check every `Runner(...)` call: `max_tool_iterations` and `max_handoffs_per_turn` must be plain integers in range.
 3. Make sure nothing writes `NaN` or `Infinity` to `SQLiteSessionStore` metadata.

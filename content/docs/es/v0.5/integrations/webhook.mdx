@@ -1,8 +1,8 @@
 ---
 title: "Webhooks y Canales Personalizados"
 description: "Construye integraciones de webhook y adaptadores de canal personalizados utilizando BaseChannel, FastAPI y despacho asíncrono."
-sourceRevision: "6cd51e0"
-sourceHash: "c6df38da35c48ffa8cb2b916277ac58d3c24bb648b010277bdde515e37211625"
+sourceRevision: "9ae258f"
+sourceHash: "9b0b293577288a8d9c20c3922040ae04ae7934bb4eab59fcb6cac2fedb1b372b"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -13,7 +13,7 @@ import { VersionBadge } from '@/components/docs/VersionBadge';
 
 Aunque `chatflow-agent` proporciona canales preconstruidos para Telegram y WhatsApp, los sistemas modernos requieren con frecuencia conectar enjambres multi-agente con microservicios internos, Slack Events API, bots de Discord o webhooks de plataformas CRM (Zendesk, Intercom).
 
-`chatflow-agent` no incluye un canal de webhook genérico: el endpoint lo escribes tú, ya sea como subclase de `BaseChannel` (como se muestra a continuación) o invocando `runner.run_async()` desde una ruta existente. Instala el framework web directamente, por ejemplo `pip install chatflow-agent==0.5.1 fastapi uvicorn`. El repositorio del SDK incluye una aplicación de referencia en [`examples/webhook_api_service.py`](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.1/examples/webhook_api_service.py), construida sobre Starlette (`pip install chatflow-agent==0.5.1 starlette uvicorn`); su propio docstring la describe como una demo local que no está lista para producción.
+`chatflow-agent` no incluye un canal de webhook genérico: el endpoint lo escribes tú, ya sea como subclase de `BaseChannel` (como se muestra a continuación) o invocando `runner.run_async()` desde una ruta existente. Instala el framework web directamente, por ejemplo `pip install chatflow-agent==0.5.2 fastapi uvicorn`. El repositorio del SDK incluye una aplicación de referencia en [`examples/webhook_api_service.py`](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.2/examples/webhook_api_service.py), construida sobre Starlette (`pip install chatflow-agent==0.5.2 starlette uvicorn`); su propio docstring la describe como una demo local que no está lista para producción.
 
 <Callout type="warn" title="El extra webhook está obsoleto">
 <VersionBadge version="0.5.0" status="deprecated">Obsoleto en 0.5.0</VersionBadge> El extra opcional `webhook` instala los mismos paquetes que `whatsapp` (`fastapi>=0.110.0`, `uvicorn>=0.29.0`) y no tiene ningún componente integrado propio. Sigue disponible en `0.5.x` y su eliminación está prevista para `0.6.0`. Instala `fastapi` y `uvicorn` directamente en su lugar.

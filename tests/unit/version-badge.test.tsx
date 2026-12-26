@@ -4,9 +4,9 @@ import { renderToString } from 'react-dom/server';
 import { VersionBadge } from '@/components/docs/VersionBadge';
 
 describe('VersionBadge Component', () => {
-  it('renders the default badge for the default track release (0.5.1, labeled Beta)', () => {
+  it('renders the default badge for the default track release (0.5.2, labeled Beta)', () => {
     const html = renderToString(<VersionBadge />);
-    expect(html).toContain('Beta (0.5.1)');
+    expect(html).toContain('Beta (0.5.2)');
     expect(html).toContain('bg-amber-50');
   });
 
@@ -23,8 +23,8 @@ describe('VersionBadge Component', () => {
   });
 
   it('renders a beta badge for releases published with the Beta label', () => {
-    const html = renderToString(<VersionBadge version="0.5.1" status="beta" />);
-    expect(html).toContain('Beta (0.5.1)');
+    const html = renderToString(<VersionBadge version="0.5.2" status="beta" />);
+    expect(html).toContain('Beta (0.5.2)');
     expect(html).toContain('bg-amber-50');
     expect(html).not.toContain('Stable');
   });

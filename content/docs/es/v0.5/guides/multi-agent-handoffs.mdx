@@ -1,8 +1,8 @@
 ---
 title: "Handoffs Multi-Agente"
 description: "Orquestación de enjambres autónomos, delegación punto a punto, herramientas sintéticas de transferencia y prevención de ciclos en chatflow-agent."
-sourceRevision: "6cd51e0"
-sourceHash: "7b50f5681b407bafeb623be287d03ee062c5c2cdf858b23e5a6c66ff6df596d7"
+sourceRevision: "9ae258f"
+sourceHash: "ebacc003a3031fcb0bd157dda78b5f52a303b26624c37b37a346554cfeef9c13"
 ---
 
 import { VersionBadge } from '@/components/docs/VersionBadge';
@@ -157,6 +157,55 @@ runner = Runner(
     max_handoffs_per_turn=3,
     max_tool_iterations=6,
 )
+```
+
+### Llamadas Posteriores a una Transferencia en la Misma Respuesta
+
+<VersionBadge version="0.5.2" status="beta" />
+
+Un modelo puede pedir una transferencia y otras herramientas en una misma respuesta. Las llamadas anteriores a la transferencia se ejecutan con normalidad. Después de la primera transferencia exitosa, las llamadas restantes no se ejecutan ni con el agente anterior ni con el nuevo: cada una recibe un `ToolResult` de error que indica que se omitió, y el nuevo agente decide qué hacer en su propio turno. Con dos transferencias en una respuesta, solo se aplica la primera. `tool_calls_executed` no incluye las llamadas omitidas.
+
+```python
+# [min-version: 0.5.2]
+# [executable]
+from chatflow_agent import Agent, Runner, SessionStore, tool
+from chatflow_agent.testing import ScriptedEngine, call_tool, call_tools, handoff_to, reply
+
+executed: list[str] = []
+
+
+@tool
+def close_ticket(ticket_id: str) -> str:
+    """Close a support ticket."""
+    executed.append(ticket_id)
+    return "closed"
+
+
+billing = Agent(name="Billing", instructions="Handle refunds.")
+triage = Agent(
+    name="Triage",
+    instructions="Route customers.",
+    tools=[close_ticket],
+    handoffs=[billing],
+)
+
+# El modelo pide una transferencia y, en la misma respuesta, otra herramienta
+engine = ScriptedEngine([
+    call_tools(handoff_to("Billing"), call_tool("close_ticket", ticket_id="T-9")),
+    reply("Billing here. How can I help?"),
+]).attach(triage, billing)
+
+runner = Runner(starting_agent=triage, session_store=SessionStore())
+response = runner.run("customer-7", "I need a refund.")
+
+assert response.active_agent_name == "Billing"
+assert response.tool_calls_executed == ["transfer_to_billing"]
+assert executed == []
+
+# El nuevo agente ve que la segunda llamada se omitió
+skipped = engine.calls[1].history[-1].tool_results[1]
+assert skipped.name == "close_ticket"
+assert skipped.is_error is True
 ```
 
 ---

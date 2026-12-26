@@ -16,7 +16,7 @@ import { VersionBadge } from '@/components/docs/VersionBadge';
 Install `chatflow-agent` with the `whatsapp` extra (`fastapi>=0.110.0`, `uvicorn>=0.29.0`):
 
 ```bash
-pip install "chatflow-agent[whatsapp]==0.5.1"
+pip install "chatflow-agent[whatsapp]==0.5.2"
 ```
 
 ## Architecture and Message Flow
@@ -124,7 +124,7 @@ Outbound replies go to `https://graph.facebook.com/{api_version}/{phone_number_i
 Meta signs every incoming POST webhook payload using your App Secret and attaches the signature in the `X-Hub-Signature-256` header.
 
 <Callout type="warn" title="Fail-Closed Signature Policy">
-If `verify_signature=True` (the default), omitting `app_secret` raises `ValueError` when the channel is constructed. After construction, a missing, malformed, or invalid `X-Hub-Signature-256` header is rejected with `HTTP 403 Forbidden`. Never disable signature verification in public production deployments.
+If `verify_signature=True` (the default), omitting `app_secret` raises `ConfigurationError` when the channel is constructed (`ValueError` before `0.5.2`; `ConfigurationError` is a subclass of `ValueError`). After construction, a missing, malformed, or invalid `X-Hub-Signature-256` header is rejected with `HTTP 403 Forbidden`. Never disable signature verification in public production deployments.
 </Callout>
 
 ### Request Validation and HTTP Status Codes
@@ -145,7 +145,7 @@ Requests must carry a `Content-Length` header; check that any proxy in front of 
 
 ### PII Protection & Phone Number Masking
 
-`WhatsAppChannel` masks phone numbers in the SDK's own log messages and in the webhook HTTP JSON response body (`"sender"` field) by keeping the first four and last three characters. Meta sends the sender number as digits only:
+`WhatsAppChannel` masks phone numbers in the SDK's own log messages and in the webhook HTTP JSON response body (`"sender"` field) by keeping the first four and last three characters. Since `0.5.2`, errors in background turns are logged with their class and a traceback in which the sender's number is masked, chained causes included. Meta sends the sender number as digits only:
 
 ```python
 # Raw incoming phone: "14155552671"
@@ -202,6 +202,8 @@ whatsapp = WhatsAppChannel(
 Meta webhooks frequently resend duplicate HTTP deliveries if network latency delays acknowledgement. `WhatsAppChannel` records each message ID in the attached session store (`SessionStore` or `SQLiteSessionStore`) before queuing the turn. The TTL is configured exclusively on the session store via `dedup_ttl_hours` (default 192 hours, 8 days), for example `SQLiteSessionStore(..., dedup_ttl_hours=192)`. <VersionBadge version="0.4.1" status="stable" /> Since `v0.4.1`, the value must be a finite number of hours greater than `0` and at most `1000000`; anything else, including `0` and numeric strings read from environment variables, raises `ConfigurationError`, so convert such values with `float(...)` first. (The unused `dedup_ttl_hours` constructor parameter on `WhatsAppChannel` was removed in `v0.4.0`.) With SQLite, the check and the record are a single atomic statement (requires SQLite 3.24 or later). Duplicate webhook payloads receive immediate `HTTP 200` responses without re-executing agent turns.
 
 <VersionBadge version="0.5.0" status="beta" /> A custom session store must implement deduplication to be used with `WhatsAppChannel`. Since `0.5.0`, if it does not, the webhook returns `HTTP 500` with `detail` `Message deduplication is not available`, does not queue the message, and does not record the ID. See [Custom Stores and Deduplication](/docs/v0.5/guides/sessions-state#custom-stores-and-deduplication).
+
+<VersionBadge version="0.5.2" status="beta" /> When a delivery carries several messages and recording one of them fails, the webhook returns `HTTP 500` with a JSON body that contains `detail` and `messages_queued`. The messages recorded before the failure still run once, and Meta's retry processes only the missing ones. A store error other than a missing implementation, such as a SQLite database locked beyond `busy_timeout`, returns `detail` `Message deduplication failed`.
 
 <Callout type="warn" title="At-most-once delivery">
 The message ID is recorded <em>before</em> the background turn runs. If the process crashes or restarts while that turn is running, the message is lost: Meta's retries of it are then discarded as duplicates.

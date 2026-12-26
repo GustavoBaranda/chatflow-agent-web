@@ -157,6 +157,55 @@ runner = Runner(
 )
 ```
 
+### Calls After a Handoff in the Same Response
+
+<VersionBadge version="0.5.2" status="beta" />
+
+A model can request a handoff and other tools in one response. The calls before the handoff run normally. After the first successful handoff, the remaining calls run neither with the previous agent nor with the new one: each receives an error `ToolResult` saying that it was skipped, and the new agent decides what to do on its own turn. With two handoffs in one response, only the first applies. `tool_calls_executed` does not list the skipped calls.
+
+```python
+# [min-version: 0.5.2]
+# [executable]
+from chatflow_agent import Agent, Runner, SessionStore, tool
+from chatflow_agent.testing import ScriptedEngine, call_tool, call_tools, handoff_to, reply
+
+executed: list[str] = []
+
+
+@tool
+def close_ticket(ticket_id: str) -> str:
+    """Close a support ticket."""
+    executed.append(ticket_id)
+    return "closed"
+
+
+billing = Agent(name="Billing", instructions="Handle refunds.")
+triage = Agent(
+    name="Triage",
+    instructions="Route customers.",
+    tools=[close_ticket],
+    handoffs=[billing],
+)
+
+# The model asks for a transfer and, in the same response, for another tool
+engine = ScriptedEngine([
+    call_tools(handoff_to("Billing"), call_tool("close_ticket", ticket_id="T-9")),
+    reply("Billing here. How can I help?"),
+]).attach(triage, billing)
+
+runner = Runner(starting_agent=triage, session_store=SessionStore())
+response = runner.run("customer-7", "I need a refund.")
+
+assert response.active_agent_name == "Billing"
+assert response.tool_calls_executed == ["transfer_to_billing"]
+assert executed == []
+
+# The new agent sees that the second call was skipped
+skipped = engine.calls[1].history[-1].tool_results[1]
+assert skipped.name == "close_ticket"
+assert skipped.is_error is True
+```
+
 ---
 
 ## Version Evolution (`v0.3.4` → `v0.4.0`)

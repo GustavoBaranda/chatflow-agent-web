@@ -163,9 +163,9 @@ safe_id = replacement_tool_call_id(original_id)
 
 ## Provider Capabilities Matrix
 
-<VersionBadge version="0.5.1" status="beta" />
+<VersionBadge version="0.5.2" status="beta" />
 
-The three built-in engines share one interface, but their transport, timeouts, and reported data differ. This matrix describes the engine code published in `0.5.1`; model names elsewhere on this site are examples, not a list of tested or certified models.
+The three built-in engines share one interface, but their transport, timeouts, and reported data differ. This matrix describes the engine code published in `0.5.2`; model names elsewhere on this site are examples, not a list of tested or certified models.
 
 | | `GeminiEngine` | `OpenAIEngine` | `AnthropicEngine` |
 | :--- | :--- | :--- | :--- |
@@ -177,6 +177,7 @@ The three built-in engines share one interface, but their transport, timeouts, a
 | **Retried HTTP statuses** | `429`, `500`, `502`, `503`, `504`. | `429`, `500`, `502`, `503`, `504`. | `429`, `500`, `502`, `503`, `504`, `529`. |
 | **Request timeout** | `timeout_seconds=30.0` bounds each attempt in total. | `timeout=60.0` per connect, read, write, and pool operation; optional keyword-only `attempt_timeout_seconds` bounds each attempt. | Same as `OpenAIEngine`. |
 | **Retry settings** | `max_retries=3`, `base_delay=1.0`, `max_delay=10.0` as constructor arguments. | The same three, keyword-only. | The same three, keyword-only. |
+| **Truncated or refused responses** | `finishReason`: `MAX_TOKENS` and `CONTINUATION` are truncated; blocked and malformed reasons raise `ProviderError`. | `finish_reason`: `length` is truncated, as are DeepSeek's `insufficient_system_resource` and `aborted`; `content_filter` raises `ProviderError`. | `stop_reason`: `max_tokens` and `model_context_window_exceeded` are truncated; `refusal` and `schema_enforcement_failed` raise `ProviderError`. |
 | **Engine-specific** | Header authentication by default (`api_key_in_query=False`). | The model is always `Agent.model`: set it explicitly (see [OpenAI & Compatible Endpoints](/docs/v0.5/providers/openai)). | Keyword-only `max_tokens=4096`; a warning is logged when a response is cut off by that limit. |
 
 Every engine raises `ProviderError` once its retries are used up; see [Provider Errors and Built-In Retries](/docs/v0.5/production/error-handling#provider-errors-and-built-in-retries).
@@ -338,6 +339,13 @@ A whole turn, including every attempt and retry, is still bounded by `Runner.run
 * **Default Gemini model:** `gemini-3.5-flash-lite` replaces `gemini-2.5-flash`, which Google shut down on December 1, 2026.
 * **Gemini tool calls:** thought signatures are kept and sent back. See [Thought Signatures in Tool Calls](/docs/v0.5/providers/gemini-anthropic#thought-signatures-in-tool-calls).
 * **Error messages:** a malformed `base_url` appears as `<invalid URL>` instead of being shown with its credentials.
+
+## Changes in `v0.5.2`
+
+<VersionBadge version="0.5.2" status="beta" />
+
+* **Truncated and refused responses:** all three engines check why a response ended. See [Truncated and Refused Responses](/docs/v0.5/production/error-handling#truncated-and-refused-responses).
+* **Missing API key:** `OpenAIEngine` raises `ProviderError` before sending the request when an official endpoint has no key. See [Troubleshooting](/docs/v0.5/providers/openai#troubleshooting).
 
 ## Next Steps
 

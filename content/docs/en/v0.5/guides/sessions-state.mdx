@@ -101,6 +101,10 @@ sqlite_store = SQLiteSessionStore(
 <code>SQLiteSessionStore</code> accepts <code>db_path</code> (default <code>"chatflow.db"</code>; <code>":memory:"</code> keeps data for the store's lifetime), <code>default_max_turns</code> (default <code>40</code>), and <code>dedup_ttl_hours</code> (default <code>192</code>; since v0.4.1 it must be a finite number of hours greater than <code>0</code> and at most <code>1000000</code>). Release its resources with <code>store.close()</code> or <code>with SQLiteSessionStore(...) as store:</code>. It does not accept parameters like <code>busy_timeout</code>; database connection concurrency and WAL journaling are managed internally by the framework.
 </Callout>
 
+<Callout type="warn" title="Use one SQLite store per Runner">
+When two `Runner` instances with different agent graphs share one `SQLiteSessionStore`, they can change each other's active agent ([#320](https://github.com/GustavoBaranda/chatflow-agent/issues/320)). In `0.5.2` this is a known issue: use one store per `Runner`. The in-memory `SessionStore` is not affected.
+</Callout>
+
 ### Finite Numbers in SQLite Metadata
 
 <VersionBadge version="0.5.0" status="beta" />

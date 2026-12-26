@@ -577,6 +577,10 @@ CONTENT_ROOTS = [
 # Names in inline code that look like SDK classes; Python standard library names are allowed.
 PROSE_SYMBOL_RE = re.compile(r"\b([A-Z][A-Za-z0-9]*(?:Error|Exception|Engine|Channel|Store|Context|Usage))\b")
 PROSE_DOTTED_RE = re.compile(r"\bchatflow_agent(?:\.[A-Za-z_][A-Za-z0-9_]*)+")
+
+# Third-party names the documentation mentions because the SDK reacts to them. Only the
+# full dotted path is accepted, so the bare name still has to exist in the SDK.
+EXTERNAL_PROSE_NAMES = ("telegram.error.NetworkError",)
 STDLIB_SYMBOL_MODULES = ("builtins", "asyncio", "json", "sqlite3", "concurrent.futures")
 
 
@@ -612,6 +616,8 @@ def audit_prose_symbols(inspectors: list[ReleaseInspector], roots: list[str] | N
                 with open(path, "r", encoding="utf-8") as f:
                     text = re.sub(r"```[\s\S]*?```", "", f.read())
                 for span in re.findall(r"`([^`\n]+)`", text):
+                    if span in EXTERNAL_PROSE_NAMES:
+                        continue
                     for name in PROSE_SYMBOL_RE.findall(span):
                         if name not in allowed:
                             problems.append(f"{rel}: '{name}' does not exist in any published SDK release ({versions})")

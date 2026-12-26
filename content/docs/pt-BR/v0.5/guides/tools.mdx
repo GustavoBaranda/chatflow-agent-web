@@ -1,8 +1,8 @@
 ---
 title: "Ferramentas e Chamada de Funções"
 description: "Guia arquitetural completo sobre function calling, esquemas de tipos de parâmetros, despacho síncrono/assíncrono e isolamento de erros no chatflow-agent."
-sourceRevision: "6cd51e0"
-sourceHash: "fa233bd161ebb4412502a42c726cf5e37681b17c3fd181c3cf016bff5145292d"
+sourceRevision: "9ae258f"
+sourceHash: "4c2cfd1db159f4bd01aef0f468d233edbd2cbfea7f2a53083d0e7936e013645e"
 ---
 
 import { VersionBadge } from '@/components/docs/VersionBadge';
@@ -179,6 +179,8 @@ O `chatflow-agent` isola falhas de ferramentas dentro do turno de execução. Se
    # ToolResult(tool_call_id="call_123", name="query_db", content="Tool execution failed [trace_id: ...]. Please try a different approach or inform the user.", is_error=True)
    ```
 3. Um registro `turn.tool_error` com o mesmo `trace_id` é gravado no log `chatflow_agent.runner`. Desde a `0.5.0`, esse `trace_id` é o `turn_id` do turno, e o registro informa as classes de exceção sem o texto da exceção nem stack trace. Nada sobre a exceção é exposto ao modelo. Em vez de interromper a conversa, o agente ativo recebe apenas o erro genérico e pode tentar outra abordagem, informar o usuário ou transferir para uma fila de suporte humano. Se o modelo precisar de uma explicação específica, faça a ferramenta **retornar** uma mensagem curta e segura para o usuário em vez de lançar uma exceção.
+
+<VersionBadge version="0.5.2" status="beta" /> Um resultado que não pode ser codificado como JSON, por exemplo com uma referência circular ou uma chave de dicionário que não é string, é tratado da mesma forma: a ferramenta já foi executada, o modelo recebe um `ToolResult` de erro com o `trace_id` e o turno continua. Antes da `0.5.2`, isso fazia o turno inteiro lançar `JsonCodecError`.
 
 ---
 

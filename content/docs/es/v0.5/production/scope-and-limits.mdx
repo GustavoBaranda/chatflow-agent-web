@@ -1,18 +1,18 @@
 ---
 title: "Alcance y Límites"
-description: "Qué garantiza un turno de chatflow-agent 0.5.1 dentro de un proceso y qué no: streaming, concurrencia, SQLite, herramientas síncronas, entrega de WhatsApp, almacenes personalizados y audio."
-sourceRevision: "6cd51e0"
-sourceHash: "6cb8a048dfd11e7bfa71887cdb886ece7871bb138fc9267a321d2b66b69ce6be"
+description: "Qué garantiza un turno de chatflow-agent 0.5.2 dentro de un proceso y qué no: streaming, concurrencia, SQLite, herramientas síncronas, entrega de WhatsApp, almacenes personalizados y audio."
+sourceRevision: "9ae258f"
+sourceHash: "257f18107f25f2e072101524475abc2652d6a3c67cd2ad15070eba91b90ee9bf"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
 import { VersionBadge } from '@/components/docs/VersionBadge';
 
 <div className="mb-4">
-  <VersionBadge version="0.5.1" status="beta" />
+  <VersionBadge version="0.5.2" status="beta" />
 </div>
 
-`chatflow-agent` `0.5.1` ejecuta un turno completo dentro de un proceso. Esta página reúne ese contrato en un solo lugar, para que puedas revisarlo antes de diseñar alrededor de una capacidad que ofrecen otros frameworks de agentes. Describe la versión publicada; no es una hoja de ruta.
+`chatflow-agent` `0.5.2` ejecuta un turno completo dentro de un proceso. Esta página reúne ese contrato en un solo lugar, para que puedas revisarlo antes de diseñar alrededor de una capacidad que ofrecen otros frameworks de agentes. Describe la versión publicada; no es una hoja de ruta.
 
 ## Turnos Completos, Sin Streaming
 
@@ -53,7 +53,7 @@ Consulta [Manejo de Errores y Recuperación](/docs/v0.5/production/error-handlin
 Con un `Runner` asociado, `WhatsAppChannel` registra el ID del mensaje (`wamid`), encola el turno en segundo plano y devuelve HTTP 200. Si el proceso se detiene después de ese registro y antes de que el turno termine, el ID queda almacenado y una entrega posterior del mismo mensaje se omite: la entrega es como máximo una vez (*at-most-once*), no exactamente una vez.
 
 * Un fallo del proveedor durante el turno en segundo plano no cambia ese HTTP 200; el usuario recibe `fallback_message`.
-* Un almacén que no implementa la deduplicación, o una escritura de deduplicación que sigue bloqueada más allá de `busy_timeout`, hace que el webhook devuelva HTTP 500 sin registrar el ID.
+* Un almacén que no implementa la deduplicación, o una escritura de deduplicación que falla (por ejemplo, una que sigue bloqueada más allá de `busy_timeout`), hace que el webhook devuelva HTTP 500 sin registrar ese ID ni los siguientes de la misma entrega. Los mensajes de la entrega registrados antes del fallo se ejecutan igualmente una vez, y el reintento de Meta procesa los que faltan.
 
 Consulta [WhatsApp Business Cloud API](/docs/v0.5/integrations/whatsapp).
 
@@ -68,5 +68,5 @@ Consulta [Almacenes Personalizados y Deduplicación](/docs/v0.5/guides/sessions-
 No hay API de voz a texto, de texto a voz ni de audio. Un mensaje de WhatsApp que no es de texto, incluida una nota de voz, no se transcribe; cuando las credenciales de salida están configuradas, el canal responde con `unsupported_media_message`. Convierte el audio a texto antes de llamar a `Runner.run_async()`, y la respuesta de vuelta a audio después, en tu aplicación.
 
 <Callout type="info" title="Fuente">
-Esta página sigue la sección "Scope and limits" del [README del SDK en `v0.5.1`](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.1/README.md#scope-and-limits) y de su [guía de arquitectura](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.1/docs/ARCHITECTURE.md#scope-and-limits).
+Esta página sigue la sección "Scope and limits" del [README del SDK en `v0.5.2`](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.2/README.md#scope-and-limits) y de su [guía de arquitectura](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.2/docs/ARCHITECTURE.md#scope-and-limits).
 </Callout>

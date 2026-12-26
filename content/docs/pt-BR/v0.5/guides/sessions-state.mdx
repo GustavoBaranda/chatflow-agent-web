@@ -1,8 +1,8 @@
 ---
 title: "Sessões e Estado da Conversação"
 description: "Guia completo sobre memória de sessão, poda por janela deslizante, persistência em memória e SQLite e deduplicação de mensagens no chatflow-agent."
-sourceRevision: "6cd51e0"
-sourceHash: "e327a3d85e6e0de5b9b149cd33ad5eb679da9ecdb9ea7df30b724648be05bb16"
+sourceRevision: "9ae258f"
+sourceHash: "a663950b025fae6d84efc0b0d8f7ffd15402d0eaaea43f4bf65516139e5c587d"
 ---
 
 import { VersionBadge } from '@/components/docs/VersionBadge';
@@ -101,6 +101,10 @@ sqlite_store = SQLiteSessionStore(
 
 <Callout type="info" title="Parâmetros Exatos do SQLiteSessionStore">
 <code>SQLiteSessionStore</code> aceita <code>db_path</code> (padrão <code>"chatflow.db"</code>; <code>":memory:"</code> mantém os dados durante o tempo de vida do store), <code>default_max_turns</code> (padrão <code>40</code>) e <code>dedup_ttl_hours</code> (padrão <code>192</code>; desde a v0.4.1 deve ser um número finito de horas maior que <code>0</code> e no máximo <code>1000000</code>). Libere seus recursos com <code>store.close()</code> ou <code>with SQLiteSessionStore(...) as store:</code>. Ele não aceita parâmetros como <code>busy_timeout</code>; a concorrência de conexões com o banco de dados e o modo WAL de journaling são gerenciados internamente pelo framework.
+</Callout>
+
+<Callout type="warn" title="Use um store SQLite por Runner">
+Quando duas instâncias de `Runner` com grafos de agentes diferentes compartilham um `SQLiteSessionStore`, uma pode alterar o agente ativo da outra ([#320](https://github.com/GustavoBaranda/chatflow-agent/issues/320)). Na `0.5.2` este é um problema conhecido: use um store por `Runner`. O `SessionStore` em memória não é afetado.
 </Callout>
 
 ### Números Finitos nos Metadados do SQLite

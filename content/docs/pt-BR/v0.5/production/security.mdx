@@ -1,8 +1,8 @@
 ---
 title: "Boas Práticas de Segurança"
 description: "Diretrizes de defesa em profundidade para o chatflow-agent, isolamento de credenciais, mitigação de injeção de prompt, assinaturas de webhook e privacidade de dados."
-sourceRevision: "f5a839b"
-sourceHash: "746eaf79d899018d5cc107680d159b85a3165a68e294544a63e2e4051b574e22"
+sourceRevision: "9ae258f"
+sourceHash: "27dcf80622effae14ab855e158ff43c37aa0d40c4414624c0570478f3b7239b8"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -87,11 +87,11 @@ channel = WhatsAppChannel(
 )
 ```
 
-Com `verify_signature=True` (o padrão), construir o canal sem um `app_secret` lança `ValueError`. Leia os segredos sem valores de fallback: um valor provisório não vazio, como `"secret"`, passaria nessa verificação e permitiria que qualquer pessoa que o conhecesse forjasse requisições assinadas.
+Com `verify_signature=True` (o padrão), construir o canal sem um `app_secret` lança `ConfigurationError`, uma subclasse de `ValueError`. Leia os segredos sem valores de fallback: um valor provisório não vazio, como `"secret"`, passaria nessa verificação e permitiria que qualquer pessoa que o conhecesse forjasse requisições assinadas.
 
 ### Mascaramento Automático de Números de Telefone
 
-Números de telefone de clientes recebidos via WhatsApp são Informações Pessoalmente Identificáveis (PII). Desde a `v0.4.0`, o `WhatsAppChannel` mascara os valores tanto em suas próprias mensagens de log quanto na resposta JSON HTTP do webhook (`"sender"`), mantendo os quatro primeiros e os três últimos caracteres da entrada; por exemplo, o remetente da Meta `14155552671` torna-se `1415***671`. O número original ainda é usado internamente como ID de sessão e nos metadados armazenados pelo armazenamento de sessões e no argumento passado para `on_24h_window_expired`. Aplicações e ferramentas externas devem aplicar suas próprias políticas de redação aos dados persistidos.
+Números de telefone de clientes recebidos via WhatsApp são Informações Pessoalmente Identificáveis (PII). Desde a `v0.4.0`, o `WhatsAppChannel` mascara os valores tanto em suas próprias mensagens de log quanto na resposta JSON HTTP do webhook (`"sender"`), mantendo os quatro primeiros e os três últimos caracteres da entrada; por exemplo, o remetente da Meta `14155552671` torna-se `1415***671`. Desde a `0.5.2`, o número também é mascarado nos tracebacks dos erros em segundo plano e nos avisos do `SQLiteSessionStore` que nomeiam uma sessão. Os erros lançados para o seu código, como `SessionDeletedError`, mantêm o ID de sessão completo. O número original ainda é usado internamente como ID de sessão e nos metadados armazenados pelo armazenamento de sessões e no argumento passado para `on_24h_window_expired`. Aplicações e ferramentas externas devem aplicar suas próprias políticas de redação aos dados persistidos.
 
 ### Administração de Chats em Grupo no Telegram
 

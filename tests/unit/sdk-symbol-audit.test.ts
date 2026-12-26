@@ -12,7 +12,7 @@ const resolveSdkPython = (version: string) =>
 const PYTHON_34 = resolveSdkPython('0.3.4');
 const PYTHON_40 = resolveSdkPython('0.4.0');
 const PYTHON_41 = resolveSdkPython('0.4.1');
-const PYTHON_51 = resolveSdkPython('0.5.1');
+const PYTHON_52 = resolveSdkPython('0.5.2');
 
 const LOADER_PRELUDE = `
 import sys, os, json, importlib.util
@@ -115,7 +115,7 @@ inspectors = [
     val.ReleaseInspector("0.3.4", r"${PYTHON_34}"),
     val.ReleaseInspector("0.4.0", r"${PYTHON_40}"),
     val.ReleaseInspector("0.4.1", r"${PYTHON_41}"),
-    val.ReleaseInspector("0.5.1", r"${PYTHON_51}"),
+    val.ReleaseInspector("0.5.2", r"${PYTHON_52}"),
 ]
 print(json.dumps(val.audit_prose_symbols(inspectors)))
 `);

@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Documentation Versioning & Navigation E2E Suite (0.5.1 default, 0.4.1 and 0.3.4 kept)', () => {
-  test('VersionSelector displays active v0.5 Latest / Beta and SDK 0.5.1 badge on /docs/v0.5', async ({ page }) => {
+test.describe('Documentation Versioning & Navigation E2E Suite (0.5.2 default, 0.4.1 and 0.3.4 kept)', () => {
+  test('VersionSelector displays active v0.5 Latest / Beta and SDK 0.5.2 badge on /docs/v0.5', async ({ page }) => {
     await page.goto('/en/docs/v0.5');
     await page.waitForLoadState('networkidle');
 
@@ -9,7 +9,7 @@ test.describe('Documentation Versioning & Navigation E2E Suite (0.5.1 default, 0
     await expect(trigger).toBeVisible();
     await expect(trigger).toContainText('v0.5');
     await expect(trigger).toContainText('Latest / Beta');
-    await expect(trigger).toContainText('0.5.1');
+    await expect(trigger).toContainText('0.5.2');
   });
 
   test('VersionSelector displays active v0.4 Previous Stable and SDK 0.4.1 badge on /docs/v0.4', async ({ page }) => {
@@ -54,7 +54,7 @@ test.describe('Documentation Versioning & Navigation E2E Suite (0.5.1 default, 0
     expect(page.url()).toContain('/en/docs/v0.4/guides/agents');
   });
 
-  test('VersionSelector dropdown lists only published versions (0.5.1, 0.4.1 and 0.3.4) with zero RC options', async ({ page }) => {
+  test('VersionSelector dropdown lists only published versions (0.5.2, 0.4.1 and 0.3.4) with zero RC options', async ({ page }) => {
     await page.goto('/en/docs/v0.4');
     await page.waitForLoadState('networkidle');
 
@@ -63,7 +63,7 @@ test.describe('Documentation Versioning & Navigation E2E Suite (0.5.1 default, 0
 
     const listbox = page.locator('[data-testid="version-selector-listbox"]').first();
     await expect(listbox).toBeVisible();
-    await expect(listbox).toContainText('0.5.1');
+    await expect(listbox).toContainText('0.5.2');
     await expect(listbox).toContainText('0.4.1');
     await expect(listbox).toContainText('0.3.4');
     await expect(listbox).not.toContainText('0.4.0rc1');

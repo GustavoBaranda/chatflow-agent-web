@@ -22,7 +22,7 @@ describe('VersionSelector Component Unit Tests', () => {
     );
 
     expect(html).toContain('v0.4');
-    expect(html).toContain('Unsupported');
+    expect(html).not.toContain('Unsupported');
     expect(html).toContain('0.4.1');
     expect(html).not.toContain('0.4.0rc1');
     expect(html).not.toContain('RC1');
@@ -39,7 +39,7 @@ describe('VersionSelector Component Unit Tests', () => {
     );
 
     expect(html).toContain('v0.3');
-    expect(html).toContain('Unsupported');
+    expect(html).not.toContain('Unsupported');
     expect(html).toContain('0.3.4');
   });
 
@@ -64,7 +64,7 @@ describe('VersionSelector Component Unit Tests', () => {
     );
 
     expect(html).toContain('v0.4');
-    expect(html).toContain('Sin soporte');
+    expect(html).not.toContain('Sin soporte');
     expect(html).toContain('aria-label="Cambiar versión de la documentación"');
   });
 
@@ -76,7 +76,7 @@ describe('VersionSelector Component Unit Tests', () => {
     );
 
     expect(html).toContain('v0.4');
-    expect(html).toContain('Sem suporte');
+    expect(html).not.toContain('Sem suporte');
     expect(html).toContain('aria-label="Mudar versão da documentação"');
   });
 });

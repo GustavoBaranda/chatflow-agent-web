@@ -14,10 +14,6 @@ import { VersionBadge } from '@/components/docs/VersionBadge';
 
 `chatflow-agent` is distributed on [PyPI](https://pypi.org/project/chatflow-agent/) with a minimal core footprint. In **`v0.4.0`**, the core package depends only on **`pydantic>=2.6.0`** and **`httpx>=0.27.0,<1.0`** (`google-genai` was removed in `v0.4.0` because `GeminiEngine` now communicates directly with the Gemini REST API over `httpx.AsyncClient`). Channel integrations (`telegram`, `whatsapp`, `webhook`) are packaged as optional extras so production containers stay lean.
 
-<Callout type="warn" title="The 0.4 line is no longer supported">
-This documentation covers `chatflow-agent` `0.4.1`, the last release of the `0.4` line, which no longer receives fixes. The latest release is `%SDK_VERSION%` (Beta), with breaking changes from `0.4.x`, and an unpinned `pip install chatflow-agent` installs it. Pin `chatflow-agent==0.4.1` to follow these pages. Before you upgrade, read the [changelog](/en/changelog) and the [0.5 migration guide](https://github.com/GustavoBaranda/chatflow-agent/blob/v%SDK_VERSION%/docs/MIGRATION_0.5.md).
-</Callout>
-
 ## System Requirements
 
 * **Python:** `>= 3.10` (`Requires-Python: >=3.10`; tested across Python 3.10, 3.11, 3.12, and 3.13)

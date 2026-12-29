@@ -168,16 +168,16 @@ else:
 
 Session management introduces high-concurrency optimizations in newer versions:
 
-### Stable Release (`v0.3.4`)
-* <VersionBadge version="0.3.4" status="stable" /> `SessionContext` with turn-grouping pruning and history rollback for ordinary exceptions handled by `Runner`.
+### Baseline (`v0.3.4`)
+* <VersionBadge version="0.3.4" status="released" /> `SessionContext` with turn-grouping pruning and history rollback for ordinary exceptions handled by `Runner`.
 * In-memory `SessionStore` and persistent `SQLiteSessionStore`.
 * 8-day message deduplication TTL (`DEFAULT_DEDUP_TTL_HOURS = 192`).
 
 ### Enhancements in `v0.4.0`
-* <VersionBadge version="0.4.0" status="stable" /> **Dedicated Blocking I/O Worker Pool:** For file-backed `SQLiteSessionStore`, disk read and write operations are offloaded to a private 4-worker thread pool (`_BLOCKING_IO_WORKERS = 4`) via `_run_blocking`. This prevents disk latency and file locks from stalling the asynchronous event loop.
-* <VersionBadge version="0.4.0" status="stable" /> **`SessionDeletedError`:** If an active task attempts to commit or read from a session that was deleted via `store.delete(session_id)`, `chatflow-agent` raises an explicit `SessionDeletedError`.
-* <VersionBadge version="0.4.0" status="stable" /> **Strict Parameter Validation:** Passing `max_turns <= 0` or `default_max_turns <= 0` raises an immediate `ValueError`.
-* <VersionBadge version="0.4.0" status="stable" /> **Ephemeral SQLite Detection:** The store automatically detects `:memory:` and shared-memory URIs, keeping them directly on the event loop for maximum performance without thread overhead.
+* <VersionBadge version="0.4.0" status="released" /> **Dedicated Blocking I/O Worker Pool:** For file-backed `SQLiteSessionStore`, disk read and write operations are offloaded to a private 4-worker thread pool (`_BLOCKING_IO_WORKERS = 4`) via `_run_blocking`. This prevents disk latency and file locks from stalling the asynchronous event loop.
+* <VersionBadge version="0.4.0" status="released" /> **`SessionDeletedError`:** If an active task attempts to commit or read from a session that was deleted via `store.delete(session_id)`, `chatflow-agent` raises an explicit `SessionDeletedError`.
+* <VersionBadge version="0.4.0" status="released" /> **Strict Parameter Validation:** Passing `max_turns <= 0` or `default_max_turns <= 0` raises an immediate `ValueError`.
+* <VersionBadge version="0.4.0" status="released" /> **Ephemeral SQLite Detection:** The store automatically detects `:memory:` and shared-memory URIs, keeping them directly on the event loop for maximum performance without thread overhead.
 
 ---
 

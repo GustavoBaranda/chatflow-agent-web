@@ -124,9 +124,9 @@ def update_email(user_id: int, new_email: str) -> str:
 
 ## Reentrancy and Concurrency Security
 
-In stable v0.3.4 there is no reentrancy guard. A tool that calls `runner.run_async()` or `runner.run()` for its own session waits forever with the in-memory `SessionStore` (the outer turn holds the lock), and with `SQLiteSessionStore` the nested turn runs unserialized alongside the outer one. Do not start a turn of a session from inside that session's running turn.
+In v0.3.4 there is no reentrancy guard. A tool that calls `runner.run_async()` or `runner.run()` for its own session waits forever with the in-memory `SessionStore` (the outer turn holds the lock), and with `SQLiteSessionStore` the nested turn runs unserialized alongside the outer one. Do not start a turn of a session from inside that session's running turn.
 
-<VersionBadge version="0.4.0" status="stable" />
+<VersionBadge version="0.4.0" status="released" />
 
 Starting in `v0.4.0`, `Runner` rejects these nested turns:
 - If code started by a running turn (a tool, or a task or thread it starts) calls `runner.run_async` or `runner.run` for the same session, `Runner` raises `ReentrantTurnError` immediately instead of deadlocking. `Runner.spawn_turn()` queues a follow-up turn instead.

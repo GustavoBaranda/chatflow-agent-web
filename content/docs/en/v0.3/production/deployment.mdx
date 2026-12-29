@@ -99,7 +99,7 @@ async def health_check():
 `SQLiteSessionStore` provides zero-infrastructure persistence with zero external service dependencies. Keep these points in mind when using it in production:
 
 1. **WAL Mode (Write-Ahead Logging):** The store enables `PRAGMA journal_mode=WAL` and `busy_timeout=10000` on every connection automatically; there is nothing to configure.
-2. **Event Loop Blocking:** In v0.3.4, SQLite calls run on the event loop thread, so a slow disk or a locked database delays every request handled by that loop. <VersionBadge version="0.4.0" status="stable" /> offloads file-backed SQLite operations to worker threads.
+2. **Event Loop Blocking:** In v0.3.4, SQLite calls run on the event loop thread, so a slow disk or a locked database delays every request handled by that loop. <VersionBadge version="0.4.0" status="released" /> offloads file-backed SQLite operations to worker threads.
 3. **Per-Session Ordering:** In v0.3.4, concurrent requests for the same session are not serialized with `SQLiteSessionStore` (each call creates its own session object and lock). If a user can send messages faster than turns complete, queue them per session in your application.
 4. **Process Isolation:** SQLite does not support safe high-concurrency writes across multiple independent OS processes (e.g. `gunicorn -w 8`). Run with a single worker process with high async concurrency (`uvicorn --workers 1`), or shard sessions by user identifier.
 

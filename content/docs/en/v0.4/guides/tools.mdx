@@ -119,13 +119,13 @@ Calling <code>tool.execute()</code> synchronously on an <code>async def</code> t
 
 Tool schema generation and runtime execution include major safety upgrades in **`v0.4.0`**:
 
-### Previous Stable Baseline (`v0.3.4`)
-* <VersionBadge version="0.3.4" status="stable" /> Canonical Gemini declaration format (`to_gemini_declaration()`).
+### Baseline (`v0.3.4`)
+* <VersionBadge version="0.3.4" status="released" /> Canonical Gemini declaration format (`to_gemini_declaration()`).
 * Single-level type mapping for primitive types and unparameterized `list`/`dict`.
 * Sync functions offloaded via `asyncio.to_thread` during `execute_async()`, without runtime argument validation.
 
 ### Enhancements in `v0.4.0`
-* <VersionBadge version="0.4.0" status="stable" /> **Runtime Pydantic Argument Validation (`validate_args=True` by default):**
+* <VersionBadge version="0.4.0" status="released" /> **Runtime Pydantic Argument Validation (`validate_args=True` by default):**
   Every tool validates and coerces model-supplied or caller-supplied arguments against its Python type hints before calling the function. Invalid arguments raise **`ToolArgumentValidationError`** (a subclass of `ToolExecutionError`):
   * Unquoted integers and finite floats coerce cleanly to `str` targets, while booleans, lists, dicts, and `None` are rejected for `str`.
   * String booleans (`"true"`, `"false"`) coerce to `bool`; numeric `int` and `float` parameters reject booleans (`True`/`False`) and non-finite `NaN`/`inf` (`allow_inf_nan=False`).
@@ -151,16 +151,16 @@ except ToolArgumentValidationError as exc:
     assert "values" in str(exc)
 ```
 
-* <VersionBadge version="0.4.0" status="stable" /> **Collection, Union & Optional Typing:**
+* <VersionBadge version="0.4.0" status="released" /> **Collection, Union & Optional Typing:**
   * Introspects item schemas for `list[T]`, `Sequence[T]`, `set[T]`, `frozenset[T]`, homogeneous tuples `tuple[T, ...]`, bare `tuple`, `dict`, and `typing.Annotated[T, ...]`.
   * `Optional[T]` or `T | None` (where `T` is a supported type) generates `{ "type": "...", "nullable": True }` for Gemini and standard JSON Schema nullable unions for OpenAI/Anthropic.
   * Unions of distinct supported types (for example `int | str`) keep every member in an `anyOf` list.
   * `int | float` broadens deterministically to `"NUMBER"` regardless of declaration order.
   * Non-union unsupported annotations (such as custom classes, `BaseModel`, `TypedDict`, `dataclass`, `Enum`, or `Literal`) retain the backward-compatible `"STRING"` / `"string"` schema fallback and `Any` runtime validation rather than deep schema introspection.
-* <VersionBadge version="0.4.0" status="stable" /> **`to_openai_parameters()`:** Public helper returning a deep copy of the JSON Schema formatted parameters (`{"type": "object", "properties": ..., "required": ...}`) for OpenAI and Anthropic engines.
-* <VersionBadge version="0.4.0" status="stable" /> **Fail-Fast `ToolSchemaError` on Unmappable Unions:** Raised immediately when the tool is created if a union annotation contains a member with no concrete schema mapping (for example `CustomClass | None`, `BaseModel | None`, or `int | datetime`). Non-union unknown annotations and unannotated parameters continue to fall back to `"STRING"` / `"string"`.
-* <VersionBadge version="0.4.0" status="stable" /> **Static `@overload` Typing & `Tool.clone()`:** `@tool` and `@agent.tool` provide `@overload` signatures returning `Tool`, and `Tool.clone(validate_args=...)` creates an isolated shallow copy when shared across agents.
-* <VersionBadge version="0.4.0" status="stable" /> **Varargs Exclusion:** `*args` and `**kwargs` are automatically omitted from parameter schemas.
+* <VersionBadge version="0.4.0" status="released" /> **`to_openai_parameters()`:** Public helper returning a deep copy of the JSON Schema formatted parameters (`{"type": "object", "properties": ..., "required": ...}`) for OpenAI and Anthropic engines.
+* <VersionBadge version="0.4.0" status="released" /> **Fail-Fast `ToolSchemaError` on Unmappable Unions:** Raised immediately when the tool is created if a union annotation contains a member with no concrete schema mapping (for example `CustomClass | None`, `BaseModel | None`, or `int | datetime`). Non-union unknown annotations and unannotated parameters continue to fall back to `"STRING"` / `"string"`.
+* <VersionBadge version="0.4.0" status="released" /> **Static `@overload` Typing & `Tool.clone()`:** `@tool` and `@agent.tool` provide `@overload` signatures returning `Tool`, and `Tool.clone(validate_args=...)` creates an isolated shallow copy when shared across agents.
+* <VersionBadge version="0.4.0" status="released" /> **Varargs Exclusion:** `*args` and `**kwargs` are automatically omitted from parameter schemas.
 
 ---
 

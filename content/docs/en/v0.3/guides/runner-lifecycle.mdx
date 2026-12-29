@@ -130,7 +130,7 @@ except Exception:
   * Session metadata is not restored.
   * Cancellation (`asyncio.CancelledError`, raised for example by `asyncio.wait_for` on timeout) is not an `Exception`, so a cancelled turn is **not** rolled back: messages it already appended remain in the history.
 
-Full rollback of history, active agent, and metadata, including on cancellation and `turn_timeout`, is a <VersionBadge version="0.4.0" status="stable" /> feature.
+Full rollback of history, active agent, and metadata, including on cancellation and `turn_timeout`, is a <VersionBadge version="0.4.0" status="released" /> feature.
 
 ---
 
@@ -186,8 +186,8 @@ Do not call <code>runner.run()</code> from inside an active asyncio event loop (
 
 The `Runner` execution engine includes major concurrency and performance upgrades across releases:
 
-### Stable Release (`v0.3.4`)
-* <VersionBadge version="0.3.4" status="stable" /> Core multi-agent loop with `max_handoffs_per_turn` and `max_tool_iterations`.
+### Baseline (`v0.3.4`)
+* <VersionBadge version="0.3.4" status="released" /> Core multi-agent loop with `max_handoffs_per_turn` and `max_tool_iterations`.
 * Session locking via `session.lock`: serializes turns of a session with the in-memory `SessionStore` (one event loop); not with `SQLiteSessionStore`, which creates a new session object and lock on every call.
 * History-only rollback when an ordinary exception escapes a turn; no rollback on cancellation.
 * Asynchronous execution directly via `await runner.run_async(...)`:
@@ -206,7 +206,7 @@ async def handle_requests():
 ```
 
 <Callout type="info" title="v0.4.0 Upgrades">
-Asynchronous connection pooling via <code>async with runner:</code> (for Gemini requests), reentrant turn prevention with <code>ReentrantTurnError</code>, per-session serialization for SQLite stores, full-state rollback including cancellation, and worker thread cancellation tracking are introduced in <strong>v0.4.0</strong>. In stable v0.3.4, execute turns directly on the shared runner instance.
+Asynchronous connection pooling via <code>async with runner:</code> (for Gemini requests), reentrant turn prevention with <code>ReentrantTurnError</code>, per-session serialization for SQLite stores, full-state rollback including cancellation, and worker thread cancellation tracking are introduced in <strong>v0.4.0</strong>. In v0.3.4, execute turns directly on the shared runner instance.
 </Callout>
 
 ---

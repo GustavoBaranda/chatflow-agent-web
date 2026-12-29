@@ -25,7 +25,7 @@ function findMdx(dir: string): string[] {
  * `[min-version: 0.4.1]` and heading sections or table rows carrying a 0.4.1 VersionBadge.
  */
 function withoutSdk041Content(text: string): string {
-  const withoutCode = text.replace(/```[^\n]*\n(?:(?!```)[\s\S])*?\[min-version:\s*0\.4\.1\][\s\S]*?```/g, '');
+  const withoutCode = text.replace(/```[^\n]*\n(?:(?!```)[\s\S])*?\[min-version:\s*0\.(?:4\.1|5\.\d+)\][\s\S]*?```/g, '');
   const sections = withoutCode.split(/^(?=#{1,6}\s)/m);
   return sections
     .filter((section) => !/^#{1,6}\s[^\n]*\n\s*<VersionBadge version="0\.4\.1"/.test(section))

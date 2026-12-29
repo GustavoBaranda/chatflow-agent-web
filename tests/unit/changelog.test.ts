@@ -13,6 +13,7 @@ import {
 import { hasChangelogTranslation, resolveChangelog } from '@/lib/changelog';
 import { DOC_VERSIONS, ALL_DOC_TRACKS, PUBLIC_DOC_TRACKS } from '@/config/docs-versions';
 import { getChangelogStructuredData } from '@/lib/structured-data';
+import { replaceSdkVersion } from '@/lib/remark-sdk-version';
 import sitemap from '@/app/sitemap';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
@@ -20,7 +21,7 @@ const LOCALES = ['en', 'es', 'pt-BR'] as const;
 const RELEASE_TAG_RE = /<Release version="([^"]+)" date="([^"]+)">/g;
 
 function readChangelog(locale: string): string {
-  return fs.readFileSync(path.join(ROOT, 'content', 'changelog', locale, 'index.mdx'), 'utf8');
+  return replaceSdkVersion(fs.readFileSync(path.join(ROOT, 'content', 'changelog', locale, 'index.mdx'), 'utf8'));
 }
 
 function releasesOf(source: string): Array<{ version: string; date: string }> {

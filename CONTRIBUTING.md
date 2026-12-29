@@ -76,7 +76,7 @@ pnpm install
 # Start local development server
 pnpm dev
 
-# Run every quality check (lint, typecheck, i18n, links, topics, stable-only,
+# Run every quality check (lint, typecheck, i18n, links, topics, release wording,
 # version sync, unit tests, SDK parity)
 pnpm run verify
 
@@ -89,13 +89,13 @@ pnpm run check:links
 # Verify topic synchronization across languages
 pnpm run check:topics
 
-# Reject prerelease versions and wording in public content
+# Reject prerelease versions and stability claims in public content
 pnpm run check:stable
 
 # Check that README, SECURITY and AGENTS name the documented SDK releases
 pnpm run check:version-sync
 
-# Validate Python snippets against the published SDK releases (0.3.4, 0.4.0, 0.4.1)
+# Validate Python snippets against the published SDK releases (0.3.4, 0.4.x, 0.5.x)
 pnpm run test:sdk:parity
 
 # Run Playwright end-to-end tests

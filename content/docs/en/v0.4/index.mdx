@@ -15,12 +15,12 @@ import { VersionBadge } from '@/components/docs/VersionBadge';
 
 **`chatflow-agent`** is an open-source, lightweight, asynchronous Python framework engineered for orchestrating conversational AI agents, runtime-validated function calling, multi-agent handoffs, and multi-channel messaging pipelines without monolithic framework bloat.
 
-<Callout type="info" title="What the 0.4 line includes">
-Key capabilities of the `0.4` line include default runtime Pydantic tool-argument validation (`validate_args=True` and `ToolArgumentValidationError`), direct `httpx` Gemini REST transport (removing the `google-genai` dependency), full transactional turn rollback (history, active agent, and session metadata across exceptions, cancellations, and timeouts), reentrant-turn deadlock prevention (`ReentrantTurnError` and `Runner.spawn_turn()`), session-safe `Runner.reset_session_async()`, persistent in-memory SQLite (`db_path=":memory:"`), and strict `ConfigurationError` validation. Upgrading from `v0.3.4`? Read [What's New in 0.4.0](/en/docs/v0.4/getting-started/whats-new) and the [Migration Guide (0.3.4 → 0.4.0)](/en/docs/v0.4/getting-started/migration).
-</Callout>
-
 <Callout type="warn" title="The 0.4 line is no longer supported">
 This documentation covers `chatflow-agent` `0.4.1`, the last release of the `0.4` line, which no longer receives fixes. The latest release is `%SDK_VERSION%` (Beta), with breaking changes from `0.4.x`, and an unpinned `pip install chatflow-agent` installs it. Pin `chatflow-agent==0.4.1` to follow these pages. Before you upgrade, read the [changelog](/en/changelog) and the [0.5 migration guide](https://github.com/GustavoBaranda/chatflow-agent/blob/v%SDK_VERSION%/docs/MIGRATION_0.5.md).
+</Callout>
+
+<Callout type="info" title="What the 0.4 line includes">
+Key capabilities of the `0.4` line include default runtime Pydantic tool-argument validation (`validate_args=True` and `ToolArgumentValidationError`), direct `httpx` Gemini REST transport (removing the `google-genai` dependency), full transactional turn rollback (history, active agent, and session metadata across exceptions, cancellations, and timeouts), reentrant-turn deadlock prevention (`ReentrantTurnError` and `Runner.spawn_turn()`), session-safe `Runner.reset_session_async()`, persistent in-memory SQLite (`db_path=":memory:"`), and strict `ConfigurationError` validation. Upgrading from `v0.3.4`? Read [What's New in 0.4.0](/en/docs/v0.4/getting-started/whats-new) and the [Migration Guide (0.3.4 → 0.4.0)](/en/docs/v0.4/getting-started/migration).
 </Callout>
 
 ## System Architecture at a Glance

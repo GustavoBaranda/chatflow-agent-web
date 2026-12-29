@@ -12,28 +12,39 @@ test.describe('Documentation Versioning & Navigation E2E Suite (0.5.3 default, 0
     await expect(trigger).toContainText('0.5.3');
   });
 
-  test('VersionSelector displays active v0.4 as unsupported and SDK 0.4.1 badge on /docs/v0.4', async ({ page }) => {
+  test('VersionSelector displays active v0.4 without a status label and SDK 0.4.1 badge on /docs/v0.4', async ({ page }) => {
     await page.goto('/en/docs/v0.4');
     await page.waitForLoadState('networkidle');
 
     const trigger = page.locator('[data-testid="version-selector-trigger"]').first();
     await expect(trigger).toBeVisible();
     await expect(trigger).toContainText('v0.4');
-    await expect(trigger).toContainText('Unsupported');
+    await expect(trigger).not.toContainText(/Unsupported|Latest/);
     await expect(trigger).toContainText('0.4.1');
     await expect(trigger).not.toContainText('RC1');
     await expect(trigger).not.toContainText('0.4.0rc1');
   });
 
-  test('VersionSelector displays active v0.3 as unsupported and SDK 0.3.4 badge on /docs/v0.3', async ({ page }) => {
+  test('VersionSelector displays active v0.3 without a status label and SDK 0.3.4 badge on /docs/v0.3', async ({ page }) => {
     await page.goto('/en/docs/v0.3');
     await page.waitForLoadState('networkidle');
 
     const trigger = page.locator('[data-testid="version-selector-trigger"]').first();
     await expect(trigger).toBeVisible();
     await expect(trigger).toContainText('v0.3');
-    await expect(trigger).toContainText('Unsupported');
+    await expect(trigger).not.toContainText(/Unsupported|Latest/);
     await expect(trigger).toContainText('0.3.4');
+  });
+
+  test('pages of unsupported tracks link to the same page in the current version', async ({ page }) => {
+    const notice = page.getByTestId('unsupported-version-notice');
+    await page.goto('/es/docs/v0.4/guides/agents');
+    await expect(notice).toContainText('0.4.1, que ya no recibe correcciones');
+    await expect(notice.getByRole('link')).toHaveAttribute('href', '/es/docs/v0.5/guides/agents');
+    await page.goto('/en/docs/v0.3/guides/tools');
+    await expect(notice.getByRole('link')).toHaveAttribute('href', '/en/docs/v0.5/guides/tools');
+    await page.goto('/en/docs/v0.5/guides/tools');
+    await expect(notice).toHaveCount(0);
   });
 
   test('install page shows the SDK version from the registry in code, links and callouts', async ({ page }) => {

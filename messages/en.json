@@ -32,9 +32,13 @@
     "currentVersion": "Current version: {version}",
     "status": {
       "beta": "Latest / Beta",
-      "prerelease": "Preview",
-      "unsupported": "Unsupported"
+      "prerelease": "Preview"
     }
+  },
+  "unsupportedNotice": {
+    "label": "Unsupported version",
+    "message": "You are reading the documentation for {version}, which no longer receives fixes.",
+    "link": "Go to the current version ({version})"
   },
   "theme": {
     "toggle": "Toggle theme",

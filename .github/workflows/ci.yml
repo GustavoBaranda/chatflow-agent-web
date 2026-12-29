@@ -76,7 +76,7 @@ jobs:
       - name: Documentation topic synchronization
         run: pnpm run check:topics
 
-      - name: STABLE-ONLY policy check
+      - name: Release wording check
         run: pnpm run check:stable
 
       - name: Version sync check

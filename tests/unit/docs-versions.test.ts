@@ -6,7 +6,7 @@ import {
   isPublicTrack,
   detectTrackFromPathname,
   DEFAULT_DOC_TRACK,
-  PREVIOUS_STABLE_TRACK,
+  PREVIOUS_DOC_TRACK,
   isValidVersionTrack,
   getVersionConfig,
   getDefaultVersionConfig,
@@ -30,11 +30,10 @@ describe('Documentation Version Registry', () => {
     expect(PUBLIC_DOC_TRACKS).toEqual(['v0.5', 'v0.4', 'v0.3']);
   });
 
-  it('configures v0.5 as the default Latest / Beta track for published SDK 0.5.2', () => {
+  it('configures v0.5 as the default Latest / Beta track for published SDK 0.5.3', () => {
     const v05 = DOC_VERSIONS['v0.5'];
-    expect(v05.sdkVersion).toBe('0.5.2');
+    expect(v05.sdkVersion).toBe('0.5.3');
     expect(v05.status).toBe('beta');
-    expect(v05.badgeLabel).toBe('Latest / Beta');
     expect(v05.isPublic).toBe(true);
     expect(v05.isDefault).toBe(true);
     expect(DEFAULT_DOC_TRACK).toBe('v0.5');
@@ -50,23 +49,21 @@ describe('Documentation Version Registry', () => {
     expect(detectTrackFromPathname('/en/docs/v0.30')).toBe(DEFAULT_DOC_TRACK);
   });
 
-  it('configures v0.4 as the Previous Stable track for published SDK 0.4.1', () => {
+  it('configures v0.4 as an unsupported track for published SDK 0.4.1', () => {
     const v04 = DOC_VERSIONS['v0.4'];
     expect(v04.track).toBe('v0.4');
     expect(v04.sdkVersion).toBe('0.4.1');
-    expect(v04.status).toBe('stable');
-    expect(v04.badgeLabel).toBe('Previous Stable');
+    expect(v04.status).toBe('unsupported');
     expect(v04.isDefault).toBe(false);
     expect(v04.isPublic).toBe(true);
-    expect(PREVIOUS_STABLE_TRACK).toBe('v0.4');
+    expect(PREVIOUS_DOC_TRACK).toBe('v0.4');
   });
 
-  it('configures v0.3 as the Legacy track for published SDK 0.3.4 with zero RC references', () => {
+  it('configures v0.3 as an unsupported track for published SDK 0.3.4 with zero RC references', () => {
     const v03 = DOC_VERSIONS['v0.3'];
     expect(v03.track).toBe('v0.3');
     expect(v03.sdkVersion).toBe('0.3.4');
-    expect(v03.status).toBe('legacy');
-    expect(v03.badgeLabel).toBe('Legacy');
+    expect(v03.status).toBe('unsupported');
     expect(v03.isDefault).toBe(false);
     expect(v03.isPublic).toBe(true);
 
@@ -90,7 +87,7 @@ describe('Documentation Version Registry', () => {
   it('resolves version configuration accurately', () => {
     expect(getVersionConfig('v0.4').sdkVersion).toBe('0.4.1');
     expect(getVersionConfig('v0.3').sdkVersion).toBe('0.3.4');
-    expect(getVersionConfig('v0.5').sdkVersion).toBe('0.5.2');
+    expect(getVersionConfig('v0.5').sdkVersion).toBe('0.5.3');
     expect(getDefaultVersionConfig().track).toBe('v0.5');
   });
 

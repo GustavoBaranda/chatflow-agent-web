@@ -30,14 +30,11 @@
     "ariaLabel": "Cambiar versión de la documentación",
     "switchVersion": "Cambiar versión de la documentación",
     "currentVersion": "Versión actual: {version}",
-    "stable": "Estable",
-    "stableBadge": "Latest / Stable",
-    "previousBadge": "Previous Stable",
-    "prereleaseBadge": "Preview",
-    "latestStable": "Última versión estable de producción",
-    "previousStable": "Versión estable anterior",
-    "prerelease": "Versión preliminar",
-    "prereleaseTrack": "Versión candidata preliminar (prerelease)"
+    "status": {
+      "beta": "Última / Beta",
+      "prerelease": "Vista previa",
+      "unsupported": "Sin soporte"
+    }
   },
   "theme": {
     "toggle": "Alternar tema",
@@ -199,7 +196,7 @@
     "prsCardDesc": "Aportá correcciones de errores, mejoras de rendimiento, actualizaciones de documentación o nuevas capacidades al repositorio oficial.",
     "prsCardAction": "Ver Pull Requests",
     "releasesCardTitle": "Versiones e Historial de Cambios",
-    "releasesCardDesc": "Seguí las versiones estables publicadas, inspeccioná los changelogs y revisá las notas de lanzamiento de cada versión soportada.",
+    "releasesCardDesc": "Mirá todas las versiones publicadas, qué cambió en cada una y qué revisar antes de actualizar.",
     "releasesCardAction": "Explorar Versiones",
     "pypiCardTitle": "Distribución en PyPI",
     "pypiCardDesc": "Instalá las versiones oficiales directamente vía pip. Verificá sumas de comprobación, dependencias y disponibilidad en el Python Package Index.",
@@ -228,7 +225,7 @@
     "aboutAction": "Acerca de chatflow-agent"
   },
   "changelog": {
-    "badge": "Versiones estables",
+    "badge": "Versiones publicadas",
     "documentedIn": "Documentada en {track}",
     "githubRelease": "Notas de la versión en GitHub",
     "installCommand": "Comando de instalación"

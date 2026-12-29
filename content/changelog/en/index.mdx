@@ -1,15 +1,46 @@
 ---
 title: Changelog
-description: Release history of the chatflow-agent Python SDK, from the latest stable version back to the first public release, with upgrade notes for each line.
+description: Release history of the chatflow-agent Python SDK, from the latest version back to the first public release, with upgrade notes for each line.
 ---
 
-Releases of `chatflow-agent` published on PyPI, newest first; builds published before a final release are not listed. Each entry summarizes what changed and, when needed, what to check before upgrading. The complete technical record, with issue and pull request references and contributor credits, is in the [SDK changelog on GitHub](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.2/CHANGELOG.md).
+Releases of `chatflow-agent` published on PyPI, newest first; builds published before a final release are not listed. Each entry summarizes what changed and, when needed, what to check before upgrading. The complete technical record, with issue and pull request references and contributor credits, is in the [SDK changelog on GitHub](https://github.com/GustavoBaranda/chatflow-agent/blob/v%SDK_VERSION%/CHANGELOG.md).
 
 ## 0.5 release line
 
+<Release version="0.5.3" date="2026-12-29">
+
+Fixes for the `0.5` Beta. No public name, parameter, or default was added, removed, or renamed, but `Runner.run()` can take longer to return.
+
+#### Changed
+
+- `Runner.run()` waits for the turns queued with `spawn_turn()` instead of cancelling them, and still returns the response of the first turn. `turn_timeout`, when set, also bounds that wait. `run_async()` is unchanged.
+
+#### Fixed
+
+- The model can call tools that have positional-only parameters.
+- Any failure while encoding a tool result becomes a tool error instead of failing the whole turn.
+- A failed SQLite commit restores the session only once. A second restore could delete messages written by another context.
+
+#### Security
+
+- `WhatsAppChannel` rejects webhooks with HTTP 403 when `app_secret` becomes empty after the channel is created and `verify_signature=True`. Unsigned requests were accepted before.
+- WhatsApp logs show a short reference instead of the raw message ID, and outbound errors mask the recipient's number.
+
+#### Known issues
+
+- An agent without `model` that uses an explicit `OpenAIEngine` or `AnthropicEngine` still sends the default Gemini model. Pass `model`.
+- Two `Runner` instances with different agent graphs on one `SQLiteSessionStore` can change each other's active agent. Use one store per `Runner`.
+
+#### Check when upgrading from 0.5.2
+
+- If your tools call `spawn_turn()` and you use `Runner.run()` or `CLIChannel`, set `turn_timeout` to bound the wait.
+- If you search WhatsApp logs by `wamid`, search for the first 12 hexadecimal characters of its SHA-256 digest.
+
+</Release>
+
 <Release version="0.5.2" date="2026-12-25">
 
-Fixes for the `0.5` Beta. No public name, parameter, or default was removed or renamed, but several failure paths behave differently. This site documents `0.5.2` on the `v0.5` track.
+Fixes for the `0.5` Beta. No public name, parameter, or default was removed or renamed, but several failure paths behave differently.
 
 #### Changed
 
@@ -141,7 +172,7 @@ Beta release with breaking changes. The SDK now classifies the project as `Devel
 
 <Release version="0.4.0" date="2026-11-22">
 
-First stable release of the 0.4 line. It brings together every change tested before the final release; the per-build history is in the SDK changelog on GitHub.
+First final release of the 0.4 line. The SDK published it with the `Production/Stable` label; the `0.4` line is no longer supported. It brings together every change tested before the final release; the per-build history is in the SDK changelog on GitHub.
 
 #### Highlights
 

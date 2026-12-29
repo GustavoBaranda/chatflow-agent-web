@@ -1,8 +1,8 @@
 ---
 title: "WhatsApp Business Cloud API"
 description: "Integración de producción con WhatsApp utilizando Meta Cloud API, webhooks de FastAPI, verificación de firmas HMAC y gestión de ventana de 24 horas."
-sourceRevision: "9ae258f"
-sourceHash: "953a6b9a4931d1845ba45dda97ee9264d12866ac1788aae28ffe875f14e5b1f6"
+sourceRevision: "8d743b5"
+sourceHash: "1172369d4f0580f1dad4ad5fd6e422d95cda59ad1c434b55002a86eddb53ea09"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -18,7 +18,7 @@ import { VersionBadge } from '@/components/docs/VersionBadge';
 Instala `chatflow-agent` con el extra `whatsapp` (`fastapi>=0.110.0`, `uvicorn>=0.29.0`):
 
 ```bash
-pip install "chatflow-agent[whatsapp]==0.5.2"
+pip install "chatflow-agent[whatsapp]==%SDK_VERSION%"
 ```
 
 ## Arquitectura y Flujo de Mensajes
@@ -126,7 +126,7 @@ Las respuestas salientes van a `https://graph.facebook.com/{api_version}/{phone_
 Meta firma cada carga útil POST entrante utilizando tu App Secret e incluye la firma en el encabezado `X-Hub-Signature-256`.
 
 <Callout type="warn" title="Política de Firma Fail-Closed">
-Si `verify_signature=True` (por defecto), omitir `app_secret` lanza `ConfigurationError` al construir el canal (`ValueError` antes de `0.5.2`; `ConfigurationError` es una subclase de `ValueError`). Tras la construcción, un encabezado `X-Hub-Signature-256` ausente, mal formado o inválido se rechaza con `HTTP 403 Forbidden`. Nunca deshabilites la verificación de firmas en implementaciones públicas de producción.
+Si `verify_signature=True` (por defecto), omitir `app_secret` lanza `ConfigurationError` al construir el canal (`ValueError` antes de `0.5.2`; `ConfigurationError` es una subclase de `ValueError`). Tras la construcción, un encabezado `X-Hub-Signature-256` ausente, mal formado o inválido se rechaza con `HTTP 403 Forbidden`. Desde `0.5.3`, también se rechazan todas las peticiones si `app_secret` queda vacío en un canal ya creado; las versiones anteriores aceptaban peticiones sin firma en ese caso. Nunca deshabilites la verificación de firmas en implementaciones públicas de producción.
 </Callout>
 
 ### Validación de Peticiones y Códigos de Estado HTTP
@@ -147,7 +147,7 @@ Las peticiones deben incluir un encabezado `Content-Length`; comprueba que ning�
 
 ### Protección de Datos Personales (PII) y Enmascaramiento de Teléfonos
 
-`WhatsAppChannel` enmascara los números de teléfono en los propios mensajes de log del SDK conservando los cuatro primeros y los tres últimos caracteres. Desde `0.5.2`, los errores de los turnos en segundo plano se registran con su clase y un traceback en el que el número del remitente está enmascarado, incluidas las causas encadenadas. Meta envía el número del remitente solo con dígitos:
+`WhatsAppChannel` enmascara los números de teléfono en los propios mensajes de log del SDK conservando los cuatro primeros y los tres últimos caracteres. Desde `0.5.2`, los errores de los turnos en segundo plano se registran con su clase y un traceback en el que el número del remitente está enmascarado, incluidas las causas encadenadas. Desde `0.5.3`, los logs identifican cada mensaje con los primeros 12 caracteres hexadecimales del hash SHA-256 de su `wamid`, porque un ID sin procesar puede revelar el número del remitente, y los errores de envío enmascaran al destinatario. La deduplicación y los metadatos conservan el ID original. Meta envía el número del remitente solo con dígitos:
 
 ```python
 # Teléfono entrante sin procesar: "14155552671"
@@ -201,7 +201,7 @@ whatsapp = WhatsAppChannel(
 
 ## Deduplicación de Mensajes (TTL)
 
-Los webhooks de Meta frecuentemente reenvían entregas HTTP duplicadas si la latencia de red retrasa la confirmación. `WhatsAppChannel` registra cada identificador de mensaje en el almacén de sesiones vinculado (`SessionStore` o `SQLiteSessionStore`) antes de encolar el turno. El TTL es el `dedup_ttl_hours` del almacén (predeterminado 192 horas, 8 días), por ejemplo `SQLiteSessionStore(..., dedup_ttl_hours=192)`. <VersionBadge version="0.4.1" status="stable" /> Desde `v0.4.1`, el valor debe ser un número finito de horas mayor que `0` y como máximo `1000000`; cualquier otro, incluidos `0` y los strings numéricos leídos de variables de entorno, lanza `ConfigurationError`, así que convierte esos valores primero con `float(...)`. Con SQLite, la comprobación y el registro son una única sentencia atómica (requiere SQLite 3.24 o posterior). Las cargas de webhook duplicadas reciben respuestas `HTTP 200` inmediatas sin reejecutar turnos del agente.
+Los webhooks de Meta frecuentemente reenvían entregas HTTP duplicadas si la latencia de red retrasa la confirmación. `WhatsAppChannel` registra cada identificador de mensaje en el almacén de sesiones vinculado (`SessionStore` o `SQLiteSessionStore`) antes de encolar el turno. El TTL es el `dedup_ttl_hours` del almacén (predeterminado 192 horas, 8 días), por ejemplo `SQLiteSessionStore(..., dedup_ttl_hours=192)`. <VersionBadge version="0.4.1" status="released" /> Desde `v0.4.1`, el valor debe ser un número finito de horas mayor que `0` y como máximo `1000000`; cualquier otro, incluidos `0` y los strings numéricos leídos de variables de entorno, lanza `ConfigurationError`, así que convierte esos valores primero con `float(...)`. Con SQLite, la comprobación y el registro son una única sentencia atómica (requiere SQLite 3.24 o posterior). Las cargas de webhook duplicadas reciben respuestas `HTTP 200` inmediatas sin reejecutar turnos del agente.
 
 <VersionBadge version="0.5.0" status="beta" /> Un almacén de sesiones personalizado debe implementar la deduplicación para usarse con `WhatsAppChannel`. Desde `0.5.0`, si no lo hace, el webhook responde `HTTP 500` con `detail` `Message deduplication is not available`, no encola el mensaje y no registra el ID. Consulta [Almacenes Personalizados y Deduplicación](/docs/v0.5/guides/sessions-state#almacenes-personalizados-y-deduplicación).
 

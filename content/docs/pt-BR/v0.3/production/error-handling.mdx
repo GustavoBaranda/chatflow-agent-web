@@ -1,8 +1,8 @@
 ---
 title: "Tratamento de Erros e Recuperação"
 description: "Estratégias de tratamento de erros em produção no chatflow-agent v0.3.4, a hierarquia de exceções do SDK, o isolamento de erros de ferramentas e a reversão do histórico em turnos que falham."
-sourceRevision: "501fb18"
-sourceHash: "da2935cb5687cc5d9fec36cd3c05d9dc05552db6897e17e59265a6ede93e2493"
+sourceRevision: "8d743b5"
+sourceHash: "4d69db63ef3404242f10141d319660e274ab8b63386b7d9bb013d25e25388109"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -37,11 +37,11 @@ ChatFlowError (Base)
 | `ChatFlowError` | `Exception` | Classe base para todas as exceções do SDK. | Tratar nos pontos de entrada das requisições. |
 | `DependencyError` | `ChatFlowError` | Um extra opcional de canal (ex.: `[telegram]`, `[whatsapp]`) não está instalado. | Instalar o extra necessário com `pip install "chatflow-agent[extra]==0.3.4"`. |
 | `ToolExecutionError` | `ChatFlowError` | Uma função de ferramenta lança uma exceção não tratada durante a execução. | Dentro de um turno, o `Runner` a registra nos logs e retorna ao modelo um `ToolResult(is_error=True)` genérico. |
-| `ToolSchemaError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError` | Uma ferramenta é criada com uma anotação de união que contém um membro sem mapeamento de esquema. Parâmetros sem anotação são permitidos. | Corrigir assinaturas de tipo da função em tempo de desenvolvimento. |
+| `ToolSchemaError` <VersionBadge version="0.4.0" status="released" /> | `ChatFlowError` | Uma ferramenta é criada com uma anotação de união que contém um membro sem mapeamento de esquema. Parâmetros sem anotação são permitidos. | Corrigir assinaturas de tipo da função em tempo de desenvolvimento. |
 | `AgentHandoffError` | `ChatFlowError` | O agente de destino do handoff não existe no registro do `Runner`. Exceder `max_handoffs_per_turn` não levanta exceção: em vez disso, adiciona um resultado de erro de ferramenta. | Verificar destinos de handoff. |
 | `ProviderError` | `ChatFlowError` | O provedor upstream do modelo retorna um código de erro HTTP (ex.: 429, 500, 503). | O motor já repetiu as falhas transitórias antes de lançar a exceção (veja [Erros de Provedor e Novas Tentativas Integradas](#erros-de-provedor-e-novas-tentativas-integradas)), então não envolva o turno em um segundo loop de backoff. Peça ao usuário que tente novamente mais tarde ou faça comutação por falha (*failover*) para outro motor. |
-| `ReentrantTurnError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError`, `RuntimeError` | Código executando dentro de um turno inicia outro turno na mesma sessão. | Utilizar filas de processamento em segundo plano ou despachantes sequenciais. |
-| `SessionDeletedError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError` | Uma mensagem é processada para uma sessão expurgada durante a execução. | Recriar a sessão ou orientar o usuário a reiniciar o fluxo. |
+| `ReentrantTurnError` <VersionBadge version="0.4.0" status="released" /> | `ChatFlowError`, `RuntimeError` | Código executando dentro de um turno inicia outro turno na mesma sessão. | Utilizar filas de processamento em segundo plano ou despachantes sequenciais. |
+| `SessionDeletedError` <VersionBadge version="0.4.0" status="released" /> | `ChatFlowError` | Uma mensagem é processada para uma sessão expurgada durante a execução. | Recriar a sessão ou orientar o usuário a reiniciar o fluxo. |
 
 ## Autocorreção Autônoma de Ferramentas
 
@@ -108,7 +108,7 @@ Por isso, adicionar seu próprio backoff exponencial em volta do turno soma uma 
 
 ## Reversão Transacional de Turnos (Rollback)
 
-Turnos multiagente podem alterar o histórico, trocar o agente ativo e atualizar metadados. A versão estável v0.3.4 oferece uma garantia mais limitada que uma transação completa.
+Turnos multiagente podem alterar o histórico, trocar o agente ativo e atualizar metadados. A versão v0.3.4 oferece uma garantia mais limitada que uma transação completa.
 
 Para exceções comuns capturadas pelo `Runner`, a v0.3.4 apenas trunca `session.history` até o tamanho anterior ao turno:
 
@@ -162,7 +162,7 @@ async def execute_turn_with_recovery(
 
 ## Tempos Limite de Turno e Fronteiras de Recursos
 
-A versão estável v0.3.4 não possui o parâmetro `turn_timeout`. Envolver `run_async` com `asyncio.wait_for` cancela a tarefa, mas `CancelledError` não é coberto por `except Exception`; portanto, o rollback do histórico não é garantido. Prefira timeouts do provedor ou canal; se a aplicação cancelar externamente, trate a sessão como potencialmente parcial e recupere-a de forma explícita.
+A versão v0.3.4 não possui o parâmetro `turn_timeout`. Envolver `run_async` com `asyncio.wait_for` cancela a tarefa, mas `CancelledError` não é coberto por `except Exception`; portanto, o rollback do histórico não é garantido. Prefira timeouts do provedor ou canal; se a aplicação cancelar externamente, trate a sessão como potencialmente parcial e recupere-a de forma explícita.
 
 ```python
 # [no-exec: illustrative turn timeout call]
@@ -184,7 +184,7 @@ async def run_with_external_timeout(runner: Runner):
 ```
 
 <Callout type="info" title="Timeout transacional na v0.4.0">
-<VersionBadge version="0.4.0" status="stable" /> introduz o parâmetro explícito `turn_timeout` e restaura histórico, agente ativo e metadados quando ele expira. Essa garantia não se aplica à versão estável v0.3.4.
+<VersionBadge version="0.4.0" status="released" /> introduz o parâmetro explícito `turn_timeout` e restaura histórico, agente ativo e metadados quando ele expira. Essa garantia não se aplica à versão v0.3.4.
 </Callout>
 
 ## Lista de Verificação de Melhores Práticas

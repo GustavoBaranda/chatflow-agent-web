@@ -1,6 +1,6 @@
 ---
-title: Documentation Overview (v0.4 Stable)
-description: Official technical documentation for chatflow-agent v0.4.1 (Latest / Stable) — the lightweight, asynchronous Python framework for multi-agent conversational workflows.
+title: Documentation Overview (v0.4)
+description: Official technical documentation for chatflow-agent v0.4.1 — the lightweight, asynchronous Python framework for multi-agent conversational workflows.
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -9,18 +9,18 @@ import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
 import { VersionBadge } from '@/components/docs/VersionBadge';
 
 <div className="mb-4 flex flex-wrap items-center gap-2">
-  <VersionBadge version="0.4.1" status="stable" />
+  <VersionBadge version="0.4.1" status="released" />
   <span className="text-xs text-slate-500 dark:text-slate-400">Python &gt;= 3.10 • MIT License • Author: Gustavo Baranda</span>
 </div>
 
 **`chatflow-agent`** is an open-source, lightweight, asynchronous Python framework engineered for orchestrating conversational AI agents, runtime-validated function calling, multi-agent handoffs, and multi-channel messaging pipelines without monolithic framework bloat.
 
-<Callout type="info" title="chatflow-agent v0.4.1 — Latest Stable Release">
-You are viewing the authoritative documentation for **`chatflow-agent` `v0.4.1` (`Latest / Stable`)**. Key capabilities of the `0.4` line include default runtime Pydantic tool-argument validation (`validate_args=True` and `ToolArgumentValidationError`), direct `httpx` Gemini REST transport (removing the `google-genai` dependency), full transactional turn rollback (history, active agent, and session metadata across exceptions, cancellations, and timeouts), reentrant-turn deadlock prevention (`ReentrantTurnError` and `Runner.spawn_turn()`), session-safe `Runner.reset_session_async()`, persistent in-memory SQLite (`db_path=":memory:"`), and strict `ConfigurationError` validation. Upgrading from `v0.3.4`? Read [What's New in 0.4.0](/en/docs/v0.4/getting-started/whats-new) and the [Migration Guide (0.3.4 → 0.4.0)](/en/docs/v0.4/getting-started/migration).
+<Callout type="warn" title="The 0.4 line is no longer supported">
+This documentation covers `chatflow-agent` `0.4.1`, the last release of the `0.4` line, which no longer receives fixes. The latest release is `%SDK_VERSION%` (Beta), with breaking changes from `0.4.x`, and an unpinned `pip install chatflow-agent` installs it. Pin `chatflow-agent==0.4.1` to follow these pages. Before you upgrade, read the [changelog](/en/changelog) and the [0.5 migration guide](https://github.com/GustavoBaranda/chatflow-agent/blob/v%SDK_VERSION%/docs/MIGRATION_0.5.md).
 </Callout>
 
-<Callout type="warn" title="chatflow-agent 0.5.2 (Beta) is available">
-`chatflow-agent` `0.5.2` was published on December 25, 2026 as a Beta release with breaking changes, and an unpinned `pip install chatflow-agent` now installs it. This documentation covers `0.4.1`: pin `chatflow-agent==0.4.1` to follow it. See the [changelog](/en/changelog#v0.5.2) and the [0.5 migration guide](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.2/docs/MIGRATION_0.5.md) for what changed.
+<Callout type="info" title="What the 0.4 line includes">
+Key capabilities of the `0.4` line include default runtime Pydantic tool-argument validation (`validate_args=True` and `ToolArgumentValidationError`), direct `httpx` Gemini REST transport (removing the `google-genai` dependency), full transactional turn rollback (history, active agent, and session metadata across exceptions, cancellations, and timeouts), reentrant-turn deadlock prevention (`ReentrantTurnError` and `Runner.spawn_turn()`), session-safe `Runner.reset_session_async()`, persistent in-memory SQLite (`db_path=":memory:"`), and strict `ConfigurationError` validation. Upgrading from `v0.3.4`? Read [What's New in 0.4.0](/en/docs/v0.4/getting-started/whats-new) and the [Migration Guide (0.3.4 → 0.4.0)](/en/docs/v0.4/getting-started/migration).
 </Callout>
 
 ## System Architecture at a Glance
@@ -67,8 +67,8 @@ You are viewing the authoritative documentation for **`chatflow-agent` `v0.4.1` 
 
 ## Quick Installation
 
-<Tabs items={['pip (Stable)', 'uv', 'With Channel Extras']}>
-  <Tab value="pip (Stable)">
+<Tabs items={['pip', 'uv', 'With Channel Extras']}>
+  <Tab value="pip">
 ```bash
 pip install chatflow-agent==0.4.1
 ```

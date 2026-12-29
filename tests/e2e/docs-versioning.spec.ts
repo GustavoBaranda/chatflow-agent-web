@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Documentation Versioning & Navigation E2E Suite (0.5.2 default, 0.4.1 and 0.3.4 kept)', () => {
-  test('VersionSelector displays active v0.5 Latest / Beta and SDK 0.5.2 badge on /docs/v0.5', async ({ page }) => {
+test.describe('Documentation Versioning & Navigation E2E Suite (0.5.3 default, 0.4.1 and 0.3.4 kept)', () => {
+  test('VersionSelector displays active v0.5 Latest / Beta and SDK 0.5.3 badge on /docs/v0.5', async ({ page }) => {
     await page.goto('/en/docs/v0.5');
     await page.waitForLoadState('networkidle');
 
@@ -9,31 +9,42 @@ test.describe('Documentation Versioning & Navigation E2E Suite (0.5.2 default, 0
     await expect(trigger).toBeVisible();
     await expect(trigger).toContainText('v0.5');
     await expect(trigger).toContainText('Latest / Beta');
-    await expect(trigger).toContainText('0.5.2');
+    await expect(trigger).toContainText('0.5.3');
   });
 
-  test('VersionSelector displays active v0.4 Previous Stable and SDK 0.4.1 badge on /docs/v0.4', async ({ page }) => {
+  test('VersionSelector displays active v0.4 as unsupported and SDK 0.4.1 badge on /docs/v0.4', async ({ page }) => {
     await page.goto('/en/docs/v0.4');
     await page.waitForLoadState('networkidle');
 
     const trigger = page.locator('[data-testid="version-selector-trigger"]').first();
     await expect(trigger).toBeVisible();
     await expect(trigger).toContainText('v0.4');
-    await expect(trigger).toContainText('Previous Stable');
+    await expect(trigger).toContainText('Unsupported');
     await expect(trigger).toContainText('0.4.1');
     await expect(trigger).not.toContainText('RC1');
     await expect(trigger).not.toContainText('0.4.0rc1');
   });
 
-  test('VersionSelector displays active v0.3 Legacy and SDK 0.3.4 badge on /docs/v0.3', async ({ page }) => {
+  test('VersionSelector displays active v0.3 as unsupported and SDK 0.3.4 badge on /docs/v0.3', async ({ page }) => {
     await page.goto('/en/docs/v0.3');
     await page.waitForLoadState('networkidle');
 
     const trigger = page.locator('[data-testid="version-selector-trigger"]').first();
     await expect(trigger).toBeVisible();
     await expect(trigger).toContainText('v0.3');
-    await expect(trigger).toContainText('Legacy');
+    await expect(trigger).toContainText('Unsupported');
     await expect(trigger).toContainText('0.3.4');
+  });
+
+  test('install page shows the SDK version from the registry in code, links and callouts', async ({ page }) => {
+    for (const locale of ['en', 'es', 'pt-BR']) {
+      await page.goto(`/${locale}/docs/v0.5/getting-started/installation`);
+      const html = await page.content();
+      expect(html).not.toContain('SDK_VERSION');
+      await expect(page.locator('article')).toContainText('pip install chatflow-agent==0.5.3');
+      await expect(page.locator('article')).toContainText('chatflow-agent 0.5.3 — Beta');
+      await expect(page.locator('article a[href*="/blob/v0.5.3/docs/"]').first()).toBeVisible();
+    }
   });
 
   test('unversioned /docs routes redirect to v0.5 Latest / Beta and VersionSelector recognizes v0.5 as active', async ({ page }) => {
@@ -54,7 +65,7 @@ test.describe('Documentation Versioning & Navigation E2E Suite (0.5.2 default, 0
     expect(page.url()).toContain('/en/docs/v0.4/guides/agents');
   });
 
-  test('VersionSelector dropdown lists only published versions (0.5.2, 0.4.1 and 0.3.4) with zero RC options', async ({ page }) => {
+  test('VersionSelector dropdown lists only published versions (0.5.3, 0.4.1 and 0.3.4) with zero RC options', async ({ page }) => {
     await page.goto('/en/docs/v0.4');
     await page.waitForLoadState('networkidle');
 
@@ -63,7 +74,7 @@ test.describe('Documentation Versioning & Navigation E2E Suite (0.5.2 default, 0
 
     const listbox = page.locator('[data-testid="version-selector-listbox"]').first();
     await expect(listbox).toBeVisible();
-    await expect(listbox).toContainText('0.5.2');
+    await expect(listbox).toContainText('0.5.3');
     await expect(listbox).toContainText('0.4.1');
     await expect(listbox).toContainText('0.3.4');
     await expect(listbox).not.toContainText('0.4.0rc1');

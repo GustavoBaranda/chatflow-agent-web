@@ -165,12 +165,12 @@ assert any(t.name == "query_active_users" for t in agent.tools)
 
 `chatflow-agent` `0.4.0` preserves the core `Agent` blueprint API while adding strict validation, runtime tool-argument checking, and identifier normalization:
 
-### Previous Stable Baseline (`v0.3.4`)
-* <VersionBadge version="0.3.4" status="stable" /> The constructor does not validate `name`; only a handoff to the agent itself is rejected.
+### Baseline (`v0.3.4`)
+* <VersionBadge version="0.3.4" status="released" /> The constructor does not validate `name`; only a handoff to the agent itself is rejected.
 * Synthetic handoff tools are formatted as `transfer_to_<sanitized_name>`.
 
 ### Enhancements in `v0.4.0`
-* <VersionBadge version="0.4.0" status="stable" /> **Non-Empty Name Validation:** The constructor explicitly rejects empty or whitespace-only names:
+* <VersionBadge version="0.4.0" status="released" /> **Non-Empty Name Validation:** The constructor explicitly rejects empty or whitespace-only names:
 
 ```python
 from chatflow_agent import Agent
@@ -182,12 +182,12 @@ except ValueError as err:
     print("Caught expected validation error:", err)
 ```
 
-* <VersionBadge version="0.4.0" status="stable" /> **Static `@overload` Typing & Isolated Tool Cloning:** `@agent.tool` provides `@overload` static return types (`Tool`) for both bare (`@agent.tool`) and parameterized (`@agent.tool(...)`) forms. In addition, `agent.add_tool(tool_fn, validate_args=...)` accepts a per-agent `validate_args: bool | None = None` override; if a shared `Tool` instance is registered with a different `validate_args` flag than its own, `add_tool()` clones the tool (`Tool.clone()`) so other agents sharing that tool are never mutated.
-* <VersionBadge version="0.4.0" status="stable" /> **Agent `api_key` Honored on Default Gemini Fallback:** When an `Agent(api_key=...)` uses a Gemini model without an explicit `engine`, `provider`, or `base_url`, and the `Runner` was not given an explicit `engine`, engine resolution (`resolve_engine()` in `chatflow_agent.core.engines.factory`) uses a copy of the runner's default `GeminiEngine` with the agent's `api_key`.
-* <VersionBadge version="0.4.0" status="stable" /> **Strict Provider & Endpoint Validation (`ConfigurationError`):** Passing an unsupported `provider` name or combining `provider="gemini"` / `"google"` with a custom `base_url` raises `ConfigurationError` (a `ValueError` subclass).
-* <VersionBadge version="0.4.0" status="stable" /> **NFKD Unicode Transliteration:** Agent names with accents (e.g., `AtenciónAlCliente`) are transliterated cleanly to valid ASCII identifiers (`transfer_to_atencionalcliente`).
-* <VersionBadge version="0.4.0" status="stable" /> **Collision Disambiguation:** If multiple handoff targets produce equivalent sanitized tool names, numeric suffixes (`_2`, `_3`) are automatically appended.
-* <VersionBadge version="0.4.0" status="stable" /> **Tool Name Length Capping:** Synthetic tool names are strictly capped at 60 characters to comply with all upstream provider API limits.
+* <VersionBadge version="0.4.0" status="released" /> **Static `@overload` Typing & Isolated Tool Cloning:** `@agent.tool` provides `@overload` static return types (`Tool`) for both bare (`@agent.tool`) and parameterized (`@agent.tool(...)`) forms. In addition, `agent.add_tool(tool_fn, validate_args=...)` accepts a per-agent `validate_args: bool | None = None` override; if a shared `Tool` instance is registered with a different `validate_args` flag than its own, `add_tool()` clones the tool (`Tool.clone()`) so other agents sharing that tool are never mutated.
+* <VersionBadge version="0.4.0" status="released" /> **Agent `api_key` Honored on Default Gemini Fallback:** When an `Agent(api_key=...)` uses a Gemini model without an explicit `engine`, `provider`, or `base_url`, and the `Runner` was not given an explicit `engine`, engine resolution (`resolve_engine()` in `chatflow_agent.core.engines.factory`) uses a copy of the runner's default `GeminiEngine` with the agent's `api_key`.
+* <VersionBadge version="0.4.0" status="released" /> **Strict Provider & Endpoint Validation (`ConfigurationError`):** Passing an unsupported `provider` name or combining `provider="gemini"` / `"google"` with a custom `base_url` raises `ConfigurationError` (a `ValueError` subclass).
+* <VersionBadge version="0.4.0" status="released" /> **NFKD Unicode Transliteration:** Agent names with accents (e.g., `AtenciónAlCliente`) are transliterated cleanly to valid ASCII identifiers (`transfer_to_atencionalcliente`).
+* <VersionBadge version="0.4.0" status="released" /> **Collision Disambiguation:** If multiple handoff targets produce equivalent sanitized tool names, numeric suffixes (`_2`, `_3`) are automatically appended.
+* <VersionBadge version="0.4.0" status="released" /> **Tool Name Length Capping:** Synthetic tool names are strictly capped at 60 characters to comply with all upstream provider API limits.
 
 ---
 

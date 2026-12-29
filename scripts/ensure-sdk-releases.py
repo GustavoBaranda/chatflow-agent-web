@@ -67,6 +67,12 @@ TARGET_VERSIONS: dict[str, dict[str, str]] = {
         "expected_sha256": "79445032d56d307c25f4a3c38a2c21d7052738a3a03905bea9d17b1003ea8526",
         "status": "beta",
     },
+    "0.5.3": {
+        "tag": "v0.5.3",
+        "pypi_version": "0.5.3",
+        "expected_sha256": "d1982aa590030e562937351b46d4b5a1e0a3e164508c32efb4c0dcf0672c4649",
+        "status": "beta",
+    },
 }
 
 SUPPORTED_VERSIONS: list[str] = list(TARGET_VERSIONS)

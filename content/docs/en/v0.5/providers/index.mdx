@@ -163,9 +163,9 @@ safe_id = replacement_tool_call_id(original_id)
 
 ## Provider Capabilities Matrix
 
-<VersionBadge version="0.5.2" status="beta" />
+<VersionBadge />
 
-The three built-in engines share one interface, but their transport, timeouts, and reported data differ. This matrix describes the engine code published in `0.5.2`; model names elsewhere on this site are examples, not a list of tested or certified models.
+The three built-in engines share one interface, but their transport, timeouts, and reported data differ. This matrix describes the engine code published in `%SDK_VERSION%`; model names elsewhere on this site are examples, not a list of tested or certified models.
 
 | | `GeminiEngine` | `OpenAIEngine` | `AnthropicEngine` |
 | :--- | :--- | :--- | :--- |
@@ -249,7 +249,7 @@ local_engine = OpenAIEngine(
 
 Understanding architectural differences between releases helps choose the right configuration:
 
-| Architectural Area | Previous Stable `v0.3.4` | `v0.4.0` and Later |
+| Architectural Area | Previous `v0.3.4` | `v0.4.0` and Later |
 | :--- | :--- | :--- |
 | **Gemini Engine Runtime** | Powered by the Google `google-genai` SDK (`from google import genai`). | **Zero-SDK Lock-in**: Re-engineered with native asynchronous `httpx` directly against `https://generativelanguage.googleapis.com/v1beta`. |
 | **Connection Pooling** | Separate connection handles per request. | **Runner Lifespan Client Pool**: inside `async with runner:`, Gemini requests share one pooled `httpx` client; since `v0.4.1`, `OpenAIEngine` and `AnthropicEngine` requests use it too. |
@@ -281,7 +281,7 @@ asyncio.run(main())
 
 ## Changes in `v0.4.1`
 
-<VersionBadge version="0.4.1" status="stable" />
+<VersionBadge version="0.4.1" status="released" />
 
 * **Retry settings on `OpenAIEngine` and `AnthropicEngine`:** Both constructors accept keyword-only `max_retries` (default `3`), `base_delay` (default `1.0`), and `max_delay` (default `10.0`). Existing positional calls keep the previous defaults and backoff formula, and `0` is allowed for all three. In `v0.4.0` these values were fixed. `GeminiEngine` already accepted them.
 * **Total time per HTTP attempt:** `OpenAIEngine` and `AnthropicEngine` accept a keyword-only `attempt_timeout_seconds`. With the default, `None`, `timeout` keeps bounding each connect, read, write, and pool operation separately, so a response that keeps trickling in can outlast it. A positive value bounds each attempt in total (retry backoff excluded); on expiry the attempt is cancelled and `ProviderError` is raised without retrying. Clients created by the engine are closed; an injected `http_client` stays open. `GeminiEngine(timeout_seconds=...)` already bounds each attempt in total.

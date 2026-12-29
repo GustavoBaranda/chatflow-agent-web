@@ -1,8 +1,8 @@
 ---
 title: "Prácticas de Seguridad Recomendadas"
 description: "Directrices de seguridad en profundidad para chatflow-agent, aislamiento de credenciales, mitigación de inyecciones de prompt, firmas de webhooks y privacidad de datos."
-sourceRevision: "85c705c"
-sourceHash: "90a18f4042f78df11e61061e1c91280b8ba28cf84b9685903c39e2fd90bc3129"
+sourceRevision: "8d743b5"
+sourceHash: "870b393c133990b6a3192fc77b4c94739b09fbd980c8735765919cbdc8615c82"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -126,9 +126,9 @@ def update_email(user_id: int, new_email: str) -> str:
 
 ## Seguridad ante Reentrada y Concurrencia
 
-En la versión estable v0.3.4 no existe protección contra reentrada. Una herramienta que llama a `runner.run_async()` o `runner.run()` para su propia sesión espera indefinidamente con el `SessionStore` en memoria (el turno externo mantiene el bloqueo), y con `SQLiteSessionStore` el turno anidado se ejecuta sin serializar junto al externo. No inicies un turno de una sesión desde dentro del turno en ejecución de esa misma sesión.
+En la versión v0.3.4 no existe protección contra reentrada. Una herramienta que llama a `runner.run_async()` o `runner.run()` para su propia sesión espera indefinidamente con el `SessionStore` en memoria (el turno externo mantiene el bloqueo), y con `SQLiteSessionStore` el turno anidado se ejecuta sin serializar junto al externo. No inicies un turno de una sesión desde dentro del turno en ejecución de esa misma sesión.
 
-<VersionBadge version="0.4.0" status="stable" />
+<VersionBadge version="0.4.0" status="released" />
 
 A partir de `v0.4.0`, `Runner` rechaza estos turnos anidados:
 - Si el código iniciado por un turno en ejecución (una herramienta, o una tarea o hilo que esta inicie) llama a `runner.run_async` o `runner.run` para la misma sesión, el `Runner` lanza `ReentrantTurnError` de inmediato en lugar de bloquearse indefinidamente. `Runner.spawn_turn()` encola en su lugar un turno de seguimiento.

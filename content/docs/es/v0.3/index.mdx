@@ -1,16 +1,16 @@
 ---
 title: "Visión General de la Documentación"
-description: "Documentación histórica para chatflow-agent v0.3.4 (Estable Anterior): un framework liviano y asíncrono para agentes múltiples con handoffs nativos en Python."
-sourceRevision: "e918057"
-sourceHash: "8e4390ce6daa7f8ba7e8c47230561a538793e417691aa9f21e59e9a2d603278a"
+description: "Documentación histórica para chatflow-agent v0.3.4: un framework liviano y asíncrono para agentes múltiples con handoffs nativos en Python."
+sourceRevision: "8d743b5"
+sourceHash: "b015779c5ea326037edbd77e362af3791f6ea13bea3a08a2445785d857f0c403"
 ---
 
 import { VersionBadge } from '@/components/docs/VersionBadge';
 import { Card, Cards } from 'fumadocs-ui/components/card';
 import { Callout } from 'fumadocs-ui/components/callout';
 
-<Callout type="info" title="Línea Histórica (v0.3.4 — Estable Anterior)">
-Estás visualizando la documentación histórica de <strong>chatflow-agent v0.3.4</strong> (Estable Anterior). La versión estable vigente y predeterminada es <strong>v0.4.1</strong>: para nuevos proyectos o actualizaciones, cambiá a la línea <strong>v0.4</strong> en el selector de versiones.
+<Callout type="warn" title="La línea 0.3 ya no tiene soporte">
+Estás consultando la documentación histórica de <strong>chatflow-agent v0.3.4</strong>, que ya no recibe correcciones. La última versión es la <strong>%SDK_VERSION%</strong> (Beta): para proyectos nuevos o actualizaciones, cambia a la línea <strong>v0.5</strong> en el selector de versiones.
 </Callout>
 
 Bienvenido a la documentación histórica `v0.3` de **chatflow-agent**, un framework asíncrono y ligero en Python diseñado para construir agentes conversacionales modulares y enjambres multi-agente con transferencias (*handoffs*) nativas y fuertemente tipadas.
@@ -40,21 +40,22 @@ Creado y liderado por **Gustavo Baranda**, `chatflow-agent` se centra en una API
 
 ## Estrategia de Lanzamientos y Versionado
 
-`chatflow-agent` sigue estrictamente el Versionado Semántico (SemVer). La documentación mantiene dos líneas estables:
+El proyecto está en Beta y la única línea con soporte es la actual. La documentación mantiene tres líneas:
 
-* <VersionBadge version="0.4.1" status="stable" /> **Última Versión Estable (Predeterminada):** Recomendada para todos los despliegues nuevos en producción. Incluye transporte REST directo para Gemini con `httpx`, validación por defecto en tiempo de ejecución de argumentos de herramientas y reversión transaccional completa de turnos.
-* <VersionBadge version="0.3.4" status="stable" /> **Versión Estable Anterior (Línea Histórica):** Documentada en `/docs/v0.3` para equipos que mantienen despliegues existentes en `0.3.x`.
+* <VersionBadge /> **Versión actual (línea predeterminada):** documentada en `/docs/v0.5`. Solo su última versión recibe correcciones.
+* <VersionBadge version="0.4.1" status="released" /> **Sin soporte:** documentada en `/docs/v0.4` para despliegues existentes en `0.4.x`. Se publicó en PyPI con la etiqueta `Production/Stable`; el proyecto pasó a Beta en `0.5.0`.
+* <VersionBadge version="0.3.4" status="released" /> **Sin soporte (esta línea):** documentada en `/docs/v0.3` para despliegues existentes en `0.3.x`.
 
 ```bash
 # Instalar la versión v0.3.4 documentada en esta línea
 pip install "chatflow-agent==0.3.4"
 
-# O instalar v0.4.1, documentada en la línea v0.4 (recomendada para nuevos proyectos)
-pip install "chatflow-agent==0.4.1"
+# O instalar la versión actual, documentada en la línea v0.5 (recomendada para nuevos proyectos)
+pip install "chatflow-agent==%SDK_VERSION%"
 ```
 
 <Callout type="info" title="Referencia Histórica de v0.3.4">
-Todos los fragmentos de código y firmas de API en `/docs/v0.3` corresponden a la versión <code>v0.3.4</code>. Las mejoras introducidas posteriormente en <code>v0.4.0</code> se destacan explícitamente mediante la insignia <VersionBadge version="0.4.0" status="stable" />.
+Todos los fragmentos de código y firmas de API en `/docs/v0.3` corresponden a la versión <code>v0.3.4</code>. Las mejoras introducidas posteriormente en <code>v0.4.0</code> se destacan explícitamente mediante la insignia <VersionBadge version="0.4.0" status="released" />.
 </Callout>
 
 ---

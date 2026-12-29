@@ -9,7 +9,7 @@ import {
 } from '@/config/docs-seo';
 import sitemap from '@/app/sitemap';
 import robots from '@/app/robots';
-import { DEFAULT_DOC_TRACK, PREVIOUS_STABLE_TRACK } from '@/config/docs-versions';
+import { DEFAULT_DOC_TRACK, PREVIOUS_DOC_TRACK } from '@/config/docs-versions';
 import { TRACK_AVAILABLE_TOPICS } from '@/config/docs-topics-manifest';
 
 describe('Centralized Documentation SEO Policy', () => {
@@ -26,7 +26,7 @@ describe('Centralized Documentation SEO Policy', () => {
   describe('isGenuineTranslation', () => {
     it('always returns true for English across both stable tracks', () => {
       expect(isGenuineTranslation(DEFAULT_DOC_TRACK, ['guides', 'agents'], 'en')).toBe(true);
-      expect(isGenuineTranslation(PREVIOUS_STABLE_TRACK, ['guides', 'agents'], 'en')).toBe(true);
+      expect(isGenuineTranslation(PREVIOUS_DOC_TRACK, ['guides', 'agents'], 'en')).toBe(true);
       expect(isGenuineTranslation(DEFAULT_DOC_TRACK, [], 'en')).toBe(true);
     });
 

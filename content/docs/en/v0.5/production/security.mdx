@@ -89,7 +89,7 @@ With `verify_signature=True` (the default), constructing the channel without an 
 
 ### Automatic Phone Number Masking
 
-Customer phone numbers received through WhatsApp are Personally Identifiable Information (PII). Since `v0.4.0`, `WhatsAppChannel` masks values both in its own log messages and in the webhook's JSON HTTP response (`"sender"`) by retaining the first four and last three input characters; for example, the Meta sender `14155552671` becomes `1415***671`. Since `0.5.2`, the number is also masked in the tracebacks of background errors and in the `SQLiteSessionStore` warnings that name a session. Errors raised to your code, such as `SessionDeletedError`, keep the full session ID. The raw number is still used as the session ID and metadata stored by the session store and passed to `on_24h_window_expired`. Applications and external tools must apply their own redaction policies to persisted session data.
+Customer phone numbers received through WhatsApp are Personally Identifiable Information (PII). Since `v0.4.0`, `WhatsAppChannel` masks values both in its own log messages and in the webhook's JSON HTTP response (`"sender"`) by retaining the first four and last three input characters; for example, the Meta sender `14155552671` becomes `1415***671`. Since `0.5.2`, the number is also masked in the tracebacks of background errors and in the `SQLiteSessionStore` warnings that name a session. Since `0.5.3`, WhatsApp logs also replace raw message IDs, which can reveal the number, with a short SHA-256 reference. Errors raised to your code, such as `SessionDeletedError`, keep the full session ID. The raw number is still used as the session ID and metadata stored by the session store and passed to `on_24h_window_expired`. Applications and external tools must apply their own redaction policies to persisted session data.
 
 ### Telegram Group Chat Administration
 
@@ -124,12 +124,12 @@ def update_email(user_id: int, new_email: str) -> str:
 
 ## Reentrancy and Concurrency Security
 
-<VersionBadge version="0.4.0" status="stable" />
+<VersionBadge version="0.4.0" status="released" />
 
 Since `v0.4.0`, `Runner` protects sessions against reentrant turns and concurrent reset races:
 - If code started by a running turn (a tool, or a task or thread it starts: `create_task`, `gather`, `wait_for`, `TaskGroup`, `asyncio.to_thread`) calls `runner.run_async`, `runner.run`, `runner.reset_session_async`, or `runner.reset_session` for the same session, `Runner` raises `ReentrantTurnError` immediately instead of deadlocking. Use `Runner.spawn_turn()` to queue a follow-up turn.
 - Independent requests for the same session—including `Runner.reset_session_async(session_id)` (used by `TelegramChannel` `/reset`)—are serialized by the session lock (per store instance, session ID, and event loop).
-- `CLIChannel`'s interactive `/reset` command calls `session.clear_history()` directly in `v0.4.0`, without the runner's per-session lock. <VersionBadge version="0.4.1" status="stable" /> Since `v0.4.1` it uses `Runner.reset_session()`, so it is serialized with turns of the same session like any other reset.
+- `CLIChannel`'s interactive `/reset` command calls `session.clear_history()` directly in `v0.4.0`, without the runner's per-session lock. <VersionBadge version="0.4.1" status="released" /> Since `v0.4.1` it uses `Runner.reset_session()`, so it is serialized with turns of the same session like any other reset.
 
 Architectural boundaries:
 - Serialization is scoped to a single store instance and event loop; multi-process or distributed deployments require external coordination.

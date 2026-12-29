@@ -2,7 +2,7 @@
  * Documentation Route Inventory and Backward-Compatibility Mapping
  *
  * Tracks every documented public route in chatflow-agent-web, its unversioned
- * legacy path, and its canonical target path in the v0.3 stable track.
+ * legacy path, and its canonical target path in the v0.3 track.
  */
 
 import { DEFAULT_DOC_TRACK } from './docs-versions';
@@ -71,7 +71,7 @@ const LEGACY_V04_ALIASES = new Set([
 
 const LEGACY_V03_ALIASES = new Set(['v0.3.4', '0.3.4']);
 
-const LEGACY_V05_ALIASES = new Set(['v0.5.0', '0.5.0', 'v0.5.1', '0.5.1', 'v0.5.2', '0.5.2']);
+const LEGACY_V05_ALIASES = new Set(['v0.5.0', '0.5.0', 'v0.5.1', '0.5.1', 'v0.5.2', '0.5.2', 'v0.5.3', '0.5.3']);
 
 /**
  * Resolve a valid unversioned, RC, or full patch documentation path to its canonical track path.

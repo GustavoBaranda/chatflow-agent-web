@@ -1,8 +1,8 @@
 ---
 title: "Sessões e Estado da Conversação"
 description: "Guia completo sobre memória de sessão, poda por janela deslizante, persistência em memória e SQLite e deduplicação de mensagens no chatflow-agent."
-sourceRevision: "b4b2133"
-sourceHash: "d266b4c29f5a93224e594b12b77728c8ea4446bb10824639ff03be1c4ee33487"
+sourceRevision: "8d743b5"
+sourceHash: "59bb05312da974d9f7d6d5c918e77145536a836bd0cbef8cfdf68069bcaf0465"
 ---
 
 import { VersionBadge } from '@/components/docs/VersionBadge';
@@ -172,24 +172,24 @@ else:
 
 O gerenciamento de sessões introduz melhorias de alta concorrência e de integridade de dados na `v0.4.0`:
 
-### Versão Estável (`v0.3.4`)
-* <VersionBadge version="0.3.4" status="stable" /> `SessionContext` com poda baseada em turnos completos e reversão apenas do histórico para exceções comuns.
+### Versão de Referência (`v0.3.4`)
+* <VersionBadge version="0.3.4" status="released" /> `SessionContext` com poda baseada em turnos completos e reversão apenas do histórico para exceções comuns.
 * Armazenamento `SessionStore` em memória e `SQLiteSessionStore` persistente.
 * TTL de deduplicação de mensagens de 8 dias (`DEFAULT_DEDUP_TTL_HOURS = 192`).
 
 ### Melhorias na `v0.4.0`
-* <VersionBadge version="0.4.0" status="stable" /> **Pool Dedicado de Threads para E/S Bloqueante e Leituras em Transação Única:** No `SQLiteSessionStore` em arquivo, operações de leitura e gravação em disco são descarregadas para um pool privado de 4 threads trabalhadoras (`_BLOCKING_IO_WORKERS = 4`) via `_run_blocking`. `SQLiteSessionStore.get()` lê os metadados e as mensagens da sessão dentro de uma única transação, e `Runner.run_async()` inicia o journal do turno diretamente a partir de `get_or_create()`, sem uma segunda consulta `refresh()` redundante.
-* <VersionBadge version="0.4.0" status="stable" /> **Isolamento de Metadados em Memória por Cópia Profunda e Deduplicação Thread-Safe:** `SessionContext` e `SessionStore` fazem cópia profunda dos dicionários `metadata` na criação, em atualizações de turno, handoffs e reversões, de modo que alterar um dicionário externo nunca altera o estado vivo da sessão. `SessionStore.record_processed_message()` e `is_message_processed()` também são protegidos por um lock interno.
-* <VersionBadge version="0.4.0" status="stable" /> **`JsonCodecError` e Serialização de Data/Hora em ISO-8601:** Metadados de sessão com instâncias de `datetime`, `date` ou `time` são serializados automaticamente como strings ISO-8601; objetos não serializáveis em JSON lançam **`JsonCodecError`** em vez de serem convertidos silenciosamente via `str()`.
-* <VersionBadge version="0.4.0" status="stable" /> **`SessionDeletedError`:** Se um turno em execução armazenar uma mensagem depois que sua sessão SQLite foi excluída via `store.delete(session_id)`, o turno falha com `SessionDeletedError` em vez de gravar linhas órfãs. Leituras não o lançam, e um turno que ainda aguardava o bloqueio da sessão inicia uma sessão nova e vazia.
-* <VersionBadge version="0.4.0" status="stable" /> **Serialização por Sessão para SQLite:** Os turnos de uma mesma sessão SQLite compartilham um bloqueio por event loop e rodam um de cada vez; com um store em arquivo, eles começam na ordem de chegada.
-* <VersionBadge version="0.4.0" status="stable" /> **Ciclo de Vida do Store:** `SQLiteSessionStore.close()` e `with SQLiteSessionStore(...) as store:` liberam as conexões e as threads trabalhadoras do store.
-* <VersionBadge version="0.4.0" status="stable" /> **Metadados em Todo Turno:** Os `metadata` passados para `run_async()` são mesclados na sessão a cada turno (na v0.3.4, eles apenas inicializavam sessões novas).
-* <VersionBadge version="0.4.0" status="stable" /> **Validação Estrita de Parâmetros:** Passar `max_turns <= 0`, `default_max_turns <= 0` ou valores booleanos (`True`/`False`) lança imediatamente um `ValueError`.
-* <VersionBadge version="0.4.0" status="stable" /> **SQLite em Memória:** `SQLiteSessionStore(db_path=":memory:")` mantém seus dados durante o tempo de vida do store através de uma única conexão compartilhada e protegida por bloqueio, e suas chamadas permanecem no event loop. Somente a string exata `":memory:"` é tratada dessa forma; qualquer outro caminho, incluindo uma URI `file:...?mode=memory`, usa as threads trabalhadoras.
+* <VersionBadge version="0.4.0" status="released" /> **Pool Dedicado de Threads para E/S Bloqueante e Leituras em Transação Única:** No `SQLiteSessionStore` em arquivo, operações de leitura e gravação em disco são descarregadas para um pool privado de 4 threads trabalhadoras (`_BLOCKING_IO_WORKERS = 4`) via `_run_blocking`. `SQLiteSessionStore.get()` lê os metadados e as mensagens da sessão dentro de uma única transação, e `Runner.run_async()` inicia o journal do turno diretamente a partir de `get_or_create()`, sem uma segunda consulta `refresh()` redundante.
+* <VersionBadge version="0.4.0" status="released" /> **Isolamento de Metadados em Memória por Cópia Profunda e Deduplicação Thread-Safe:** `SessionContext` e `SessionStore` fazem cópia profunda dos dicionários `metadata` na criação, em atualizações de turno, handoffs e reversões, de modo que alterar um dicionário externo nunca altera o estado vivo da sessão. `SessionStore.record_processed_message()` e `is_message_processed()` também são protegidos por um lock interno.
+* <VersionBadge version="0.4.0" status="released" /> **`JsonCodecError` e Serialização de Data/Hora em ISO-8601:** Metadados de sessão com instâncias de `datetime`, `date` ou `time` são serializados automaticamente como strings ISO-8601; objetos não serializáveis em JSON lançam **`JsonCodecError`** em vez de serem convertidos silenciosamente via `str()`.
+* <VersionBadge version="0.4.0" status="released" /> **`SessionDeletedError`:** Se um turno em execução armazenar uma mensagem depois que sua sessão SQLite foi excluída via `store.delete(session_id)`, o turno falha com `SessionDeletedError` em vez de gravar linhas órfãs. Leituras não o lançam, e um turno que ainda aguardava o bloqueio da sessão inicia uma sessão nova e vazia.
+* <VersionBadge version="0.4.0" status="released" /> **Serialização por Sessão para SQLite:** Os turnos de uma mesma sessão SQLite compartilham um bloqueio por event loop e rodam um de cada vez; com um store em arquivo, eles começam na ordem de chegada.
+* <VersionBadge version="0.4.0" status="released" /> **Ciclo de Vida do Store:** `SQLiteSessionStore.close()` e `with SQLiteSessionStore(...) as store:` liberam as conexões e as threads trabalhadoras do store.
+* <VersionBadge version="0.4.0" status="released" /> **Metadados em Todo Turno:** Os `metadata` passados para `run_async()` são mesclados na sessão a cada turno (na v0.3.4, eles apenas inicializavam sessões novas).
+* <VersionBadge version="0.4.0" status="released" /> **Validação Estrita de Parâmetros:** Passar `max_turns <= 0`, `default_max_turns <= 0` ou valores booleanos (`True`/`False`) lança imediatamente um `ValueError`.
+* <VersionBadge version="0.4.0" status="released" /> **SQLite em Memória:** `SQLiteSessionStore(db_path=":memory:")` mantém seus dados durante o tempo de vida do store através de uma única conexão compartilhada e protegida por bloqueio, e suas chamadas permanecem no event loop. Somente a string exata `":memory:"` é tratada dessa forma; qualquer outro caminho, incluindo uma URI `file:...?mode=memory`, usa as threads trabalhadoras.
 
 ### Mudanças na `v0.4.1`
-* <VersionBadge version="0.4.1" status="stable" /> **Validação de `dedup_ttl_hours`:** `SessionStore` e `SQLiteSessionStore` aceitam apenas um número finito de horas maior que `0` e no máximo `1000000`; booleanos e strings também são rejeitados. Valores inválidos lançam `ConfigurationError`. O padrão continua `192`, e o valor armazenado é o que você passou. Na `v0.4.0`, `0` ou um valor negativo desativavam a deduplicação no `SessionStore` e criavam linhas que nunca expiravam no `SQLiteSessionStore`, e uma string numérica como `"48"` funcionava com o `SQLiteSessionStore`. As linhas de deduplicação existentes não mudam.
+* <VersionBadge version="0.4.1" status="released" /> **Validação de `dedup_ttl_hours`:** `SessionStore` e `SQLiteSessionStore` aceitam apenas um número finito de horas maior que `0` e no máximo `1000000`; booleanos e strings também são rejeitados. Valores inválidos lançam `ConfigurationError`. O padrão continua `192`, e o valor armazenado é o que você passou. Na `v0.4.0`, `0` ou um valor negativo desativavam a deduplicação no `SessionStore` e criavam linhas que nunca expiravam no `SQLiteSessionStore`, e uma string numérica como `"48"` funcionava com o `SQLiteSessionStore`. As linhas de deduplicação existentes não mudam.
 
 ```python
 # [min-version: 0.4.1]
@@ -212,8 +212,8 @@ with SQLiteSessionStore(db_path=":memory:", dedup_ttl_hours=ttl_hours) as store:
     assert store.dedup_ttl_hours == 48.0
 ```
 
-* <VersionBadge version="0.4.1" status="stable" /> **Uma Escrita por Turno no SQLite com Arquivo:** Durante um turno do `Runner`, um `SQLiteSessionStore` baseado em arquivo mantém em memória as mensagens novas, o agente ativo, os metadados, `clear_history()` e o corte por `max_turns`, e `commit_turn()` os grava em uma única transação `BEGIN IMMEDIATE` quando o turno termina. Se o processo cair no meio de um turno, o banco mantém o último turno completo, então a próxima requisição nunca recebe uma transcrição que termina em uma mensagem de usuário solta ou em uma chamada de ferramenta sem resultado. As mensagens que já existiam mantêm seu `id` e `created_at`. Chamadas a `add_message()`, `update_metadata()`, `set_active_agent()` ou `clear_history()` feitas fora de um turno continuam gravando imediatamente. O esquema não muda.
-* <VersionBadge version="0.4.1" status="stable" /> **`SessionDeletedError` em Escritas Diretas:** No `SQLiteSessionStore`, `update_metadata()` e `set_active_agent()` chamados fora de um turno do `Runner` lançam `SessionDeletedError` quando a sessão foi excluída, antes que a memória ou o banco mudem. `update_metadata({})` continua retornando sem tocar no banco.
+* <VersionBadge version="0.4.1" status="released" /> **Uma Escrita por Turno no SQLite com Arquivo:** Durante um turno do `Runner`, um `SQLiteSessionStore` baseado em arquivo mantém em memória as mensagens novas, o agente ativo, os metadados, `clear_history()` e o corte por `max_turns`, e `commit_turn()` os grava em uma única transação `BEGIN IMMEDIATE` quando o turno termina. Se o processo cair no meio de um turno, o banco mantém o último turno completo, então a próxima requisição nunca recebe uma transcrição que termina em uma mensagem de usuário solta ou em uma chamada de ferramenta sem resultado. As mensagens que já existiam mantêm seu `id` e `created_at`. Chamadas a `add_message()`, `update_metadata()`, `set_active_agent()` ou `clear_history()` feitas fora de um turno continuam gravando imediatamente. O esquema não muda.
+* <VersionBadge version="0.4.1" status="released" /> **`SessionDeletedError` em Escritas Diretas:** No `SQLiteSessionStore`, `update_metadata()` e `set_active_agent()` chamados fora de um turno do `Runner` lançam `SessionDeletedError` quando a sessão foi excluída, antes que a memória ou o banco mudem. `update_metadata({})` continua retornando sem tocar no banco.
 
 ---
 

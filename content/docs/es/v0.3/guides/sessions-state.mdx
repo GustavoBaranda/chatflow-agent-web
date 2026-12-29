@@ -1,8 +1,8 @@
 ---
 title: "Sesiones y Estado de Conversación"
 description: "Guía completa sobre memoria de sesión, poda de turnos con ventana deslizante, persistencia en memoria y SQLite, y deduplicación de mensajes en chatflow-agent."
-sourceRevision: "bfce6f8"
-sourceHash: "e471d9372579a7bf6756a391573c642db56e90d869cc19f488ea489459aa6fe3"
+sourceRevision: "8d743b5"
+sourceHash: "aa8995b5d648f159bdba2c344f31a649cc58b7aafdb303900ebf6ed17cd78c4a"
 ---
 
 import { VersionBadge } from '@/components/docs/VersionBadge';
@@ -170,16 +170,16 @@ else:
 
 La gestión de sesiones introduce optimizaciones para alta concurrencia en versiones recientes:
 
-### Versión Estable (`v0.3.4`)
-* <VersionBadge version="0.3.4" status="stable" /> `SessionContext` con poda por grupos de turnos y rollback del historial para excepciones ordinarias gestionadas por `Runner`.
+### Versión de Referencia (`v0.3.4`)
+* <VersionBadge version="0.3.4" status="released" /> `SessionContext` con poda por grupos de turnos y rollback del historial para excepciones ordinarias gestionadas por `Runner`.
 * `SessionStore` en memoria y persistencia en disco con `SQLiteSessionStore`.
 * TTL de deduplicación de mensajes de 8 días (`DEFAULT_DEDUP_TTL_HOURS = 192`).
 
 ### Mejoras en `v0.4.0`
-* <VersionBadge version="0.4.0" status="stable" /> **Pool Dedicado para E/S Bloqueante:** En `SQLiteSessionStore` respaldado en archivo, las operaciones de lectura y escritura en disco se delegan a un pool privado de 4 hilos trabajadores (`_BLOCKING_IO_WORKERS = 4`) vía `_run_blocking`. Esto previene que la latencia del disco y los bloqueos de archivo bloqueen el bucle de eventos asíncrono.
-* <VersionBadge version="0.4.0" status="stable" /> **`SessionDeletedError`:** Si una tarea activa intenta interactuar con una sesión eliminada mediante `store.delete(session_id)`, el framework lanza un `SessionDeletedError`.
-* <VersionBadge version="0.4.0" status="stable" /> **Validación Estricta:** Pasar `max_turns <= 0` o `default_max_turns <= 0` produce un `ValueError` inmediato.
-* <VersionBadge version="0.4.0" status="stable" /> **Detección Efímera en SQLite:** Detecta `:memory:` y URIs compartidas para ejecutarlas directamente en el bucle sin sobrecarga de hilos.
+* <VersionBadge version="0.4.0" status="released" /> **Pool Dedicado para E/S Bloqueante:** En `SQLiteSessionStore` respaldado en archivo, las operaciones de lectura y escritura en disco se delegan a un pool privado de 4 hilos trabajadores (`_BLOCKING_IO_WORKERS = 4`) vía `_run_blocking`. Esto previene que la latencia del disco y los bloqueos de archivo bloqueen el bucle de eventos asíncrono.
+* <VersionBadge version="0.4.0" status="released" /> **`SessionDeletedError`:** Si una tarea activa intenta interactuar con una sesión eliminada mediante `store.delete(session_id)`, el framework lanza un `SessionDeletedError`.
+* <VersionBadge version="0.4.0" status="released" /> **Validación Estricta:** Pasar `max_turns <= 0` o `default_max_turns <= 0` produce un `ValueError` inmediato.
+* <VersionBadge version="0.4.0" status="released" /> **Detección Efímera en SQLite:** Detecta `:memory:` y URIs compartidas para ejecutarlas directamente en el bucle sin sobrecarga de hilos.
 
 ---
 

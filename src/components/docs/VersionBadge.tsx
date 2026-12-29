@@ -1,17 +1,18 @@
 import React from 'react';
-import { CheckCircle2, Sparkles, AlertOctagon, FlaskConical } from 'lucide-react';
+import { Tag, Sparkles, AlertOctagon, FlaskConical } from 'lucide-react';
 import { DEFAULT_DOC_TRACK, DOC_VERSIONS } from '@/config/docs-versions';
 
 export interface VersionBadgeProps {
   version?: string;
-  status?: 'stable' | 'beta' | 'prerelease' | 'deprecated';
+  /** 'released' marks the release that introduced a feature, without saying how mature it is. */
+  status?: 'released' | 'beta' | 'prerelease' | 'deprecated';
   children?: React.ReactNode;
   className?: string;
 }
 
 const DEFAULT_TRACK_CONFIG = DOC_VERSIONS[DEFAULT_DOC_TRACK];
 const DEFAULT_BADGE_STATUS: NonNullable<VersionBadgeProps['status']> =
-  DEFAULT_TRACK_CONFIG.status === 'beta' ? 'beta' : 'stable';
+  DEFAULT_TRACK_CONFIG.status === 'beta' ? 'beta' : 'released';
 
 export function VersionBadge({
   version = DEFAULT_TRACK_CONFIG.sdkVersion,
@@ -64,12 +65,12 @@ export function VersionBadge({
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60 ${className}`}
+      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800/60 dark:text-slate-300 dark:border-slate-700 ${className}`}
       role="status"
-      aria-label={`Stable version ${version}`}
+      aria-label={`Version ${version}`}
     >
-      <CheckCircle2 className="h-3 w-3 shrink-0" aria-hidden="true" />
-      <span>{children || `Stable (${version})`}</span>
+      <Tag className="h-3 w-3 shrink-0" aria-hidden="true" />
+      <span>{children || `v${version}`}</span>
     </span>
   );
 }

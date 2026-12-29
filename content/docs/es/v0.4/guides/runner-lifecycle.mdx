@@ -1,8 +1,8 @@
 ---
 title: "Runner y Ciclo de Vida de Ejecución"
 description: "Guía detallada del bucle conversacional multi-turno, resolución de motores, flujo de ejecución de herramientas, tiempos límite y reversión transaccional en chatflow-agent."
-sourceRevision: "7aa9d9d"
-sourceHash: "0ba820b720460878240fd6b8b19abfca13b2b28d85ccce1199c9b3da4b67b54c"
+sourceRevision: "8d743b5"
+sourceHash: "1ce895d2238da624b620749e089aa17e821c233d61009bed771439a18e5b24e0"
 ---
 
 import { VersionBadge } from '@/components/docs/VersionBadge';
@@ -159,7 +159,7 @@ assert session.active_agent.name == "Support"
 | Método | Firma | Notas |
 | :--- | :--- | :--- |
 | `run_async` | `run_async(session_id, user_message, metadata=None, *, turn_timeout=None) -> AgentResponse` | `turn_timeout` solo se acepta como argumento con nombre (*keyword-only*) y debe ser un número finito positivo (los booleanos se rechazan con `ValueError`). Empieza a contar cuando el turno obtiene el bloqueo de la sesión. Al expirar, el turno se revierte y se lanza `TimeoutError` (`asyncio.TimeoutError`). |
-| `run` | `run(session_id, user_message, metadata=None, *, turn_timeout=None) -> AgentResponse` | Envoltorio síncrono; lanza `RuntimeError` si se invoca desde un bucle de eventos en ejecución. <VersionBadge version="0.4.1" status="stable" /> `turn_timeout` es *keyword-only* y se pasa sin cambios a `run_async()`; `v0.4.0` no lo acepta. |
+| `run` | `run(session_id, user_message, metadata=None, *, turn_timeout=None) -> AgentResponse` | Envoltorio síncrono; lanza `RuntimeError` si se invoca desde un bucle de eventos en ejecución. <VersionBadge version="0.4.1" status="released" /> `turn_timeout` es *keyword-only* y se pasa sin cambios a `run_async()`; `v0.4.0` no lo acepta. |
 | `spawn_turn` | `spawn_turn(session_id, user_message, metadata=None) -> asyncio.Task[AgentResponse]` | Inicia un turno como tarea independiente, por ejemplo un turno posterior encolado por una herramienta para su propia sesión. Se ejecuta después de que termine el turno actual; no lo esperes con `await` dentro de ese turno (provocaría un interbloqueo). |
 | `reset_session_async` | `reset_session_async(session_id) -> bool` | Limpia el historial bajo el bloqueo de turno de la sesión, espera trabajo síncrono pendiente, rechaza llamadas reentrantes con `ReentrantTurnError` y delega escrituras SQLite en archivo al `ThreadPoolExecutor` dedicado de 4 workers (`_run_blocking`). Devuelve `True` si existía una sesión y fue limpiada, o `False` si no existía sesión para `session_id`. |
 | `reset_session` | `reset_session(session_id) -> bool` | Envoltorio síncrono de `reset_session_async()`; devuelve `True` si limpió una sesión existente o `False` si no existía, y lanza `RuntimeError` dentro de un bucle de eventos activo. |
@@ -243,13 +243,13 @@ No invoques <code>runner.run()</code> dentro de un bucle de eventos activo de as
 
 El motor de ejecución `Runner` incorpora mejoras importantes de concurrencia, seguridad de sesión y rendimiento en `v0.4.0`:
 
-### Versión Estable (`v0.3.4`)
-* <VersionBadge version="0.3.4" status="stable" /> Bucle multi-agente central con `max_handoffs_per_turn` y `max_tool_iterations`.
+### Versión de Referencia (`v0.3.4`)
+* <VersionBadge version="0.3.4" status="released" /> Bucle multi-agente central con `max_handoffs_per_turn` y `max_tool_iterations`.
 * Bloqueo de sesión mediante `session.lock` serializando los mensajes por sesión.
 * Reversión transaccional basada en puntos de control ante excepciones del turno.
 
 ### Mejoras en `v0.4.0`
-* <VersionBadge version="0.4.0" status="stable" /> **Grupo de Conexiones (`async with runner:`):** Dentro del ámbito, las peticiones a Gemini que el runner realiza en ese bucle de eventos comparten un único cliente `httpx` agrupado, que se cierra automáticamente al salir del ámbito. <VersionBadge version="0.4.1" status="stable" /> Desde `v0.4.1`, las peticiones de `OpenAIEngine` y `AnthropicEngine` también usan ese cliente agrupado. `Runner.run()`, `TelegramChannel.run()` y la aplicación de `WhatsAppChannel` abren este ámbito automáticamente:
+* <VersionBadge version="0.4.0" status="released" /> **Grupo de Conexiones (`async with runner:`):** Dentro del ámbito, las peticiones a Gemini que el runner realiza en ese bucle de eventos comparten un único cliente `httpx` agrupado, que se cierra automáticamente al salir del ámbito. <VersionBadge version="0.4.1" status="released" /> Desde `v0.4.1`, las peticiones de `OpenAIEngine` y `AnthropicEngine` también usan ese cliente agrupado. `Runner.run()`, `TelegramChannel.run()` y la aplicación de `WhatsAppChannel` abren este ámbito automáticamente:
 ```python
 # [min-version: 0.4.0]
 # [no-exec: illustrative async connection pool pattern]
@@ -264,11 +264,11 @@ async def handle_requests():
         res1 = await runner.run_async("s1", "First query")
         res2 = await runner.run_async("s1", "Second query")
 ```
-* <VersionBadge version="0.4.0" status="stable" /> **Prevención de Turnos Reentrantes:** Invocar `runner.run_async()` o `runner.reset_session_async()` de forma recursiva sobre la misma sesión (por ejemplo, si una herramienta ejecuta el runner sobre su propia sesión) es interceptado y bloqueado con un `ReentrantTurnError`.
-* <VersionBadge version="0.4.0" status="stable" /> **Reinicio Seguro de Sesión (`reset_session_async` / `reset_session`):** Coordina la limpieza del historial con el bloqueo de turno de la sesión, la barrera de trabajo síncrono, la comprobación de reentrancia y la delegación a hilos en segundo plano para los almacenes SQLite.
-* <VersionBadge version="0.4.0" status="stable" /> **Rastreo de Cancelación en Hilos de Trabajo:** Cuando un turno asíncrono se cancela mientras una herramienta síncrona se ejecuta en un hilo, `chatflow-agent` rastrea el hilo trabajador para asegurar que la reversión y los turnos posteriores nunca compitan con escrituras pendientes.
-* <VersionBadge version="0.4.0" status="stable" /> **Protección contra Bucles Activos en `run()` y `reset_session()`:** Llamar a los métodos síncronos `run()` o `reset_session()` dentro de un bucle de eventos activo lanza un `RuntimeError` explícito en lugar de bloquearse indefinidamente.
-* <VersionBadge version="0.4.1" status="stable" /> **Un Bucle de Eventos por Sesión de `SessionStore`:** Si una sesión del `SessionStore` en memoria ya está en uso en un bucle de eventos, un turno o reinicio para ella desde otro bucle lanza `CrossLoopTurnError` de inmediato, en lugar de esperar un lock que no puede compartirse entre bucles. Las tareas del mismo bucle siguen haciendo cola en orden. `SQLiteSessionStore` no lanza este error.
+* <VersionBadge version="0.4.0" status="released" /> **Prevención de Turnos Reentrantes:** Invocar `runner.run_async()` o `runner.reset_session_async()` de forma recursiva sobre la misma sesión (por ejemplo, si una herramienta ejecuta el runner sobre su propia sesión) es interceptado y bloqueado con un `ReentrantTurnError`.
+* <VersionBadge version="0.4.0" status="released" /> **Reinicio Seguro de Sesión (`reset_session_async` / `reset_session`):** Coordina la limpieza del historial con el bloqueo de turno de la sesión, la barrera de trabajo síncrono, la comprobación de reentrancia y la delegación a hilos en segundo plano para los almacenes SQLite.
+* <VersionBadge version="0.4.0" status="released" /> **Rastreo de Cancelación en Hilos de Trabajo:** Cuando un turno asíncrono se cancela mientras una herramienta síncrona se ejecuta en un hilo, `chatflow-agent` rastrea el hilo trabajador para asegurar que la reversión y los turnos posteriores nunca compitan con escrituras pendientes.
+* <VersionBadge version="0.4.0" status="released" /> **Protección contra Bucles Activos en `run()` y `reset_session()`:** Llamar a los métodos síncronos `run()` o `reset_session()` dentro de un bucle de eventos activo lanza un `RuntimeError` explícito en lugar de bloquearse indefinidamente.
+* <VersionBadge version="0.4.1" status="released" /> **Un Bucle de Eventos por Sesión de `SessionStore`:** Si una sesión del `SessionStore` en memoria ya está en uso en un bucle de eventos, un turno o reinicio para ella desde otro bucle lanza `CrossLoopTurnError` de inmediato, en lugar de esperar un lock que no puede compartirse entre bucles. Las tareas del mismo bucle siguen haciendo cola en orden. `SQLiteSessionStore` no lanza este error.
 
 ---
 

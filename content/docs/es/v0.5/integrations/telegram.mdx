@@ -1,8 +1,8 @@
 ---
 title: "Integración con Bots de Telegram"
 description: "Despliega asistentes de IA multi-agente en Telegram con python-telegram-bot, memoria de sesión, división de mensajes y controles de administración para grupos."
-sourceRevision: "9ae258f"
-sourceHash: "25e3e82fa3bf6884aa94bd397178e787c24dd830983c1f17c1b470b1c4c9cce3"
+sourceRevision: "8d743b5"
+sourceHash: "66e66a28f08ab3c8c04ec9ccd0572411a5234ef2311208eb39b5f1659d5845de"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -18,7 +18,7 @@ import { VersionBadge } from '@/components/docs/VersionBadge';
 Instala `chatflow-agent` con el extra `telegram` para incluir las dependencias requeridas (`python-telegram-bot>=21.0`):
 
 ```bash
-pip install "chatflow-agent[telegram]==0.5.2"
+pip install "chatflow-agent[telegram]==%SDK_VERSION%"
 ```
 
 ## Configuración Rápida del Bot
@@ -81,11 +81,11 @@ El constructor de `TelegramChannel` acepta las siguientes opciones:
 | `allowed_updates` | `list[str] \| None` | `None` | Restringe tipos de actualizaciones (ej. `["message"]`). Por defecto todas. |
 | `concurrent_updates` | `bool \| int \| BaseUpdateProcessor` | `False` | Keyword-only (`v0.4.0`). Habilita el procesamiento concurrente entre distintos chats (validado con `ConfigurationError`). |
 | `max_retry_after_seconds` | `float` | `60.0` | Keyword-only (`v0.4.0`). Tiempo máximo de espera (en segundos) ante `RetryAfter` por bloque saliente (validado con `ConfigurationError`). |
-| `turn_timeout` | `float \| None` | `None` | Keyword-only <VersionBadge version="0.4.1" status="stable" />. Duración máxima de cada turno, en segundos, que se pasa a `Runner.run_async()`. `None` deja los turnos sin límite. Ver [Tiempo límite del turno](#tiempo-límite-del-turno). |
+| `turn_timeout` | `float \| None` | `None` | Keyword-only <VersionBadge version="0.4.1" status="released" />. Duración máxima de cada turno, en segundos, que se pasa a `Runner.run_async()`. `None` deja los turnos sin límite. Ver [Tiempo límite del turno](#tiempo-límite-del-turno). |
 
 ## Tiempo Límite del Turno
 
-<VersionBadge version="0.4.1" status="stable" />
+<VersionBadge version="0.4.1" status="released" />
 
 Desde `v0.4.1`, `TelegramChannel(..., turn_timeout=...)` limita cuánto puede durar cada turno. El canal pasa el valor a `Runner.run_async()` mediante `BaseChannel.dispatch_async(..., *, turn_timeout=None)`, así que el límite empieza a contar cuando el turno tiene el bloqueo de la sesión. El valor predeterminado, `None`, mantiene el comportamiento anterior, sin límite.
 

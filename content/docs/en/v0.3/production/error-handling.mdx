@@ -35,11 +35,11 @@ ChatFlowError (Base)
 | `ChatFlowError` | `Exception` | Base class for all SDK exceptions. | Catch at top-level request boundaries. |
 | `DependencyError` | `ChatFlowError` | An optional channel extra (e.g. `[telegram]`, `[whatsapp]`) is not installed. | Install the required extra via `pip install "chatflow-agent[extra]==0.3.4"`. |
 | `ToolExecutionError` | `ChatFlowError` | A tool function raises an uncaught exception during execution. | Inside a turn, `Runner` logs it and returns a generic `ToolResult(is_error=True)` to the model. |
-| `ToolSchemaError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError` | A tool is created with a union annotation that contains a member with no schema mapping. Unannotated parameters are allowed. | Fix function type signatures at development time. |
+| `ToolSchemaError` <VersionBadge version="0.4.0" status="released" /> | `ChatFlowError` | A tool is created with a union annotation that contains a member with no schema mapping. Unannotated parameters are allowed. | Fix function type signatures at development time. |
 | `AgentHandoffError` | `ChatFlowError` | The handoff target does not exist in the `Runner` registry. Exceeding `max_handoffs_per_turn` does not raise: it adds an error tool result instead. | Verify handoff targets. |
 | `ProviderError` | `ChatFlowError` | Upstream model provider returns an HTTP error code (e.g. 429, 500, 503). | The engine already retried transient failures before raising (see [Provider Errors and Built-In Retries](#provider-errors-and-built-in-retries)), so do not wrap the turn in a second backoff loop. Tell the user to try again later, or fail over to a different engine. |
-| `ReentrantTurnError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError`, `RuntimeError` | Code executing inside a turn starts another turn for the same session. | Use background job queues or follow-up turn dispatchers. |
-| `SessionDeletedError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError` | A message is processed for a session that was purged during execution. | Re-create session or notify the user to restart the workflow. |
+| `ReentrantTurnError` <VersionBadge version="0.4.0" status="released" /> | `ChatFlowError`, `RuntimeError` | Code executing inside a turn starts another turn for the same session. | Use background job queues or follow-up turn dispatchers. |
+| `SessionDeletedError` <VersionBadge version="0.4.0" status="released" /> | `ChatFlowError` | A message is processed for a session that was purged during execution. | Re-create session or notify the user to restart the workflow. |
 
 ## Autonomous Tool Self-Correction
 
@@ -106,7 +106,7 @@ Adding your own exponential backoff around the turn therefore stacks a second wa
 
 ## Transactional Turn Rollback
 
-Multi-agent turns may modify conversation history, switch the active agent, and update metadata. Stable v0.3.4 provides a narrower rollback guarantee than a full transaction.
+Multi-agent turns may modify conversation history, switch the active agent, and update metadata. v0.3.4 provides a narrower rollback guarantee than a full transaction.
 
 For ordinary exceptions caught by `Runner`, v0.3.4 truncates only `session.history` to its pre-turn length:
 
@@ -160,7 +160,7 @@ async def execute_turn_with_recovery(
 
 ## Turn Timeouts & Resource Boundaries
 
-Stable v0.3.4 has no `turn_timeout` parameter. Wrapping `run_async` in `asyncio.wait_for` cancels the task, but `CancelledError` is not caught by the runner's `except Exception` block, so history rollback is not guaranteed. Prefer provider and channel request timeouts; if an application uses external cancellation, it must treat the affected session as potentially partial and recover it explicitly.
+v0.3.4 has no `turn_timeout` parameter. Wrapping `run_async` in `asyncio.wait_for` cancels the task, but `CancelledError` is not caught by the runner's `except Exception` block, so history rollback is not guaranteed. Prefer provider and channel request timeouts; if an application uses external cancellation, it must treat the affected session as potentially partial and recover it explicitly.
 
 ```python
 # [no-exec: illustrative turn timeout call]
@@ -182,7 +182,7 @@ async def run_with_external_timeout(runner: Runner):
 ```
 
 <Callout type="info" title="Transactional timeout in v0.4.0">
-<VersionBadge version="0.4.0" status="stable" /> introduces the explicit `turn_timeout` parameter and restores history, active agent, and metadata when that timeout expires. This guarantee does not apply to stable v0.3.4.
+<VersionBadge version="0.4.0" status="released" /> introduces the explicit `turn_timeout` parameter and restores history, active agent, and metadata when that timeout expires. This guarantee does not apply to v0.3.4.
 </Callout>
 
 ## Best Practices Checklist

@@ -15,7 +15,7 @@ Google Gemini and Anthropic Claude represent two capable model families for agen
 
 ## Google Gemini Engine
 
-In stable v0.3.4, `GeminiEngine` uses Google's `google-genai` client to communicate with the Gemini Developer API and execute multi-turn conversations and function calling.
+In v0.3.4, `GeminiEngine` uses Google's `google-genai` client to communicate with the Gemini Developer API and execute multi-turn conversations and function calling.
 
 <Callout type="info" title="Supported Gemini API Flavor">
 `GeminiEngine` supports the **Gemini Developer API** (Google AI Studio API keys). Google Cloud Vertex AI is not supported by this engine.
@@ -23,12 +23,12 @@ In stable v0.3.4, `GeminiEngine` uses Google's `google-genai` client to communic
 
 ### Authentication and Credentials
 
-In stable v0.3.4, the engine reads credentials from the following sources, in order of priority:
+In v0.3.4, the engine reads credentials from the following sources, in order of priority:
 1. `api_key` passed directly to `GeminiEngine(api_key="...")` or `Agent(api_key="...")`.
 2. `GEMINI_API_KEY` environment variable.
 
 <Callout type="info" title="v0.4.0 credential options">
-<VersionBadge version="0.4.0" status="stable" /> adds the `GOOGLE_API_KEY` fallback and the `api_key_in_query` option. Those options are not available in stable v0.3.4.
+<VersionBadge version="0.4.0" status="released" /> adds the `GOOGLE_API_KEY` fallback and the `api_key_in_query` option. Those options are not available in v0.3.4.
 </Callout>
 
 ```python
@@ -54,13 +54,13 @@ assistant = Agent(
 ### Gemini Engine Architecture by Release
 
 <div className="flex gap-2 my-3">
-  <VersionBadge version="0.3.4" status="stable" />
-  <VersionBadge version="0.4.0" status="stable" />
+  <VersionBadge version="0.3.4" status="released" />
+  <VersionBadge version="0.4.0" status="released" />
 </div>
 
 The Gemini implementation underwent an architectural shift between releases:
 
-* **In `v0.3.4` (Stable):** The engine uses Google's official `google-genai` SDK (`from google import genai`), which is installed automatically as a core dependency. There is no connection pooling.
+* **In `v0.3.4`:** The engine uses Google's official `google-genai` SDK (`from google import genai`), which is installed automatically as a core dependency. There is no connection pooling.
 * **Since `v0.4.0`:** The engine was rewritten using native asynchronous `httpx` against `https://generativelanguage.googleapis.com/v1beta`. This removes the `google-genai` dependency and, inside an `async with runner:` scope, lets Gemini requests share one pooled HTTP client.
 
 In v0.3.4, run turns directly on a shared runner:
@@ -88,7 +88,7 @@ asyncio.run(main())
 
 ### Custom Proxy Configuration (v0.4.0)
 
-<VersionBadge version="0.4.0" status="stable" /> To route Gemini requests through an enterprise proxy or gateway in v0.4.0, set the `GOOGLE_GEMINI_BASE_URL` environment variable. Stable v0.3.4 does not support this environment variable:
+<VersionBadge version="0.4.0" status="released" /> To route Gemini requests through an enterprise proxy or gateway in v0.4.0, set the `GOOGLE_GEMINI_BASE_URL` environment variable. v0.3.4 does not support this environment variable:
 
 ```bash
 export GOOGLE_GEMINI_BASE_URL="https://gemini-proxy.internal.corp"
@@ -178,4 +178,4 @@ runner = Runner(starting_agent=researcher)
 In this swarm:
 1. The **Researcher** runs on Gemini 2.5 Flash for rapid ingestion and search.
 2. Once data is collected, the session hands off to the **Synthesizer** on Claude 3.5 Sonnet.
-3. <VersionBadge version="0.4.0" status="stable" /> Historical messages and tool call IDs are normalized in v0.4.0 to prevent cross-provider format mismatches. Stable v0.3.4 does not provide this normalization guarantee.
+3. <VersionBadge version="0.4.0" status="released" /> Historical messages and tool call IDs are normalized in v0.4.0 to prevent cross-provider format mismatches. v0.3.4 does not provide this normalization guarantee.

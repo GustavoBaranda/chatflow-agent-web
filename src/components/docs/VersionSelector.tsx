@@ -10,12 +10,31 @@ import {
   detectTrackFromPathname,
   getVersionConfig,
   resolveVersionSwitchUrl,
+  type DocReleaseStatus,
   type DocVersionTrack,
 } from '@/config/docs-versions';
 
 export interface VersionSelectorProps {
   className?: string;
   currentTrack?: DocVersionTrack;
+}
+
+/** Only the current line is labeled; pages of older lines explain their status in a notice. */
+function StatusBadge({ status }: { status: DocReleaseStatus }) {
+  const t = useTranslations('versionSelector.status');
+  if (status === 'unsupported') return null;
+
+  return (
+    <span
+      className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium leading-none ${
+        status === 'beta'
+          ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+          : 'bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300'
+      }`}
+    >
+      {t(status)}
+    </span>
+  );
 }
 
 export function VersionSelector({ className = '', currentTrack }: VersionSelectorProps) {
@@ -78,17 +97,7 @@ export function VersionSelector({ className = '', currentTrack }: VersionSelecto
         <div className="flex items-center gap-2 truncate">
           <GitBranch className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
           <span className="font-semibold">{activeConfig.track}</span>
-          <span
-            className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium leading-none ${
-              activeConfig.status === 'prerelease'
-                ? 'bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300'
-                : activeConfig.status === 'beta'
-                  ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
-                  : 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
-            }`}
-          >
-            {t(`status.${activeConfig.status}`)}
-          </span>
+          <StatusBadge status={activeConfig.status} />
           <span className="text-[11px] text-muted-foreground truncate hidden sm:inline">
             ({activeConfig.sdkVersion})
           </span>
@@ -150,17 +159,7 @@ export function VersionSelector({ className = '', currentTrack }: VersionSelecto
                   </div>
 
                   <div className="flex items-center gap-1.5 shrink-0">
-                    <span
-                      className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium leading-none ${
-                        config.status === 'prerelease'
-                          ? 'bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300'
-                          : config.status === 'beta'
-                            ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
-                            : 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
-                      }`}
-                    >
-                      {t(`status.${config.status}`)}
-                    </span>
+                    <StatusBadge status={config.status} />
                     {isSelected && (
                       <Check className="h-3.5 w-3.5 text-primary shrink-0" aria-hidden="true" />
                     )}

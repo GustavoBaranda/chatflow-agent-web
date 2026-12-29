@@ -32,9 +32,13 @@
     "currentVersion": "Versión actual: {version}",
     "status": {
       "beta": "Última / Beta",
-      "prerelease": "Vista previa",
-      "unsupported": "Sin soporte"
+      "prerelease": "Vista previa"
     }
+  },
+  "unsupportedNotice": {
+    "label": "Versión sin soporte",
+    "message": "Esta documentación es de la versión {version}, que ya no recibe correcciones.",
+    "link": "Ir a la versión actual ({version})"
   },
   "theme": {
     "toggle": "Alternar tema",

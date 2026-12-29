@@ -9,8 +9,9 @@ import { Card, Cards } from 'fumadocs-ui/components/card';
 import { source, resolveDocPage } from '@/lib/source';
 import { TranslationNotice } from '@/components/docs/TranslationNotice';
 import { OutdatedNotice } from '@/components/docs/OutdatedNotice';
+import { UnsupportedVersionNotice } from '@/components/docs/UnsupportedVersionNotice';
 import { VersionBadge } from '@/components/docs/VersionBadge';
-import { DEFAULT_DOC_TRACK, isPublicTrack, isValidVersionTrack } from '@/config/docs-versions';
+import { DEFAULT_DOC_TRACK, DOC_VERSIONS, isPublicTrack, isValidVersionTrack } from '@/config/docs-versions';
 import { buildDocDescription, buildDocTitle, createSocialMetadata, resolveDocSeo } from '@/config/docs-seo';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { getDocStructuredData } from '@/lib/structured-data';
@@ -141,6 +142,11 @@ export default async function Page({ params }: PageProps) {
       <DocsPage toc={page.data.toc} full={page.data.full}>
         <DocsTitle>{page.data.title}</DocsTitle>
         <DocsDescription>{page.data.description}</DocsDescription>
+
+        {/* The overview page of each unsupported track has its own, longer notice. */}
+        {DOC_VERSIONS[track].status === 'unsupported' && cleanSlug.length > 0 && (
+          <UnsupportedVersionNotice track={track} cleanSlug={cleanSlug} />
+        )}
 
         {isFallback && (
           <TranslationNotice targetLocale={locale} slug={cleanNoticeSlug} />

@@ -25,7 +25,7 @@ function findMdx(dir: string): string[] {
  * `[min-version: 0.4.1]` and heading sections or table rows carrying a 0.4.1 VersionBadge.
  */
 function withoutSdk041Content(text: string): string {
-  const withoutCode = text.replace(/```[^\n]*\n(?:(?!```)[\s\S])*?\[min-version:\s*0\.4\.1\][\s\S]*?```/g, '');
+  const withoutCode = text.replace(/```[^\n]*\n(?:(?!```)[\s\S])*?\[min-version:\s*0\.(?:4\.1|5\.\d+)\][\s\S]*?```/g, '');
   const sections = withoutCode.split(/^(?=#{1,6}\s)/m);
   return sections
     .filter((section) => !/^#{1,6}\s[^\n]*\n\s*<VersionBadge version="0\.4\.1"/.test(section))
@@ -269,7 +269,7 @@ describe('PR #48 Audit Remediation — Full SDK Parity, i18n Fixtures, STABLE-ON
     expect(execFileSync(py040, ['-c', geminiScript], { encoding: 'utf8' }).trim()).toBe('PROVIDER_ERROR');
   }, 90000);
 
-  it('H-04 & Section 15: check-stable-only.mjs passes on repo and catches RC/prerelease violations in negative fixtures', () => {
+  it('H-04 & Section 15: check-stable-only.mjs passes on repo and catches prerelease and stability wording in negative fixtures', () => {
     // Repo must pass
     const repoRes = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'check-stable-only.mjs')], {
       encoding: 'utf8',
@@ -284,7 +284,7 @@ describe('PR #48 Audit Remediation — Full SDK Parity, i18n Fixtures, STABLE-ON
       fs.mkdirSync(enDir, { recursive: true });
       fs.mkdirSync(msgDir, { recursive: true });
       fs.writeFileSync(path.join(msgDir, 'en.json'), JSON.stringify({ home: { title: 'Vercel Preview Ready' } }));
-      fs.writeFileSync(path.join(enDir, 'clean.mdx'), '---\ntitle: Clean\ndescription: Clean\n---\nStable 0.4.0 docs.\n');
+      fs.writeFileSync(path.join(enDir, 'clean.mdx'), '---\ntitle: Clean\ndescription: Clean\n---\nPublished as `Production/Stable`; an unstable network is not a claim.\n');
 
       const pos = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'check-stable-only.mjs'), '--root', tmpDir], {
         encoding: 'utf8',
@@ -298,6 +298,10 @@ describe('PR #48 Audit Remediation — Full SDK Parity, i18n Fixtures, STABLE-ON
         'pip install --allow-prereleases chatflow-agent',
         '<Callout title="Preview Note: Upcoming">',
         'v0.4.0 Candidate 1',
+        'The latest stable release',
+        'Última versión estable',
+        'A versão estável atual',
+        'A production-ready framework',
       ]) {
         fs.writeFileSync(path.join(enDir, 'clean.mdx'), `---\ntitle: Bad\ndescription: Bad\n---\n${badLine}\n`);
         const neg = spawnSync(

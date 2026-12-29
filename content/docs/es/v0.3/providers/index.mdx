@@ -1,8 +1,8 @@
 ---
 title: "Visión General de Proveedores de LLM"
 description: "Arquitectura de motores, resolución dinámica de proveedores, políticas de seguridad y ejecución multimodelo en chatflow-agent."
-sourceRevision: "6fcd921"
-sourceHash: "4424cd81a27e7ece942b8edd978482197415cce3e0741c1edb7c7a8b4e9184d5"
+sourceRevision: "8d743b5"
+sourceHash: "a1ca31d00237cde55238d9f853aea4232b921539d4eb9c8e71d93f30fcb2b4c1"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -73,7 +73,7 @@ El motor retorna un `EngineTurnResult` que contiene:
 
 ### Normalización de IDs de Llamadas a Herramientas (v0.4.0)
 
-<VersionBadge version="0.4.0" status="stable" /> agrega el reemplazo determinista de IDs históricos incompatibles. La versión estable v0.3.4 no ofrece esta garantía de normalización entre proveedores:
+<VersionBadge version="0.4.0" status="released" /> agrega el reemplazo determinista de IDs históricos incompatibles. La versión v0.3.4 no ofrece esta garantía de normalización entre proveedores:
 
 ```python
 # [no-exec: illustrative tool call normalization]
@@ -90,7 +90,7 @@ safe_id = normalize_tool_call_id(original_id)
 
 ## Resolución Dinámica de Motores
 
-En la versión estable v0.3.4, `chatflow_agent.core.engines.factory.resolve_engine` aplica este orden de resolución:
+En la versión v0.3.4, `chatflow_agent.core.engines.factory.resolve_engine` aplica este orden de resolución:
 
 ```mermaid
 flowchart TD
@@ -120,7 +120,7 @@ flowchart TD
 6. **Respaldo Final:** `GeminiEngine(api_key=...)`.
 
 <Callout type="info" title="Cambios de resolución en v0.4.0">
-<VersionBadge version="0.4.0" status="stable" /> agrega `prefer_default_engine` y la heurística de prefijo `deepseek-`. Estas reglas no se aplican a la versión estable v0.3.4.
+<VersionBadge version="0.4.0" status="released" /> agrega `prefer_default_engine` y la heurística de prefijo `deepseek-`. Estas reglas no se aplican a la versión v0.3.4.
 </Callout>
 
 ## Reglas de Seguridad y Aislamiento de Credenciales
@@ -155,7 +155,7 @@ local_engine = OpenAIEngine(
 
 Comprender las diferencias arquitectónicas entre versiones facilita la configuración adecuada:
 
-| Área Arquitectónica | Línea Base `v0.3.4` (Estable) | `v0.4.0` y Posteriores |
+| Área Arquitectónica | Línea Base `v0.3.4` | `v0.4.0` y Posteriores |
 | :--- | :--- | :--- |
 | **Entorno del Motor Gemini** | Impulsado por el SDK oficial de Google `google-genai` (`from google import genai`). | **Cero Dependencia Cautiva**: Rediseñado con `httpx` asíncrono nativo directamente contra `https://generativelanguage.googleapis.com/v1beta`. |
 | **Pool de Conexiones** | Conexiones independientes por cada petición. | **Pool de Clientes en el Ciclo de Vida del Runner**: `_ClientPool` gestiona conexiones persistentes (keepalive) compartidas entre turnos con `async with runner:`. |
@@ -163,7 +163,7 @@ Comprender las diferencias arquitectónicas entre versiones facilita la configur
 | **Protección de Credenciales** | `_resolve_api_key` limita claves de entorno a endpoints oficiales exactos y exige credenciales explícitas para URLs remotas personalizadas. | Conserva el aislamiento *fail-closed*. |
 
 <Callout type="info" title="Pool de Conexiones en v0.4.0">
-En la versión estable `v0.3.4`, los turnos se ejecutan directamente mediante `await runner.run_async(...)`. En `v0.4.0`, engloba la ejecución del runner dentro de `async with runner:` para habilitar conexiones HTTP reutilizables entre turnos:
+En la versión `v0.3.4`, los turnos se ejecutan directamente mediante `await runner.run_async(...)`. En `v0.4.0`, engloba la ejecución del runner dentro de `async with runner:` para habilitar conexiones HTTP reutilizables entre turnos:
 
 ```python
 # [no-exec: requires real provider engine for turn execution]
@@ -192,7 +192,7 @@ Explora las guías detalladas para cada proveedor:
     Configura GPT-4o, Groq, DeepSeek y pasarelas proxy corporativas.
   </Card>
   <Card title="Google Gemini y Anthropic Claude" href="/es/docs/v0.3/providers/gemini-anthropic">
-    Integración estable de Gemini mediante `google-genai` e integración con Anthropic Messages API.
+    Integración de Gemini mediante `google-genai` e integración con Anthropic Messages API.
   </Card>
   <Card title="Modelos Locales con Ollama" href="/es/docs/v0.3/providers/ollama">
     Ejecuta Gemma 2, Llama 3 y Mistral en hardware local sin costos en la nube.

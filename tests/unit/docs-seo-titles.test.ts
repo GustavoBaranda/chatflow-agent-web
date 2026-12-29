@@ -17,7 +17,7 @@ describe('Documentation titles and descriptions', () => {
 
   it('does not repeat a version the title already names', () => {
     expect(buildDocTitle("What's New in 0.4.0", 'v0.4')).toBe("What's New in 0.4.0");
-    expect(buildDocTitle('Documentation Overview (v0.4 Stable)', 'v0.4')).toBe('Documentation Overview (v0.4 Stable)');
+    expect(buildDocTitle('Documentation Overview (v0.4)', 'v0.4')).toBe('Documentation Overview (v0.4)');
     expect(buildDocTitle('Migrating from 0.3.4 to 0.4.0', 'v0.3')).toBe('Migrating from 0.3.4 to 0.4.0');
   });
 

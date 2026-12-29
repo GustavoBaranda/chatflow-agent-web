@@ -1,8 +1,8 @@
 ---
 title: "Manejo de Errores y Recuperación"
 description: "Estrategias de manejo de errores en producción para chatflow-agent v0.4.0, la jerarquía de excepciones del SDK, la validación de argumentos de herramientas y la reversión transaccional de turnos."
-sourceRevision: "501fb18"
-sourceHash: "25e766e0e37759f046105a10757353685799dffb564a9521bc8b33d5aebd3335"
+sourceRevision: "8d743b5"
+sourceHash: "9d93dd2863ccabaf5489ed14d040e9f8aa4ea2d9d2875bf30be548e3c091f735"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -39,17 +39,17 @@ ChatFlowError (Base)
 | Clase de Excepción | Hereda de | Lanzada Cuando | Estrategia de Recuperación |
 | :--- | :--- | :--- | :--- |
 | `ChatFlowError` | `Exception` | Clase base para todas las excepciones del SDK. | Capturar en las fronteras de petición de nivel superior. |
-| `ConfigurationError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError`, `ValueError` | Configuración inválida de proveedor o motor, falta `api_key` en `base_url` remota personalizada, `AnthropicEngine(max_tokens=...)` inválido o límites de canal inválidos. | Corregir parámetros de configuración al iniciar. |
+| `ConfigurationError` <VersionBadge version="0.4.0" status="released" /> | `ChatFlowError`, `ValueError` | Configuración inválida de proveedor o motor, falta `api_key` en `base_url` remota personalizada, `AnthropicEngine(max_tokens=...)` inválido o límites de canal inválidos. | Corregir parámetros de configuración al iniciar. |
 | `DependencyError` | `ChatFlowError` | Falta instalar un extra opcional de canal (ej. `[telegram]`, `[whatsapp]`). | Instalar el extra requerido vía `pip install "chatflow-agent[extra]==0.4.1"`. |
-| `JsonCodecError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError` | `metadata` de sesión contiene un objeto no serializable a JSON (`datetime`, `date` y `time` se serializan automáticamente como ISO-8601). | Guardar solo valores serializables a JSON en `metadata`. |
+| `JsonCodecError` <VersionBadge version="0.4.0" status="released" /> | `ChatFlowError` | `metadata` de sesión contiene un objeto no serializable a JSON (`datetime`, `date` y `time` se serializan automáticamente como ISO-8601). | Guardar solo valores serializables a JSON en `metadata`. |
 | `ToolExecutionError` | `ChatFlowError` | Una función de herramienta lanza una excepción no capturada durante la ejecución. | Dentro de un turno, el `Runner` lo registra en el log con un `trace_id` y devuelve al modelo un `ToolResult(is_error=True)` saneado. |
-| `ToolArgumentValidationError` <VersionBadge version="0.4.0" status="stable" /> | `ToolExecutionError` | Los argumentos pasados a una herramienta no superan la validación de Pydantic en tiempo de ejecución (`validate_args=True`). | Capturado por `Runner` durante los turnos para que el modelo se autocorrija, o usar `validate_args=False`. |
-| `ToolSchemaError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError` | Se crea una herramienta con una anotación de unión que contiene un miembro sin mapeo concreto de esquema (ej. `CustomClass \| None` o `int \| datetime`). Los tipos no-unión desconocidos mantienen el fallback `"STRING"` / `"string"`. | Reemplazar los miembros no mapeables de la unión por primitivos o colecciones soportadas en tiempo de desarrollo. |
+| `ToolArgumentValidationError` <VersionBadge version="0.4.0" status="released" /> | `ToolExecutionError` | Los argumentos pasados a una herramienta no superan la validación de Pydantic en tiempo de ejecución (`validate_args=True`). | Capturado por `Runner` durante los turnos para que el modelo se autocorrija, o usar `validate_args=False`. |
+| `ToolSchemaError` <VersionBadge version="0.4.0" status="released" /> | `ChatFlowError` | Se crea una herramienta con una anotación de unión que contiene un miembro sin mapeo concreto de esquema (ej. `CustomClass \| None` o `int \| datetime`). Los tipos no-unión desconocidos mantienen el fallback `"STRING"` / `"string"`. | Reemplazar los miembros no mapeables de la unión por primitivos o colecciones soportadas en tiempo de desarrollo. |
 | `AgentHandoffError` | `ChatFlowError` | El destino de la transferencia no existe o no está declarado en los `handoffs` del agente actual. Superar `max_handoffs_per_turn` no lanza la excepción: en su lugar añade un resultado de herramienta con error. | Verificar los destinos de transferencia. |
 | `ProviderError` | `ChatFlowError` | El proveedor de modelos retorna un código de error HTTP (ej. 429, 500, 503). Los secretos se redactan y se suprimen las cadenas `__cause__` crudas de `httpx`/`JSONDecodeError`. | El motor ya reintentó los fallos transitorios antes de lanzarla (ver [Errores del Proveedor y Reintentos Integrados](#errores-del-proveedor-y-reintentos-integrados)), así que no envuelvas el turno en un segundo bucle de retroceso exponencial. Indica al usuario que lo intente más tarde, o alterna a un motor diferente. |
-| `CrossLoopTurnError` <VersionBadge version="0.4.1" status="stable" /> | `ChatFlowError`, `RuntimeError` | Un turno o reinicio sobre una sesión de `SessionStore` comienza en un bucle de eventos mientras esa sesión ya está en uso en otro bucle. `SQLiteSessionStore` no la lanza. `turn_timeout` no cubre esta comprobación. | Ejecuta todos los turnos de una sesión en un mismo bucle de eventos, o espera a que termine el turno del otro bucle. |
-| `ReentrantTurnError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError`, `RuntimeError` | Código iniciado por un turno en curso inicia otro turno o reinicio para la misma sesión. | Utilizar `Runner.spawn_turn()` para encolar un turno posterior. |
-| `SessionDeletedError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError` | Un turno en curso almacena o revierte cambios después de que su sesión haya sido eliminada. | Notificar al usuario para reiniciar el flujo; un turno posterior inicia una sesión nueva y vacía. |
+| `CrossLoopTurnError` <VersionBadge version="0.4.1" status="released" /> | `ChatFlowError`, `RuntimeError` | Un turno o reinicio sobre una sesión de `SessionStore` comienza en un bucle de eventos mientras esa sesión ya está en uso en otro bucle. `SQLiteSessionStore` no la lanza. `turn_timeout` no cubre esta comprobación. | Ejecuta todos los turnos de una sesión en un mismo bucle de eventos, o espera a que termine el turno del otro bucle. |
+| `ReentrantTurnError` <VersionBadge version="0.4.0" status="released" /> | `ChatFlowError`, `RuntimeError` | Código iniciado por un turno en curso inicia otro turno o reinicio para la misma sesión. | Utilizar `Runner.spawn_turn()` para encolar un turno posterior. |
+| `SessionDeletedError` <VersionBadge version="0.4.0" status="released" /> | `ChatFlowError` | Un turno en curso almacena o revierte cambios después de que su sesión haya sido eliminada. | Notificar al usuario para reiniciar el flujo; un turno posterior inicia una sesión nueva y vacía. |
 
 ## Validación de Argumentos y Autocorrección Autónoma de Herramientas
 
@@ -114,7 +114,7 @@ Para evitar bucles infinitos de reintento donde un agente falla repetidamente un
 | **No se reintenta** | Otros errores HTTP (por ejemplo `400`, `401` o `403`), los tiempos límite de lectura, escritura y pool, y un intento que expiró cuando la petición pudo haber llegado ya al proveedor. |
 | **Intentos** | `max_retries=3` por defecto: hasta 4 peticiones. |
 | **Espera** | Retroceso exponencial desde `base_delay=1.0` segundo con hasta un 25% de jitter, limitado a `max_delay=10.0` segundos. Un encabezado `Retry-After` sustituye a la demora calculada, pero sigue limitado a `max_delay`. La espera entre intentos no forma parte de ningún tiempo límite por intento. |
-| **Tiempos límite** | `GeminiEngine(timeout_seconds=30.0)` limita el total de cada intento. `OpenAIEngine` y `AnthropicEngine` aplican `timeout=60.0` por separado a cada operación de conexión, lectura, escritura y pool, así que una respuesta que llega muy lentamente puede superarlo; un `attempt_timeout_seconds` positivo <VersionBadge version="0.4.1" status="stable" /> limita el intento completo y lanza `ProviderError` sin otro reintento. |
+| **Tiempos límite** | `GeminiEngine(timeout_seconds=30.0)` limita el total de cada intento. `OpenAIEngine` y `AnthropicEngine` aplican `timeout=60.0` por separado a cada operación de conexión, lectura, escritura y pool, así que una respuesta que llega muy lentamente puede superarlo; un `attempt_timeout_seconds` positivo <VersionBadge version="0.4.1" status="released" /> limita el intento completo y lanza `ProviderError` sin otro reintento. |
 
 Como el motor ya esperó y reintentó, agregar tu propio retroceso exponencial alrededor de `Runner.run_async()` multiplica la demora sin hacer más probable un resultado distinto. En su lugar:
 
@@ -177,7 +177,7 @@ async def execute_turn_with_recovery(
 
 ## Tiempos Límite de Turno y Fronteras de Recursos
 
-<VersionBadge version="0.4.0" status="stable" />
+<VersionBadge version="0.4.0" status="released" />
 
 En `v0.4.0`, `Runner.run_async()` admite un parámetro explícito *keyword-only* `turn_timeout: float | None = None` (en segundos). A diferencia de los tiempos límite genéricos de petición, `turn_timeout` comienza a contabilizarse únicamente **después** de que la llamada adquiere el bloqueo de sesión, garantizando que los turnos en cola no expiren prematuramente mientras esperan a turnos anteriores:
 
@@ -200,7 +200,7 @@ Si `turn_timeout` expira:
 
 ### `turn_timeout` en el `Runner.run()` síncrono
 
-<VersionBadge version="0.4.1" status="stable" />
+<VersionBadge version="0.4.1" status="released" />
 
 Desde `v0.4.1`, `Runner.run(session_id, user_message, metadata=None, *, turn_timeout=None)` acepta el mismo `turn_timeout` *keyword-only* y lo pasa sin cambios a `run_async()`: la validación, el momento en que empieza a contar, la reversión y `TimeoutError` se comportan exactamente como se describió arriba. En `v0.4.0`, `run()` no acepta este argumento.
 

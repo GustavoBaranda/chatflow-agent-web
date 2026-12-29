@@ -1,17 +1,48 @@
 ---
 title: Histórico de versões
-description: Histórico de versões do SDK Python chatflow-agent, da versão estável mais recente até a primeira publicação, com notas de atualização para cada linha.
-sourceRevision: "9d2acc8"
-sourceHash: "1cb9d59d445dd715ca8a7c43898b7322fe4d1106590d28e048d560b9b9300bba"
+description: Histórico de versões do SDK Python chatflow-agent, da versão mais recente até a primeira publicação, com notas de atualização para cada linha.
+sourceRevision: "8d743b5"
+sourceHash: "4eccb5a662df52fc069d513f927f8e97be8eed9a526e1490c86f1d7494ccf87e"
 ---
 
-Versões do `chatflow-agent` publicadas no PyPI, da mais recente para a mais antiga; builds publicados antes de uma versão final não são listados. Cada entrada resume o que mudou e, quando necessário, o que verificar antes de atualizar. O registro técnico completo, com referências a issues e pull requests e o crédito a cada colaborador, está no [changelog do SDK no GitHub](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.2/CHANGELOG.md).
+Versões do `chatflow-agent` publicadas no PyPI, da mais recente para a mais antiga; builds publicados antes de uma versão final não são listados. Cada entrada resume o que mudou e, quando necessário, o que verificar antes de atualizar. O registro técnico completo, com referências a issues e pull requests e o crédito a cada colaborador, está no [changelog do SDK no GitHub](https://github.com/GustavoBaranda/chatflow-agent/blob/v%SDK_VERSION%/CHANGELOG.md).
 
 ## Linha 0.5
 
+<Release version="0.5.3" date="2026-12-29">
+
+Correções para a Beta `0.5`. Nenhum nome público, parâmetro ou valor padrão foi adicionado, removido ou renomeado, mas `Runner.run()` pode demorar mais para retornar.
+
+#### Alterações
+
+- `Runner.run()` espera os turnos enfileirados com `spawn_turn()` em vez de cancelá-los, e continua retornando a resposta do primeiro turno. Quando definido, `turn_timeout` também limita essa espera. `run_async()` não muda.
+
+#### Correções
+
+- O modelo pode chamar ferramentas que têm parâmetros somente posicionais.
+- Qualquer falha ao codificar o resultado de uma ferramenta se torna um erro de ferramenta em vez de fazer o turno inteiro falhar.
+- Um commit do SQLite com falha restaura a sessão uma única vez. Uma segunda restauração podia apagar mensagens escritas por outro contexto.
+
+#### Segurança
+
+- O `WhatsAppChannel` rejeita webhooks com HTTP 403 quando `app_secret` fica vazio depois da criação do canal e `verify_signature=True`. Antes, requisições sem assinatura eram aceitas.
+- Os logs do WhatsApp mostram uma referência curta em vez do ID de mensagem original, e os erros de envio mascaram o número do destinatário.
+
+#### Problemas conhecidos
+
+- Um agente sem `model` que usa um `OpenAIEngine` ou `AnthropicEngine` explícito ainda envia o modelo Gemini padrão. Passe `model`.
+- Duas instâncias de `Runner` com grafos de agentes diferentes em um mesmo `SQLiteSessionStore` podem alterar o agente ativo uma da outra. Use um armazenamento por `Runner`.
+
+#### O que verificar ao atualizar da 0.5.2
+
+- Se suas ferramentas chamam `spawn_turn()` e você usa `Runner.run()` ou `CLIChannel`, defina `turn_timeout` para limitar a espera.
+- Se você busca nos logs do WhatsApp por `wamid`, busque os primeiros 12 caracteres hexadecimais do seu hash SHA-256.
+
+</Release>
+
 <Release version="0.5.2" date="2026-12-25">
 
-Correções para a Beta `0.5`. Nenhum nome público, parâmetro ou valor padrão foi removido ou renomeado, mas vários caminhos de falha se comportam de outra forma. Este site documenta a `0.5.2` na linha `v0.5`.
+Correções para a Beta `0.5`. Nenhum nome público, parâmetro ou valor padrão foi removido ou renomeado, mas vários caminhos de falha se comportam de outra forma.
 
 #### Alterações
 
@@ -143,7 +174,7 @@ Versão Beta com mudanças incompatíveis. O SDK agora classifica o projeto como
 
 <Release version="0.4.0" date="2026-11-22">
 
-Primeira versão estável da linha 0.4. Reúne todas as mudanças testadas antes da versão final; o histórico de cada build está no changelog do SDK no GitHub.
+Primeira versão final da linha 0.4. O SDK a publicou com o rótulo `Production/Stable`; a linha `0.4` não tem mais suporte. Reúne todas as mudanças testadas antes da versão final; o histórico de cada build está no changelog do SDK no GitHub.
 
 #### Destaques
 

@@ -18,6 +18,18 @@ import { VersionBadge } from '@/components/docs/VersionBadge';
 Two changes can break existing code: exhausted tool iterations now raise `MaxIterationsError`, and `SQLiteSessionStore` metadata rejects non-finite numbers. Custom session stores used with `WhatsAppChannel` must also implement message deduplication. Read the [migration guide](/docs/v0.5/getting-started/migration) before upgrading.
 </Callout>
 
+## Patch Release `0.5.3`
+
+<VersionBadge version="0.5.3" status="beta" />
+
+`0.5.3` was published on December 29, 2026 with fixes for the `0.5` Beta. It adds, removes, and renames no public name, parameter, or default.
+
+* **`Runner.run()` waits for the turns queued with `spawn_turn()`** instead of cancelling them, so it can take longer to return. `run_async()` is unchanged. See [Follow-Up Turns with `run()`](/docs/v0.5/guides/runner-lifecycle#follow-up-turns-with-run).
+* **The model can call tools with positional-only parameters.** See [Positional-Only Parameters](/docs/v0.5/guides/tools#positional-only-parameters).
+* **Any failure while encoding a tool result becomes a tool error** instead of failing the turn. See [Error Isolation & Fault Tolerance](/docs/v0.5/guides/tools#error-isolation--fault-tolerance).
+* **A failed SQLite commit restores the session only once,** so it no longer deletes messages written by another context.
+* **`WhatsAppChannel` rejects webhooks with HTTP 403** when `app_secret` becomes empty after the channel is created, and its logs no longer contain raw message IDs. See [WhatsApp Integration](/docs/v0.5/integrations/whatsapp).
+
 ## Patch Release `0.5.2`
 
 <VersionBadge version="0.5.2" status="beta" />
@@ -145,7 +157,7 @@ These changes affect how the SDK is published and maintained, not its API:
 | `ScriptedEngine`, `ScriptExhaustedError`, `reply`, `call_tool`, `call_tools`, `handoff_to`, `fail` | `chatflow_agent.testing` | Test helpers |
 | `BaseSessionStore.supports_message_dedup` | `chatflow_agent` | Class attribute |
 
-The full release notes, including the issue references, are in the [changelog](/en/changelog#v0.5.2) and the [SDK CHANGELOG](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.2/CHANGELOG.md).
+The full release notes, including the issue references, are in the [changelog](/en/changelog) and the [SDK CHANGELOG](https://github.com/GustavoBaranda/chatflow-agent/blob/v%SDK_VERSION%/CHANGELOG.md).
 
 <Cards>
   <Card title="Migrating from 0.4.x to 0.5" href="/en/docs/v0.5/getting-started/migration">

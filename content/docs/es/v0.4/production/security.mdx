@@ -1,8 +1,8 @@
 ---
 title: "Buenas Prácticas de Seguridad"
 description: "Directrices de defensa en profundidad para chatflow-agent, aislamiento de credenciales, mitigaciones de inyección de prompts, firmas de webhooks y privacidad de datos."
-sourceRevision: "e2ef12c"
-sourceHash: "15b4c8902c09e887f6aa3523430f3bb93f3a5f373b991e4da959bdcf428b2be5"
+sourceRevision: "8d743b5"
+sourceHash: "a866ee41da8faac5ad88bc5ff0ddc0878525fe65388446b40a9ef78ddcc3da12"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -126,12 +126,12 @@ def update_email(user_id: int, new_email: str) -> str:
 
 ## Seguridad en Reentrancia y Concurrencia
 
-<VersionBadge version="0.4.0" status="stable" />
+<VersionBadge version="0.4.0" status="released" />
 
 A partir de `v0.4.0`, `Runner` protege las sesiones frente a turnos reentrantes y carreras con reinicios:
 - Si código iniciado por un turno en curso (una herramienta, o una tarea o hilo que esta inicie: `create_task`, `gather`, `wait_for`, `TaskGroup`, `asyncio.to_thread`) invoca `runner.run_async`, `runner.run`, `runner.reset_session_async` o `runner.reset_session` para la misma sesión, `Runner` lanza `ReentrantTurnError` de inmediato en lugar de provocar un interbloqueo. Utiliza `Runner.spawn_turn()` para encolar un turno posterior.
 - Las peticiones independientes para la misma sesión —incluido `Runner.reset_session_async(session_id)` (utilizado por el `/reset` de `TelegramChannel`)— se serializan mediante el bloqueo de sesión (por instancia de almacén, ID de sesión y bucle de eventos).
-- En `v0.4.0`, el comando interactivo `/reset` de `CLIChannel` invoca directamente `session.clear_history()`, sin el bloqueo de sesión del `Runner`. <VersionBadge version="0.4.1" status="stable" /> Desde `v0.4.1` usa `Runner.reset_session()`, así que se serializa con los turnos de la misma sesión como cualquier otro reinicio.
+- En `v0.4.0`, el comando interactivo `/reset` de `CLIChannel` invoca directamente `session.clear_history()`, sin el bloqueo de sesión del `Runner`. <VersionBadge version="0.4.1" status="released" /> Desde `v0.4.1` usa `Runner.reset_session()`, así que se serializa con los turnos de la misma sesión como cualquier otro reinicio.
 
 Límites arquitectónicos en `v0.4.0`:
 - La serialización aplica a una sola instancia de almacén y bucle de eventos; despliegues multiproceso o distribuidos requieren coordinación externa.

@@ -39,19 +39,19 @@ ChatFlowError (Base)
 | Exception Class | Inherits From | Raised When | Recovery Strategy |
 | :--- | :--- | :--- | :--- |
 | `ChatFlowError` | `Exception` | Base class for all SDK exceptions. | Catch at top-level request boundaries. |
-| `ConfigurationError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError`, `ValueError` | Invalid provider/engine setup, missing `api_key` on custom remote `base_url`, invalid `AnthropicEngine(max_tokens=...)`, invalid channel limits, since `0.5.0`, a `Runner` limit that is a boolean, not an integer, or out of range, or, since `0.5.1`, an `Agent` with a non-Gemini `provider` or a `base_url` and no `model`, or, since `0.5.2`, a `WhatsAppChannel` without `app_secret`. | Fix configuration parameters at startup. |
-| `DependencyError` | `ChatFlowError` | An optional channel extra (e.g. `[telegram]`, `[whatsapp]`) is not installed. | Install the required extra via `pip install "chatflow-agent[extra]==0.5.2"`. |
-| `JsonCodecError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError` | Session `metadata` contains an object that cannot be serialized to JSON (`datetime`, `date`, and `time` are supported automatically as ISO-8601). Since `0.5.0`, `SQLiteSessionStore` also rejects `NaN`, `Infinity`, and `-Infinity`; inside a turn the check runs at commit and the turn is rolled back. | Store only JSON-serializable values and finite numbers in `metadata`. |
+| `ConfigurationError` <VersionBadge version="0.4.0" status="released" /> | `ChatFlowError`, `ValueError` | Invalid provider/engine setup, missing `api_key` on custom remote `base_url`, invalid `AnthropicEngine(max_tokens=...)`, invalid channel limits, since `0.5.0`, a `Runner` limit that is a boolean, not an integer, or out of range, or, since `0.5.1`, an `Agent` with a non-Gemini `provider` or a `base_url` and no `model`, or, since `0.5.2`, a `WhatsAppChannel` without `app_secret`. | Fix configuration parameters at startup. |
+| `DependencyError` | `ChatFlowError` | An optional channel extra (e.g. `[telegram]`, `[whatsapp]`) is not installed. | Install the required extra via `pip install "chatflow-agent[extra]==%SDK_VERSION%"`. |
+| `JsonCodecError` <VersionBadge version="0.4.0" status="released" /> | `ChatFlowError` | Session `metadata` contains an object that cannot be serialized to JSON (`datetime`, `date`, and `time` are supported automatically as ISO-8601). Since `0.5.0`, `SQLiteSessionStore` also rejects `NaN`, `Infinity`, and `-Infinity`; inside a turn the check runs at commit and the turn is rolled back. | Store only JSON-serializable values and finite numbers in `metadata`. |
 | `MaxIterationsError` <VersionBadge version="0.5.0" status="beta" /> | `ChatFlowError` | A turn runs `max_tool_iterations` model/tool rounds without a final reply. The turn is rolled back. Exposes `agent_name`, `max_tool_iterations`, and `tool_calls_executed`. | Catch it and send the user your own message; raise the limit only if longer tool chains are expected. |
 | `ToolExecutionError` | `ChatFlowError` | A tool function raises an uncaught exception during execution. | Inside a turn, `Runner` logs it with a `trace_id` and returns a sanitized `ToolResult(is_error=True)` to the model. |
-| `ToolArgumentValidationError` <VersionBadge version="0.4.0" status="stable" /> | `ToolExecutionError` | Model-supplied or caller-supplied tool arguments fail runtime Pydantic validation (`validate_args=True`). | Caught by `Runner` during turns and reported as a tool error so the LLM can self-correct; or pass `validate_args=False` to opt out. |
-| `ToolSchemaError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError` | A tool is created with a union annotation containing a member with no concrete schema mapping (e.g., `CustomClass \| None` or `int \| datetime`). Non-union unknown types retain the `"STRING"` / `"string"` fallback. | Replace unmappable union members with supported primitives or collections at development time. |
+| `ToolArgumentValidationError` <VersionBadge version="0.4.0" status="released" /> | `ToolExecutionError` | Model-supplied or caller-supplied tool arguments fail runtime Pydantic validation (`validate_args=True`). | Caught by `Runner` during turns and reported as a tool error so the LLM can self-correct; or pass `validate_args=False` to opt out. |
+| `ToolSchemaError` <VersionBadge version="0.4.0" status="released" /> | `ChatFlowError` | A tool is created with a union annotation containing a member with no concrete schema mapping (e.g., `CustomClass \| None` or `int \| datetime`). Non-union unknown types retain the `"STRING"` / `"string"` fallback. | Replace unmappable union members with supported primitives or collections at development time. |
 | `AgentHandoffError` | `ChatFlowError` | The handoff target does not exist or is not declared in the current agent's `handoffs`. Exceeding `max_handoffs_per_turn` does not raise: it adds an error tool result instead. | Verify handoff targets. |
 | `MessageDedupNotSupportedError` <VersionBadge version="0.5.0" status="beta" /> | `ChatFlowError` | `is_message_processed()` or `record_processed_message()` is called on a custom store that does not implement deduplication. `WhatsAppChannel` answers the webhook with HTTP 500. | Implement both methods and set `supports_message_dedup = True`, or do not use the store with `WhatsAppChannel`. |
 | `ProviderError` | `ChatFlowError` | Upstream model provider returns an HTTP error code (e.g. 429, 500, 503) or, since `0.5.2`, a [truncated or refused response](#truncated-and-refused-responses) that cannot be used. Secrets are redacted and raw `httpx`/`JSONDecodeError` `__cause__` chains are suppressed. | The engine already retried transient failures before raising (see [Provider Errors and Built-In Retries](#provider-errors-and-built-in-retries)), so do not wrap the turn in a second backoff loop. Tell the user to try again later, or fail over to a different engine. |
-| `CrossLoopTurnError` <VersionBadge version="0.4.1" status="stable" /> | `ChatFlowError`, `RuntimeError` | A turn or reset on a `SessionStore` session starts on one event loop while that session is already in use on another loop. `SQLiteSessionStore` does not raise it. `turn_timeout` does not cover this check. | Run all turns of a session on one event loop, or wait until the other loop's turn finishes. |
-| `ReentrantTurnError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError`, `RuntimeError` | Code started by a running turn starts another turn or reset for the same session. | Use `Runner.spawn_turn()` to queue a follow-up turn. |
-| `SessionDeletedError` <VersionBadge version="0.4.0" status="stable" /> | `ChatFlowError` | A running turn stores or rolls back state after its session was deleted. | Notify the user to restart the workflow; a later turn starts a new, empty session. |
+| `CrossLoopTurnError` <VersionBadge version="0.4.1" status="released" /> | `ChatFlowError`, `RuntimeError` | A turn or reset on a `SessionStore` session starts on one event loop while that session is already in use on another loop. `SQLiteSessionStore` does not raise it. `turn_timeout` does not cover this check. | Run all turns of a session on one event loop, or wait until the other loop's turn finishes. |
+| `ReentrantTurnError` <VersionBadge version="0.4.0" status="released" /> | `ChatFlowError`, `RuntimeError` | Code started by a running turn starts another turn or reset for the same session. | Use `Runner.spawn_turn()` to queue a follow-up turn. |
+| `SessionDeletedError` <VersionBadge version="0.4.0" status="released" /> | `ChatFlowError` | A running turn stores or rolls back state after its session was deleted. | Notify the user to restart the workflow; a later turn starts a new, empty session. |
 
 ## Runtime Tool Argument Validation & Autonomous Self-Correction
 
@@ -172,7 +172,7 @@ Since `0.5.0`, `Runner` validates its limits when it is built and raises `Config
 | **Not retried** | Other HTTP errors (for example `400`, `401`, or `403`), read, write, and pool timeouts, and an attempt that timed out after the request may have reached the provider. |
 | **Attempts** | `max_retries=3` by default: up to 4 requests. |
 | **Delay** | Exponential backoff from `base_delay=1.0` second with up to 25% jitter, capped at `max_delay=10.0` seconds. A `Retry-After` header replaces the computed delay but stays capped at `max_delay`. The wait between attempts is not part of any attempt timeout. |
-| **Timeouts** | `GeminiEngine(timeout_seconds=30.0)` bounds each attempt in total. `OpenAIEngine` and `AnthropicEngine` apply `timeout=60.0` to each connect, read, write, and pool operation separately, so a slowly trickling response can outlast it; a positive `attempt_timeout_seconds` <VersionBadge version="0.4.1" status="stable" /> bounds the whole attempt and raises `ProviderError` without another retry. |
+| **Timeouts** | `GeminiEngine(timeout_seconds=30.0)` bounds each attempt in total. `OpenAIEngine` and `AnthropicEngine` apply `timeout=60.0` to each connect, read, write, and pool operation separately, so a slowly trickling response can outlast it; a positive `attempt_timeout_seconds` <VersionBadge version="0.4.1" status="released" /> bounds the whole attempt and raises `ProviderError` without another retry. |
 
 Because the engine has already waited and retried, adding your own exponential backoff around `Runner.run_async()` multiplies the delay without making a different outcome likely. Instead:
 
@@ -254,7 +254,7 @@ async def execute_turn_with_recovery(
 
 ## Turn Timeouts & Resource Boundaries
 
-<VersionBadge version="0.4.0" status="stable" />
+<VersionBadge version="0.4.0" status="released" />
 
 Since `v0.4.0`, `Runner.run_async()` supports an explicit keyword-only `turn_timeout: float | None = None` parameter (in seconds). Unlike generic request timeouts, `turn_timeout` begins counting only **after** the call acquires the session lock, ensuring queued turns do not expire prematurely while waiting behind earlier turns:
 
@@ -277,7 +277,7 @@ If `turn_timeout` expires:
 
 ### `turn_timeout` on the Synchronous `Runner.run()`
 
-<VersionBadge version="0.4.1" status="stable" />
+<VersionBadge version="0.4.1" status="released" />
 
 Since `v0.4.1`, `Runner.run(session_id, user_message, metadata=None, *, turn_timeout=None)` accepts the same keyword-only `turn_timeout` and passes it unchanged to `run_async()`: validation, when the limit starts, rollback, and `TimeoutError` behave exactly as above. In `v0.4.0`, `run()` does not accept this argument.
 
@@ -311,6 +311,8 @@ assert store.get("customer-1029").history == []
 ```
 
 `run()` creates and closes its own event loop for every call. If a synchronous tool is still running when the limit expires, the turn is rolled back on time, but `run()` raises `TimeoutError` only after that tool finishes, so it can return well after `turn_timeout`. On Python 3.12 and later, asyncio stops waiting after 300 seconds and emits a `RuntimeWarning`; the session stays blocked until the tool returns.
+
+Since `0.5.3`, `run()` also waits for the turns queued with `spawn_turn()`, for at most another `turn_timeout` seconds. See [Follow-Up Turns with `run()`](/docs/v0.5/guides/runner-lifecycle#follow-up-turns-with-run).
 
 ## Best Practices Checklist
 

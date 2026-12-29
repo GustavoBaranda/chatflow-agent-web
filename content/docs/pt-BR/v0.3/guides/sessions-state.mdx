@@ -1,8 +1,8 @@
 ---
 title: "Sessões e Estado da Conversa"
 description: "Guia completo sobre memória de sessão, poda de histórico por janela deslizante, persistência em memória e SQLite, e deduplicação de mensagens no chatflow-agent."
-sourceRevision: "bfce6f8"
-sourceHash: "e471d9372579a7bf6756a391573c642db56e90d869cc19f488ea489459aa6fe3"
+sourceRevision: "8d743b5"
+sourceHash: "aa8995b5d648f159bdba2c344f31a649cc58b7aafdb303900ebf6ed17cd78c4a"
 ---
 
 import { VersionBadge } from '@/components/docs/VersionBadge';
@@ -170,16 +170,16 @@ else:
 
 O gerenciamento de sessões introduz otimizações de alta concorrência em versões mais recentes:
 
-### Versão Estável (`v0.3.4`)
-* <VersionBadge version="0.3.4" status="stable" /> `SessionContext` com poda baseada em turnos completos e rollback do histórico para exceções comuns tratadas pelo `Runner`.
+### Versão de Referência (`v0.3.4`)
+* <VersionBadge version="0.3.4" status="released" /> `SessionContext` com poda baseada em turnos completos e rollback do histórico para exceções comuns tratadas pelo `Runner`.
 * Armazenamento `SessionStore` em memória e persistência em `SQLiteSessionStore`.
 * TTL de deduplicação de mensagens de 8 dias (`DEFAULT_DEDUP_TTL_HOURS = 192`).
 
 ### Melhorias na `v0.4.0`
-* <VersionBadge version="0.4.0" status="stable" /> **Pool Dedicado para I/O Bloqueante:** Para `SQLiteSessionStore` em disco, operações de leitura e gravação são despachadas para um pool privado de 4 threads (`_BLOCKING_IO_WORKERS = 4`) através de `_run_blocking`. Isso impede que a latência de disco e os bloqueios de arquivo travem o loop de eventos assíncrono.
-* <VersionBadge version="0.4.0" status="stable" /> **`SessionDeletedError`:** Se uma tarefa ativa tentar ler ou gravar em uma sessão deletada via `store.delete(session_id)`, o `chatflow-agent` levanta um `SessionDeletedError` explícito.
-* <VersionBadge version="0.4.0" status="stable" /> **Validação Estrita de Parâmetros:** Passar `max_turns <= 0` ou `default_max_turns <= 0` gera um `ValueError` imediato.
-* <VersionBadge version="0.4.0" status="stable" /> **Detecção de SQLite Efêmero:** O repositório detecta automaticamente `:memory:` e URIs de memória compartilhada, mantendo-os diretamente no loop de eventos para máximo desempenho sem custo adicional de threads.
+* <VersionBadge version="0.4.0" status="released" /> **Pool Dedicado para I/O Bloqueante:** Para `SQLiteSessionStore` em disco, operações de leitura e gravação são despachadas para um pool privado de 4 threads (`_BLOCKING_IO_WORKERS = 4`) através de `_run_blocking`. Isso impede que a latência de disco e os bloqueios de arquivo travem o loop de eventos assíncrono.
+* <VersionBadge version="0.4.0" status="released" /> **`SessionDeletedError`:** Se uma tarefa ativa tentar ler ou gravar em uma sessão deletada via `store.delete(session_id)`, o `chatflow-agent` levanta um `SessionDeletedError` explícito.
+* <VersionBadge version="0.4.0" status="released" /> **Validação Estrita de Parâmetros:** Passar `max_turns <= 0` ou `default_max_turns <= 0` gera um `ValueError` imediato.
+* <VersionBadge version="0.4.0" status="released" /> **Detecção de SQLite Efêmero:** O repositório detecta automaticamente `:memory:` e URIs de memória compartilhada, mantendo-os diretamente no loop de eventos para máximo desempenho sem custo adicional de threads.
 
 ---
 

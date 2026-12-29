@@ -22,13 +22,13 @@ The platform is engineered with modern full-stack standards:
 
 | Documentation Track | Documented SDK Release | Status | Indexability (SEO) | Architecture Focus |
 | :--- | :--- | :---: | :---: | :--- |
-| **`v0.5`** | `chatflow-agent==0.5.2` | **Latest / Beta (default)** | `index, follow` | `MaxIterationsError`, turn logging with `turn_id`, `TurnUsage`, `ScriptedEngine` test engine, `CLIChannel` turn timeout |
-| **`v0.4`** | `chatflow-agent==0.4.1` | **Previous Stable** | `index, follow` | Turn timeouts and rollback, runtime tool argument validation, native `httpx` Gemini engine, session locks |
-| **`v0.3`** | `chatflow-agent==0.3.4` | **Legacy** | `index, follow` | `google-genai` Gemini engine, SQLite sessions, handoffs |
+| **`v0.5`** | `chatflow-agent==0.5.3` | **Latest / Beta (default)** | `index, follow` | `MaxIterationsError`, turn logging with `turn_id`, `TurnUsage`, `ScriptedEngine` test engine, `CLIChannel` turn timeout |
+| **`v0.4`** | `chatflow-agent==0.4.1` | **Unsupported** | `index, follow` | Turn timeouts and rollback, runtime tool argument validation, native `httpx` Gemini engine, session locks |
+| **`v0.3`** | `chatflow-agent==0.3.4` | **Unsupported** | `index, follow` | `google-genai` Gemini engine, SQLite sessions, handoffs |
 
-`chatflow-agent` `0.5.2` was published on 2026-12-25 as a final release that the SDK labels Beta (`Development Status :: 4 - Beta`), with breaking changes from `0.4.x`. The `v0.5` track documents it and is the default; `v0.4` keeps documenting `0.4.1`, the last release labeled Production/Stable.
+`chatflow-agent` is in Beta and has no stable release line. `0.5.3`, published on 2026-12-29, is the latest release and the only one that receives fixes; it has breaking changes from `0.4.x`. The `v0.5` track documents it and is the default. `0.4.1` was published with the `Production/Stable` label, but the `0.4` and `0.3` lines are no longer supported by the SDK; their tracks stay online for existing deployments.
 
-The documented release of each track is defined in [`src/config/docs-versions.ts`](src/config/docs-versions.ts), and `pnpm run check:version-sync` keeps this README, the security policy and the agent guidelines in step with it. Patch releases update their track in place and get an entry in the `/[locale]/changelog` page; a new minor release adds a new track.
+The documented release of each track is defined in [`src/config/docs-versions.ts`](src/config/docs-versions.ts), and `pnpm run check:version-sync` keeps this README, the security policy and the agent guidelines in step with it. Patch releases update their track in place and get an entry in the `/[locale]/changelog` page; a new minor release adds a new track. MDX pages write `%SDK_VERSION%` for the current release, and [`remark-sdk-version.ts`](src/lib/remark-sdk-version.ts) replaces it at build time, so install commands follow the registry. The placeholder does not work in frontmatter or in `{...}` expressions.
 
 ---
 
@@ -87,7 +87,7 @@ pnpm install
 
 ### 3. Provision Isolated SDK Releases for Parity Testing
 
-Download and verify the official PyPI wheels for SDK versions `0.3.4`, `0.4.0`, `0.4.1`, `0.5.0`, `0.5.1`, and `0.5.2`:
+Download and verify the official PyPI wheels for SDK versions `0.3.4`, `0.4.0`, `0.4.1`, `0.5.0`, `0.5.1`, `0.5.2`, and `0.5.3`:
 
 ```bash
 python scripts/ensure-sdk-releases.py --version all
@@ -116,15 +116,15 @@ Open [http://localhost:3000](http://localhost:3000) in your browser. The root pa
 | `pnpm run typecheck` | Run TypeScript type checking (`tsc --noEmit`) |
 | `pnpm test` | Run the Vitest unit and regression suite |
 | `pnpm run test:e2e` | Run the Playwright E2E browser suite (CI runs `--project=chromium`) |
-| `pnpm run test:sdk:parity` | Validate documentation snippets against SDK 0.3.4 (v0.3), 0.4.0 and 0.4.1 (v0.4), and 0.5.0, 0.5.1, and 0.5.2 (v0.5), and audit SDK names mentioned in prose |
-| `pnpm run test:sdk:stable` | Validate the v0.4 track against the SDK release it documents |
+| `pnpm run test:sdk:parity` | Validate documentation snippets against SDK 0.3.4 (v0.3), 0.4.0 and 0.4.1 (v0.4), and 0.5.0, 0.5.1, 0.5.2, and 0.5.3 (v0.5), and audit SDK names mentioned in prose |
+| `pnpm run test:sdk:previous` | Validate the v0.4 track against the SDK release it documents |
 | `pnpm run check:i18n` | Verify message key parity and translation freshness (`sourceHash`, Git-traceable `sourceRevision`) for docs and changelog |
 | `pnpm run check:translations` | Compare each translated docs page with its English source: code examples (comments excluded), headings, table rows, and MDX components |
 | `pnpm run check:links` | Audit internal documentation link and version consistency |
 | `pnpm run check:topics` | Verify topic synchronization across all languages and version tracks |
-| `pnpm run check:stable` | Reject prerelease versions and wording in public content (stable-only policy) |
+| `pnpm run check:stable` | Reject prerelease versions and stability claims in public content |
 | `pnpm run check:version-sync` | Check that README, SECURITY and AGENTS name the SDK releases from the version registry |
-| `pnpm run verify` | Full quality gate: lint, typecheck, i18n, translation structure, links, topics, stable-only, version sync, unit tests, and SDK parity |
+| `pnpm run verify` | Full quality gate: lint, typecheck, i18n, translation structure, links, topics, release wording, version sync, unit tests, and SDK parity |
 
 ---
 
@@ -134,7 +134,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser. The root pa
 content/docs/
 ├── en/                      # Authoritative English documentation baseline
 │   ├── v0.3/                # Legacy track (21 topics)
-│   ├── v0.4/                # Previous stable track (23 topics)
+│   ├── v0.4/                # Previous track (23 topics)
 │   └── v0.5/                # Latest track, labeled Beta by the SDK (25 topics)
 ├── es/                      # Spanish translation (same structure)
 └── pt-BR/                   # Brazilian Portuguese translation (same structure)
@@ -158,7 +158,7 @@ content/changelog/
 3. **Canonical Versioning:** 
    - Documentation routes use explicit track prefixes (e.g., `/[locale]/docs/v0.5/guides/agents`).
    - Unversioned paths (e.g., `/[locale]/docs/guides/agents`) redirect to the default `v0.5` track.
-   - Release aliases such as `/[locale]/docs/v0.5.2`, `/[locale]/docs/v0.4.1` or `/[locale]/docs/0.3.4` redirect to their track.
+   - Release aliases such as `/[locale]/docs/v0.5.3`, `/[locale]/docs/v0.4.1` or `/[locale]/docs/0.3.4` redirect to their track.
 4. **Final Releases Only:** Prerelease builds are never documented or listed; `pnpm run check:stable` enforces this in docs, changelog and UI messages.
 
 ---

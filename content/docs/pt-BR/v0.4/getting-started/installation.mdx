@@ -1,8 +1,8 @@
 ---
 title: "Instalação"
 description: "Instale o chatflow-agent v0.4.0 via PyPI, configure extras opcionais de canais e credenciais de provedores LLM."
-sourceRevision: "9ae258f"
-sourceHash: "3d55e88ccd17141567bd4424da165a24065e87e609169723ef28da313ec6556c"
+sourceRevision: "8d743b5"
+sourceHash: "22c7452fdbd4ecf8dffa898f1db67b2d3847b08e1546ae54082098c6b64afb45"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -11,13 +11,13 @@ import { Step, Steps } from 'fumadocs-ui/components/steps';
 import { VersionBadge } from '@/components/docs/VersionBadge';
 
 <div className="mb-4">
-  <VersionBadge version="0.4.1" status="stable" />
+  <VersionBadge version="0.4.1" status="released" />
 </div>
 
 O `chatflow-agent` é distribuído no [PyPI](https://pypi.org/project/chatflow-agent/) com um núcleo enxuto. Na **`v0.4.0`**, o pacote principal depende apenas de **`pydantic>=2.6.0`** e **`httpx>=0.27.0,<1.0`** (`google-genai` foi removido na `v0.4.0` porque o `GeminiEngine` agora chama diretamente a API REST do Gemini sobre `httpx.AsyncClient`). As integrações de canais (`telegram`, `whatsapp`, `webhook`) são empacotadas como extras opcionais para manter os contêineres de produção leves.
 
-<Callout type="warn" title="chatflow-agent 0.5.2 (Beta) já está disponível">
-O `chatflow-agent` `0.5.2` foi publicado em 25 de dezembro de 2026 como versão Beta com mudanças incompatíveis, e um `pip install chatflow-agent` sem versão fixa agora a instala. Esta documentação cobre a `0.4.1`: fixe `chatflow-agent==0.4.1` para segui-la. Consulte o [histórico de versões](/pt-BR/changelog#v0.5.2) e o [guia de migração para a 0.5](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.2/docs/MIGRATION_0.5.md) para ver o que mudou.
+<Callout type="warn" title="A linha 0.4 não tem mais suporte">
+Esta documentação cobre o `chatflow-agent` `0.4.1`, a última versão da linha `0.4`, que não recebe mais correções. A versão mais recente é a `%SDK_VERSION%` (Beta), com mudanças incompatíveis em relação à `0.4.x`, e um `pip install chatflow-agent` sem versão fixa a instala. Fixe `chatflow-agent==0.4.1` para seguir estas páginas. Antes de atualizar, leia o [histórico de versões](/pt-BR/changelog) e o [guia de migração para a 0.5](https://github.com/GustavoBaranda/chatflow-agent/blob/v%SDK_VERSION%/docs/MIGRATION_0.5.md).
 </Callout>
 
 ## Requisitos do Sistema

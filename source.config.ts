@@ -1,5 +1,6 @@
 import { defineCollections, defineDocs, defineConfig, frontmatterSchema } from 'fumadocs-mdx/config';
 import { z } from 'zod';
+import { remarkSdkVersion } from './src/lib/remark-sdk-version';
 
 const translationTrackingSchema = frontmatterSchema.extend({
   sourceRevision: z.string().optional(),
@@ -25,4 +26,9 @@ export const changelog = defineCollections({
   }),
 });
 
-export default defineConfig();
+export default defineConfig({
+  mdxOptions: {
+    // First, so headings, the search index and code highlighting see the real version.
+    remarkPlugins: (defaults) => [remarkSdkVersion, ...defaults],
+  },
+});

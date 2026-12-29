@@ -71,7 +71,7 @@ The engine returns an `EngineTurnResult` containing:
 
 ### Tool Call ID Normalization (v0.4.0)
 
-<VersionBadge version="0.4.0" status="stable" /> adds deterministic replacement of incompatible historical tool call IDs. Stable v0.3.4 does not provide this cross-provider normalization guarantee:
+<VersionBadge version="0.4.0" status="released" /> adds deterministic replacement of incompatible historical tool call IDs. v0.3.4 does not provide this cross-provider normalization guarantee:
 
 ```python
 # [no-exec: illustrative tool call normalization]
@@ -88,7 +88,7 @@ safe_id = normalize_tool_call_id(original_id)
 
 ## Dynamic Engine Resolution
 
-In stable v0.3.4, `chatflow_agent.core.engines.factory.resolve_engine` applies this resolution order:
+In v0.3.4, `chatflow_agent.core.engines.factory.resolve_engine` applies this resolution order:
 
 ```mermaid
 flowchart TD
@@ -114,11 +114,11 @@ flowchart TD
 2. **Explicit Provider:** `agent.provider` matches recognized strings (`"gemini"`, `"google"`, `"anthropic"`, `"claude"`, `"openai"`, `"grok"`, `"xai"`, `"ollama"`, `"gemma"`, `"deepseek"`, `"groq"`).
 3. **Custom Base URL:** `agent.base_url` without a provider. Official endpoints map to their provider; other URLs use `OpenAIEngine(provider="openai")` and require an explicit key unless local.
 4. **Default Runner Engine:** Any `default_engine` supplied by the caller wins before model-name heuristics.
-5. **Model Prefix Heuristics:** Recognizes Gemini, Claude, OpenAI, Grok, and Ollama-family prefixes. Stable v0.3.4 does **not** recognize `deepseek-`; use `provider="deepseek"` or an explicit engine. A Groq Llama model also needs `provider="groq"` or an explicit Groq engine, otherwise the `llama` prefix selects local Ollama.
+5. **Model Prefix Heuristics:** Recognizes Gemini, Claude, OpenAI, Grok, and Ollama-family prefixes. v0.3.4 does **not** recognize `deepseek-`; use `provider="deepseek"` or an explicit engine. A Groq Llama model also needs `provider="groq"` or an explicit Groq engine, otherwise the `llama` prefix selects local Ollama.
 6. **Ultimate Fallback:** `GeminiEngine(api_key=...)`.
 
 <Callout type="info" title="Resolution changes in v0.4.0">
-<VersionBadge version="0.4.0" status="stable" /> adds the `prefer_default_engine` option and a `deepseek-` model-prefix heuristic. These rules do not apply to stable v0.3.4.
+<VersionBadge version="0.4.0" status="released" /> adds the `prefer_default_engine` option and a `deepseek-` model-prefix heuristic. These rules do not apply to v0.3.4.
 </Callout>
 
 ## Security Rules and Credential Isolation
@@ -153,7 +153,7 @@ local_engine = OpenAIEngine(
 
 Understanding architectural differences between releases helps choose the right configuration:
 
-| Architectural Area | Baseline `v0.3.4` (Stable) | `v0.4.0` and Later |
+| Architectural Area | Baseline `v0.3.4` | `v0.4.0` and Later |
 | :--- | :--- | :--- |
 | **Gemini Engine Runtime** | Powered by the Google `google-genai` SDK (`from google import genai`). | **Zero-SDK Lock-in**: Re-engineered with native asynchronous `httpx` directly against `https://generativelanguage.googleapis.com/v1beta`. |
 | **Connection Pooling** | Separate connection handles per request. | **Runner Lifespan Client Pool**: `_ClientPool` manages shared keepalive connections across turns via `async with runner:`. |
@@ -161,7 +161,7 @@ Understanding architectural differences between releases helps choose the right 
 | **Credential Guard** | `_resolve_api_key` restricts environment keys to exact official endpoints and requires explicit credentials for custom remote URLs. | Retains fail-closed credential isolation. |
 
 <Callout type="info" title="Connection Pooling in v0.4.0">
-In stable `v0.3.4`, turns are executed directly via `await runner.run_async(...)`. In `v0.4.0`, wrap runner executions inside `async with runner:` to enable HTTP connection keepalive pooling across turns:
+In `v0.3.4`, turns are executed directly via `await runner.run_async(...)`. In `v0.4.0`, wrap runner executions inside `async with runner:` to enable HTTP connection keepalive pooling across turns:
 
 ```python
 # [no-exec: requires real provider engine for turn execution]
@@ -190,7 +190,7 @@ Explore detailed setup guides for each provider:
     Configure GPT-4o, Groq, DeepSeek, and custom proxy gateways.
   </Card>
   <Card title="Google Gemini & Anthropic Claude" href="/en/docs/v0.3/providers/gemini-anthropic">
-    Stable Gemini integration through `google-genai` and Anthropic Messages API integration.
+    Gemini integration through `google-genai` and Anthropic Messages API integration.
   </Card>
   <Card title="Local Models with Ollama" href="/en/docs/v0.3/providers/ollama">
     Run Gemma 2, Llama 3, and Mistral on local hardware with zero cloud fees.

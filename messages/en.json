@@ -30,14 +30,11 @@
     "ariaLabel": "Switch documentation version",
     "switchVersion": "Switch documentation version",
     "currentVersion": "Current version: {version}",
-    "stable": "Stable",
-    "stableBadge": "Latest / Stable",
-    "previousBadge": "Previous Stable",
-    "prereleaseBadge": "Preview",
-    "latestStable": "Latest stable production release",
-    "previousStable": "Previous stable release",
-    "prerelease": "Prerelease",
-    "prereleaseTrack": "Prerelease release candidate"
+    "status": {
+      "beta": "Latest / Beta",
+      "prerelease": "Preview",
+      "unsupported": "Unsupported"
+    }
   },
   "theme": {
     "toggle": "Toggle theme",
@@ -199,7 +196,7 @@
     "prsCardDesc": "Contribute bug fixes, performance improvements, documentation updates, or new features directly to the authoritative repository.",
     "prsCardAction": "View Pull Requests",
     "releasesCardTitle": "Releases & Changelog",
-    "releasesCardDesc": "Track published stable releases, inspect changelogs, and review release notes for every supported version.",
+    "releasesCardDesc": "See every published release, what changed in it, and what to check before you upgrade.",
     "releasesCardAction": "Browse Releases",
     "pypiCardTitle": "PyPI Distribution",
     "pypiCardDesc": "Install official releases directly via pip. Verify package checksums, dependencies, and version availability on the Python Package Index.",
@@ -228,7 +225,7 @@
     "aboutAction": "About chatflow-agent"
   },
   "changelog": {
-    "badge": "Stable releases",
+    "badge": "Published releases",
     "documentedIn": "Documented in {track}",
     "githubRelease": "Release notes on GitHub",
     "installCommand": "Install command"

@@ -161,18 +161,18 @@ runner = Runner(
 
 Handoff generation and sanitization include major reliability enhancements in `v0.4.0`:
 
-### Previous Stable Baseline (`v0.3.4`)
-* <VersionBadge version="0.3.4" status="stable" /> Basic regex sanitization: `clean = re.sub(r"[^a-zA-Z0-9_]", "_", name.strip().lower())`.
+### Baseline (`v0.3.4`)
+* <VersionBadge version="0.3.4" status="released" /> Basic regex sanitization: `clean = re.sub(r"[^a-zA-Z0-9_]", "_", name.strip().lower())`.
 * Shared session history maintains full conversational context across handoffs.
 
 ### Enhancements in `v0.4.0`
-* <VersionBadge version="0.4.0" status="stable" /> **NFKD Unicode Transliteration:** Automatically normalizes accented characters into clean ASCII (e.g., `AtenciónAlCliente` becomes `transfer_to_atencionalcliente`).
-* <VersionBadge version="0.4.0" status="stable" /> **Deterministic Hash Fallbacks:** Agent names in non-Latin scripts (e.g., Japanese, Arabic, Cyrillic) or emojis fall back to a deterministic SHA-256 hash prefix (`transfer_to_u<hash>`) to guarantee valid identifier syntax.
-* <VersionBadge version="0.4.0" status="stable" /> **Disambiguation on Collisions:** If two agents produce conflicting sanitized names, numeric suffixes (`_2`, `_3`) are automatically appended to prevent schema overwrites.
-* <VersionBadge version="0.4.0" status="stable" /> **Length Capping:** Handoff tool identifiers are capped at 60 characters to satisfy provider constraints.
-* <VersionBadge version="0.4.0" status="stable" /> **Context Updates Forwarding:** `session.set_active_agent(agent, context_updates)` stores a deep copy of `Handoff.context_updates` in the session metadata when the handoff happens. The built-in `transfer_to_*` tools never fill `context_updates`; only a custom tool that returns its own `Handoff` can.
-* <VersionBadge version="0.4.0" status="stable" /> **Collision-Resistant Cross-Provider Tool-Call IDs:** When an agent hands off across providers that omit tool call IDs, `OpenAIEngine` (`call_<24 hex>`) and `GeminiEngine` (`cf_gemini_<24 hex>`) generate unique stateless synthetic IDs so multi-turn handoffs never collide in shared history.
-* <VersionBadge version="0.4.0" status="stable" /> **Unique Agent Names:** Building a `Runner` whose handoff graph contains two distinct `Agent` instances with the same `name` raises `ValueError` (`"Duplicate agent name 'Billing': distinct Agent instances cannot share a name in one Runner tree."`). The same check applies to peers added later with `add_handoff()`. In v0.3.4 the second instance was silently ignored. Empty or whitespace-only names raise `ValueError` when the `Agent` is created.
+* <VersionBadge version="0.4.0" status="released" /> **NFKD Unicode Transliteration:** Automatically normalizes accented characters into clean ASCII (e.g., `AtenciónAlCliente` becomes `transfer_to_atencionalcliente`).
+* <VersionBadge version="0.4.0" status="released" /> **Deterministic Hash Fallbacks:** Agent names in non-Latin scripts (e.g., Japanese, Arabic, Cyrillic) or emojis fall back to a deterministic SHA-256 hash prefix (`transfer_to_u<hash>`) to guarantee valid identifier syntax.
+* <VersionBadge version="0.4.0" status="released" /> **Disambiguation on Collisions:** If two agents produce conflicting sanitized names, numeric suffixes (`_2`, `_3`) are automatically appended to prevent schema overwrites.
+* <VersionBadge version="0.4.0" status="released" /> **Length Capping:** Handoff tool identifiers are capped at 60 characters to satisfy provider constraints.
+* <VersionBadge version="0.4.0" status="released" /> **Context Updates Forwarding:** `session.set_active_agent(agent, context_updates)` stores a deep copy of `Handoff.context_updates` in the session metadata when the handoff happens. The built-in `transfer_to_*` tools never fill `context_updates`; only a custom tool that returns its own `Handoff` can.
+* <VersionBadge version="0.4.0" status="released" /> **Collision-Resistant Cross-Provider Tool-Call IDs:** When an agent hands off across providers that omit tool call IDs, `OpenAIEngine` (`call_<24 hex>`) and `GeminiEngine` (`cf_gemini_<24 hex>`) generate unique stateless synthetic IDs so multi-turn handoffs never collide in shared history.
+* <VersionBadge version="0.4.0" status="released" /> **Unique Agent Names:** Building a `Runner` whose handoff graph contains two distinct `Agent` instances with the same `name` raises `ValueError` (`"Duplicate agent name 'Billing': distinct Agent instances cannot share a name in one Runner tree."`). The same check applies to peers added later with `add_handoff()`. In v0.3.4 the second instance was silently ignored. Empty or whitespace-only names raise `ValueError` when the `Agent` is created.
 
 ---
 

@@ -1,6 +1,6 @@
 ---
 title: Documentation Overview (v0.5 Beta)
-description: Official technical documentation for chatflow-agent 0.5.2 (Beta) — the lightweight, asynchronous Python framework for multi-agent conversational workflows.
+description: Official technical documentation for chatflow-agent 0.5 (Beta) — the lightweight, asynchronous Python framework for multi-agent conversational workflows.
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -9,14 +9,14 @@ import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
 import { VersionBadge } from '@/components/docs/VersionBadge';
 
 <div className="mb-4 flex flex-wrap items-center gap-2">
-  <VersionBadge version="0.5.2" status="beta" />
+  <VersionBadge />
   <span className="text-xs text-slate-500 dark:text-slate-400">Python &gt;= 3.10 • MIT License • Author: Gustavo Baranda</span>
 </div>
 
 **`chatflow-agent`** is an open-source, lightweight, asynchronous Python framework engineered for orchestrating conversational AI agents, runtime-validated function calling, multi-agent handoffs, and multi-channel messaging pipelines without a monolithic framework.
 
-<Callout type="warn" title="chatflow-agent 0.5.2 — Beta Release">
-You are viewing the documentation for **`chatflow-agent` `0.5.2`**, published on December 25, 2026 with the Development Status Beta. It adds `MaxIterationsError`, turn logging with `turn_id`, token usage through `TurnUsage`, the `ScriptedEngine` test engine, and a `CLIChannel` turn timeout, and it contains breaking changes from `0.4.x`. Version `0.5.1` requires `model` for non-Gemini providers and fixes Gemini tool calls; `0.5.2` stops truncated or refused model responses from being used as complete ones. Upgrading from `0.4.x`? Read [What's New in 0.5](/en/docs/v0.5/getting-started/whats-new) and the [Migration Guide (0.4.x → 0.5)](/en/docs/v0.5/getting-started/migration).
+<Callout type="warn" title="chatflow-agent %SDK_VERSION% — Beta">
+`chatflow-agent` is in Beta. The latest release is `%SDK_VERSION%`, the only one that receives fixes. Behavior can change between releases: pin the version you tested, and read the [changelog](/en/changelog) before you upgrade. The `0.5` line has breaking changes from `0.4.x`. If you are upgrading, read [What's New in 0.5](/en/docs/v0.5/getting-started/whats-new) and the [Migration Guide (0.4.x → 0.5)](/en/docs/v0.5/getting-started/migration).
 </Callout>
 
 ## System Architecture at a Glance
@@ -66,18 +66,18 @@ You are viewing the documentation for **`chatflow-agent` `0.5.2`**, published on
 <Tabs items={['pip', 'uv', 'With Channel Extras']}>
   <Tab value="pip">
 ```bash
-pip install chatflow-agent==0.5.2
+pip install chatflow-agent==%SDK_VERSION%
 ```
   </Tab>
   <Tab value="uv">
 ```bash
-uv add chatflow-agent==0.5.2
+uv add chatflow-agent==%SDK_VERSION%
 ```
   </Tab>
   <Tab value="With Channel Extras">
 ```bash
 # Install with all optional channels (Telegram, WhatsApp)
-pip install "chatflow-agent[all]==0.5.2"
+pip install "chatflow-agent[all]==%SDK_VERSION%"
 ```
   </Tab>
 </Tabs>

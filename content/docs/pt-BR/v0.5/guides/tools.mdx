@@ -1,8 +1,8 @@
 ---
 title: "Ferramentas e Chamada de Funções"
 description: "Guia arquitetural completo sobre function calling, esquemas de tipos de parâmetros, despacho síncrono/assíncrono e isolamento de erros no chatflow-agent."
-sourceRevision: "9ae258f"
-sourceHash: "4c2cfd1db159f4bd01aef0f468d233edbd2cbfea7f2a53083d0e7936e013645e"
+sourceRevision: "8d743b5"
+sourceHash: "d52771ddf2006a32d610642552fd12845d82ca82e369890cb7a35f331c0d1635"
 ---
 
 import { VersionBadge } from '@/components/docs/VersionBadge';
@@ -115,19 +115,23 @@ async def async_fetch_status(service_name: str) -> dict:
 Invocar <code>tool.execute()</code> sincronicamente em uma ferramenta <code>async def</code> de dentro de um loop de eventos já ativo (por exemplo, dentro de manipuladores FastAPI, Telegram ou turnos do Runner) não é suportado. A chamada lança <code>ToolExecutionError</code>, cujo <code>original_error</code> é um <code>RuntimeError</code>; um bloco <code>except RuntimeError</code> não o captura. Sempre utilize <code>await tool.execute_async()</code> em código assíncrono.
 </Callout>
 
+### Parâmetros Somente Posicionais
+
+<VersionBadge version="0.5.3" status="beta" /> Uma ferramenta pode declarar parâmetros somente posicionais, como `city` em `def lookup(city, /)`. Os argumentos do modelo chegam por nome, e o SDK passa esses parâmetros por posição. Antes da `0.5.3`, todas as chamadas a uma ferramenta assim falhavam.
+
 ---
 
 ## Diferenças entre Versões (v0.3.4 vs v0.4.0)
 
 A geração de esquemas e a execução de ferramentas ganharam melhorias importantes de segurança na **`v0.4.0`**:
 
-### Versão Estável (`v0.3.4`)
-* <VersionBadge version="0.3.4" status="stable" /> Formato canônico de declaração para Gemini (`to_gemini_declaration()`).
+### Versão de Referência (`v0.3.4`)
+* <VersionBadge version="0.3.4" status="released" /> Formato canônico de declaração para Gemini (`to_gemini_declaration()`).
 * Mapeamento de tipos de nível único para tipos primitivos e `list`/`dict` não parametrizados.
 * Funções síncronas descarregadas via `asyncio.to_thread` durante `execute_async()`, sem validação de argumentos em tempo de execução.
 
 ### Melhorias na `v0.4.0`
-* <VersionBadge version="0.4.0" status="stable" /> **Validação de Argumentos com Pydantic em Tempo de Execução (`validate_args=True` por padrão):**
+* <VersionBadge version="0.4.0" status="released" /> **Validação de Argumentos com Pydantic em Tempo de Execução (`validate_args=True` por padrão):**
   Toda ferramenta valida e coage os argumentos fornecidos pelo modelo ou pelo chamador contra suas anotações de tipo Python antes de chamar a função. Argumentos inválidos lançam **`ToolArgumentValidationError`** (uma subclasse de `ToolExecutionError`):
   * Inteiros sem aspas e floats finitos são convertidos sem problemas para destinos `str`, enquanto booleanos, listas, dicts e `None` são rejeitados para `str`.
   * Booleanos em string (`"true"`, `"false"`) são convertidos para `bool`; parâmetros numéricos `int` e `float` rejeitam booleanos (`True`/`False`) e valores não finitos `NaN`/`inf` (`allow_inf_nan=False`).
@@ -153,16 +157,16 @@ except ToolArgumentValidationError as exc:
     assert "values" in str(exc)
 ```
 
-* <VersionBadge version="0.4.0" status="stable" /> **Tipagem de Coleções, Union e Optional:**
+* <VersionBadge version="0.4.0" status="released" /> **Tipagem de Coleções, Union e Optional:**
   * Inspeciona esquemas de itens para `list[T]`, `Sequence[T]`, `set[T]`, `frozenset[T]`, tuplas homogêneas `tuple[T, ...]`, `tuple` sem parâmetros, `dict` e `typing.Annotated[T, ...]`.
   * `Optional[T]` ou `T | None` (em que `T` é um tipo suportado) gera `{ "type": "...", "nullable": True }` para o Gemini e uniões anuláveis padrão de JSON Schema para OpenAI/Anthropic.
   * Uniões de tipos suportados distintos (por exemplo `int | str`) mantêm todos os membros em uma lista `anyOf`.
   * `int | float` é ampliado deterministicamente para `"NUMBER"` independentemente da ordem declarada.
   * Anotações não suportadas fora de uniões (como classes customizadas, `BaseModel`, `TypedDict`, `dataclass`, `Enum` ou `Literal`) mantêm o fallback de esquema compatível `"STRING"` / `"string"` e validação `Any` em tempo de execução, em vez de introspecção profunda do esquema.
-* <VersionBadge version="0.4.0" status="stable" /> **`to_openai_parameters()`:** Helper público que retorna uma cópia profunda dos parâmetros no formato JSON Schema (`{"type": "object", "properties": ..., "required": ...}`) para os motores OpenAI e Anthropic.
-* <VersionBadge version="0.4.0" status="stable" /> **`ToolSchemaError` Imediato em Uniões Não Mapeáveis:** Lançado imediatamente quando a ferramenta é criada se uma anotação de união contém um membro sem mapeamento concreto de esquema (por exemplo `CustomClass | None`, `BaseModel | None` ou `int | datetime`). Anotações desconhecidas fora de uniões e parâmetros sem anotação continuam recorrendo a `"STRING"` / `"string"`.
-* <VersionBadge version="0.4.0" status="stable" /> **Tipagem Estática com `@overload` e `Tool.clone()`:** `@tool` e `@agent.tool` oferecem assinaturas `@overload` que retornam `Tool`, e `Tool.clone(validate_args=...)` cria uma cópia rasa isolada quando a ferramenta é compartilhada entre agentes.
-* <VersionBadge version="0.4.0" status="stable" /> **Exclusão de Varargs:** Argumentos `*args` e `**kwargs` são automaticamente omitidos dos esquemas de parâmetros.
+* <VersionBadge version="0.4.0" status="released" /> **`to_openai_parameters()`:** Helper público que retorna uma cópia profunda dos parâmetros no formato JSON Schema (`{"type": "object", "properties": ..., "required": ...}`) para os motores OpenAI e Anthropic.
+* <VersionBadge version="0.4.0" status="released" /> **`ToolSchemaError` Imediato em Uniões Não Mapeáveis:** Lançado imediatamente quando a ferramenta é criada se uma anotação de união contém um membro sem mapeamento concreto de esquema (por exemplo `CustomClass | None`, `BaseModel | None` ou `int | datetime`). Anotações desconhecidas fora de uniões e parâmetros sem anotação continuam recorrendo a `"STRING"` / `"string"`.
+* <VersionBadge version="0.4.0" status="released" /> **Tipagem Estática com `@overload` e `Tool.clone()`:** `@tool` e `@agent.tool` oferecem assinaturas `@overload` que retornam `Tool`, e `Tool.clone(validate_args=...)` cria uma cópia rasa isolada quando a ferramenta é compartilhada entre agentes.
+* <VersionBadge version="0.4.0" status="released" /> **Exclusão de Varargs:** Argumentos `*args` e `**kwargs` são automaticamente omitidos dos esquemas de parâmetros.
 
 ---
 
@@ -180,7 +184,7 @@ O `chatflow-agent` isola falhas de ferramentas dentro do turno de execução. Se
    ```
 3. Um registro `turn.tool_error` com o mesmo `trace_id` é gravado no log `chatflow_agent.runner`. Desde a `0.5.0`, esse `trace_id` é o `turn_id` do turno, e o registro informa as classes de exceção sem o texto da exceção nem stack trace. Nada sobre a exceção é exposto ao modelo. Em vez de interromper a conversa, o agente ativo recebe apenas o erro genérico e pode tentar outra abordagem, informar o usuário ou transferir para uma fila de suporte humano. Se o modelo precisar de uma explicação específica, faça a ferramenta **retornar** uma mensagem curta e segura para o usuário em vez de lançar uma exceção.
 
-<VersionBadge version="0.5.2" status="beta" /> Um resultado que não pode ser codificado como JSON, por exemplo com uma referência circular ou uma chave de dicionário que não é string, é tratado da mesma forma: a ferramenta já foi executada, o modelo recebe um `ToolResult` de erro com o `trace_id` e o turno continua. Antes da `0.5.2`, isso fazia o turno inteiro lançar `JsonCodecError`.
+<VersionBadge version="0.5.2" status="beta" /> Um resultado que não pode ser codificado como JSON, por exemplo com uma referência circular ou uma chave de dicionário que não é string, é tratado da mesma forma: a ferramenta já foi executada, o modelo recebe um `ToolResult` de erro com o `trace_id` e o turno continua. Antes da `0.5.2`, isso fazia o turno inteiro lançar `JsonCodecError`. Desde a `0.5.3`, isso cobre qualquer falha ao codificar o resultado, como um `__str__` que lança uma exceção.
 
 ---
 

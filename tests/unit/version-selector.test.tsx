@@ -14,7 +14,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 describe('VersionSelector Component Unit Tests', () => {
-  it('renders the Previous Stable track (v0.4) from the pathname with badge and SDK version 0.4.1', () => {
+  it('renders the unsupported track (v0.4) from the pathname with badge and SDK version 0.4.1', () => {
     const html = renderToString(
       <NextIntlClientProvider locale="en" messages={enMessages}>
         <VersionSelector />
@@ -22,7 +22,7 @@ describe('VersionSelector Component Unit Tests', () => {
     );
 
     expect(html).toContain('v0.4');
-    expect(html).toContain('Previous Stable');
+    expect(html).toContain('Unsupported');
     expect(html).toContain('0.4.1');
     expect(html).not.toContain('0.4.0rc1');
     expect(html).not.toContain('RC1');
@@ -31,7 +31,7 @@ describe('VersionSelector Component Unit Tests', () => {
     expect(html).toContain('data-testid="version-selector-trigger"');
   });
 
-  it('renders the Legacy track (v0.3) when currentTrack="v0.3" is passed', () => {
+  it('renders the unsupported track (v0.3) when currentTrack="v0.3" is passed', () => {
     const html = renderToString(
       <NextIntlClientProvider locale="en" messages={enMessages}>
         <VersionSelector currentTrack="v0.3" />
@@ -39,7 +39,7 @@ describe('VersionSelector Component Unit Tests', () => {
     );
 
     expect(html).toContain('v0.3');
-    expect(html).toContain('Legacy');
+    expect(html).toContain('Unsupported');
     expect(html).toContain('0.3.4');
   });
 
@@ -52,7 +52,7 @@ describe('VersionSelector Component Unit Tests', () => {
 
     expect(html).toContain('v0.5');
     expect(html).toContain('Latest / Beta');
-    expect(html).toContain('0.5.2');
+    expect(html).toContain('0.5.3');
     expect(html).toContain('bg-amber-100');
   });
 
@@ -64,7 +64,7 @@ describe('VersionSelector Component Unit Tests', () => {
     );
 
     expect(html).toContain('v0.4');
-    expect(html).toContain('Previous Stable');
+    expect(html).toContain('Sin soporte');
     expect(html).toContain('aria-label="Cambiar versión de la documentación"');
   });
 
@@ -76,7 +76,7 @@ describe('VersionSelector Component Unit Tests', () => {
     );
 
     expect(html).toContain('v0.4');
-    expect(html).toContain('Previous Stable');
+    expect(html).toContain('Sem suporte');
     expect(html).toContain('aria-label="Mudar versão da documentação"');
   });
 });

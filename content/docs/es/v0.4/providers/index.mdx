@@ -1,8 +1,8 @@
 ---
 title: "Visión General de Proveedores de LLM"
 description: "Arquitectura de motores, resolución dinámica de proveedores, políticas de seguridad y ejecución multimodelo en chatflow-agent."
-sourceRevision: "7aa9d9d"
-sourceHash: "cbf2be6c11eae7e55f2a8b9ff6a6a25099e27b39f287152615c070614ffcf7fd"
+sourceRevision: "8d743b5"
+sourceHash: "6936e737bc1ee3bf6ee96fffe793f9d34659f9d248ef5c400c2ebefd2e9962f8"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -153,7 +153,7 @@ local_engine = OpenAIEngine(
 
 Comprender las diferencias arquitectónicas entre versiones facilita la configuración adecuada:
 
-| Área Arquitectónica | Línea Base `v0.3.4` (Estable) | `v0.4.0` y Posteriores |
+| Área Arquitectónica | Línea Base `v0.3.4` | `v0.4.0` y Posteriores |
 | :--- | :--- | :--- |
 | **Entorno del Motor Gemini** | Impulsado por el SDK oficial de Google `google-genai` (`from google import genai`). | **Cero Dependencia Cautiva**: Rediseñado con `httpx` asíncrono nativo directamente contra `https://generativelanguage.googleapis.com/v1beta`. |
 | **Pool de Conexiones** | Conexiones independientes por cada petición. | **Pool de Clientes en el Ciclo de Vida del Runner**: dentro de `async with runner:`, las peticiones a Gemini comparten un único cliente `httpx` agrupado; desde `v0.4.1`, las peticiones de `OpenAIEngine` y `AnthropicEngine` también lo usan. |
@@ -185,7 +185,7 @@ asyncio.run(main())
 
 ## Cambios en `v0.4.1`
 
-<VersionBadge version="0.4.1" status="stable" />
+<VersionBadge version="0.4.1" status="released" />
 
 * **Ajustes de reintento en `OpenAIEngine` y `AnthropicEngine`:** Ambos constructores aceptan, solo por nombre, `max_retries` (predeterminado `3`), `base_delay` (predeterminado `1.0`) y `max_delay` (predeterminado `10.0`). Las llamadas posicionales existentes conservan los valores y la fórmula de espera anteriores, y `0` está permitido en los tres. En `v0.4.0` estos valores eran fijos. `GeminiEngine` ya los aceptaba.
 * **Tiempo total por intento HTTP:** `OpenAIEngine` y `AnthropicEngine` aceptan `attempt_timeout_seconds`, solo por nombre. Con el valor predeterminado, `None`, `timeout` sigue limitando por separado cada operación de conexión, lectura, escritura y pool, así que una respuesta que llega de a poco puede superarlo. Un valor positivo limita el tiempo total de cada intento (sin contar la espera entre reintentos); al vencer, el intento se cancela y se lanza `ProviderError` sin reintentar. Los clientes creados por el motor se cierran; un `http_client` inyectado queda abierto. `GeminiEngine(timeout_seconds=...)` ya limitaba el tiempo total de cada intento.

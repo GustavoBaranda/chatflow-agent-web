@@ -1,8 +1,8 @@
 ---
 title: "Visão Geral dos Provedores de LLM"
 description: "Arquitetura de motores, resolução dinâmica de provedores, metadados de uso de tokens, políticas de segurança e execução de múltiplos modelos no chatflow-agent."
-sourceRevision: "9ae258f"
-sourceHash: "c6bdf58df4238b3467e19ecb6d52010ea100b97ebb2cfc17ac60e11565e09686"
+sourceRevision: "8d743b5"
+sourceHash: "51108206b072c34edf4232942638bc388ccf1a135787554f05644deeb51fb550"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -165,9 +165,9 @@ safe_id = replacement_tool_call_id(original_id)
 
 ## Matriz de Capacidades dos Provedores
 
-<VersionBadge version="0.5.2" status="beta" />
+<VersionBadge />
 
-Os três motores embutidos compartilham uma interface, mas diferem no transporte, nos timeouts e nos dados que informam. Esta matriz descreve o código dos motores publicado na `0.5.2`; os nomes de modelo em outras partes deste site são exemplos, não uma lista de modelos testados ou certificados.
+Os três motores embutidos compartilham uma interface, mas diferem no transporte, nos timeouts e nos dados que informam. Esta matriz descreve o código dos motores publicado na `%SDK_VERSION%`; os nomes de modelo em outras partes deste site são exemplos, não uma lista de modelos testados ou certificados.
 
 | | `GeminiEngine` | `OpenAIEngine` | `AnthropicEngine` |
 | :--- | :--- | :--- | :--- |
@@ -251,7 +251,7 @@ local_engine = OpenAIEngine(
 
 Compreender as diferenças arquiteturais entre as versões ajuda a escolher a configuração ideal:
 
-| Área Arquitetural | Linha Base `v0.3.4` (Estável) | `v0.4.0` e Posteriores |
+| Área Arquitetural | Linha Base `v0.3.4` | `v0.4.0` e Posteriores |
 | :--- | :--- | :--- |
 | **Runtime do Gemini Engine** | Baseado no SDK `google-genai` do Google (`from google import genai`). | **Zero Bloqueio de SDK**: Reformulado com `httpx` assíncrono nativo diretamente contra `https://generativelanguage.googleapis.com/v1beta`. |
 | **Pools de Conexões** | Handles de conexão separados por requisição. | **Pool de Clientes no Ciclo de Vida do Runner**: dentro de `async with runner:`, as requisições Gemini compartilham um único cliente `httpx` em pool; desde a `v0.4.1`, as requisições do `OpenAIEngine` e do `AnthropicEngine` também o usam. |
@@ -283,7 +283,7 @@ asyncio.run(main())
 
 ## Mudanças na `v0.4.1`
 
-<VersionBadge version="0.4.1" status="stable" />
+<VersionBadge version="0.4.1" status="released" />
 
 * **Configurações de nova tentativa no `OpenAIEngine` e no `AnthropicEngine`:** Os dois construtores aceitam, somente nomeados, `max_retries` (padrão `3`), `base_delay` (padrão `1.0`) e `max_delay` (padrão `10.0`). As chamadas posicionais existentes mantêm os padrões e a fórmula de espera anteriores, e `0` é permitido nos três. Na `v0.4.0` esses valores eram fixos. O `GeminiEngine` já os aceitava.
 * **Tempo total por tentativa HTTP:** `OpenAIEngine` e `AnthropicEngine` aceitam `attempt_timeout_seconds`, somente nomeado. Com o padrão, `None`, `timeout` continua limitando separadamente cada operação de conexão, leitura, escrita e pool, então uma resposta que chega aos poucos pode ultrapassá-lo. Um valor positivo limita o tempo total de cada tentativa (sem contar a espera entre novas tentativas); ao expirar, a tentativa é cancelada e `ProviderError` é lançado sem nova tentativa. Clientes criados pelo motor são fechados; um `http_client` injetado continua aberto. `GeminiEngine(timeout_seconds=...)` já limitava o tempo total de cada tentativa.

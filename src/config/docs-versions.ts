@@ -7,19 +7,15 @@
 
 export type DocVersionTrack = 'v0.5' | 'v0.4' | 'v0.3';
 
-export type DocReleaseStatus = 'stable' | 'beta' | 'prerelease' | 'legacy';
+export type DocReleaseStatus = 'beta' | 'prerelease' | 'unsupported';
 
 export interface DocVersionConfig {
   /** Identifier used in URLs and file trees (e.g., 'v0.4') */
   track: DocVersionTrack;
   /** Exact published release of chatflow-agent on PyPI */
   sdkVersion: string;
-  /** Release classification: 'stable' for latest production, 'beta' for a release the SDK labels Beta, 'legacy' for previous stable */
+  /** Release classification: 'beta' for the current line, 'unsupported' for lines that no longer receive fixes */
   status: DocReleaseStatus;
-  /** Human-readable display label */
-  label: string;
-  /** Compact badge label (e.g., 'Latest / Beta', 'Previous Stable') */
-  badgeLabel: string;
   /** Whether this track is the default track (served by unversioned /docs routes) */
   isDefault: boolean;
   /**
@@ -47,47 +43,41 @@ export const DEFAULT_DOC_TRACK: DocVersionTrack = 'v0.5';
  */
 export const DEFAULT_DOCS_HREF = `/docs/${DEFAULT_DOC_TRACK}`;
 /** Previous release line, kept selectable after the default track moved on. */
-export const PREVIOUS_STABLE_TRACK: DocVersionTrack = 'v0.4';
+export const PREVIOUS_DOC_TRACK: DocVersionTrack = 'v0.4';
 
 export const DOC_VERSIONS: Record<DocVersionTrack, DocVersionConfig> = {
   'v0.5': {
     track: 'v0.5',
-    sdkVersion: '0.5.2',
+    sdkVersion: '0.5.3',
     status: 'beta',
-    label: 'v0.5.2 — Latest / Beta',
-    badgeLabel: 'Latest / Beta',
     isDefault: true,
     isPublic: true,
     routePrefix: 'v0.5',
-    installCommand: 'pip install chatflow-agent==0.5.2',
+    installCommand: 'pip install chatflow-agent==0.5.3',
     supportedLocales: ['en', 'es', 'pt-BR'] as const,
-    description: 'Latest release, labeled Beta by the SDK, targeting published SDK v0.5.2.',
+    description: 'Latest release, labeled Beta by the SDK, targeting published SDK v0.5.3.',
   },
   'v0.4': {
     track: 'v0.4',
     sdkVersion: '0.4.1',
-    status: 'stable',
-    label: 'v0.4.1 — Previous Stable',
-    badgeLabel: 'Previous Stable',
+    status: 'unsupported',
     isDefault: false,
     isPublic: true,
     routePrefix: 'v0.4',
     installCommand: 'pip install chatflow-agent==0.4.1',
     supportedLocales: ['en', 'es', 'pt-BR'] as const,
-    description: 'Last release labeled Production/Stable by the SDK, targeting published SDK v0.4.1.',
+    description: 'Last release of the 0.4 line, no longer supported, targeting published SDK v0.4.1.',
   },
   'v0.3': {
     track: 'v0.3',
     sdkVersion: '0.3.4',
-    status: 'legacy',
-    label: 'v0.3.4 — Legacy',
-    badgeLabel: 'Legacy',
+    status: 'unsupported',
     isDefault: false,
     isPublic: true,
     routePrefix: 'v0.3',
     installCommand: 'pip install chatflow-agent==0.3.4',
     supportedLocales: ['en', 'es', 'pt-BR'] as const,
-    description: 'Previous stable release targeting published SDK v0.3.4 and compatible patches 0.3.0–0.3.4.',
+    description: 'Last release of the 0.3 line, no longer supported, targeting published SDK v0.3.4 and compatible patches 0.3.0–0.3.4.',
   },
 } as const;
 

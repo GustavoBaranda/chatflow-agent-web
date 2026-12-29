@@ -1,8 +1,8 @@
 ---
 title: Visión General de la Documentación
-description: Documentación técnica oficial para chatflow-agent v0.4.1 (Última Estable) — el framework asíncrono y ligero en Python para flujos conversacionales multi-agente.
-sourceRevision: "9ae258f"
-sourceHash: "577387df821df5c956db07243edac8468f3596b8027fd07a5a7b7ac2f06f6cd9"
+description: Documentación técnica oficial para chatflow-agent v0.4.1 — el framework asíncrono y ligero en Python para flujos conversacionales multi-agente.
+sourceRevision: "e1fcf59"
+sourceHash: "d699accd13297b76378f1721f92bbf198c37604281be4173f35d0c3dcc3119d5"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -11,18 +11,18 @@ import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
 import { VersionBadge } from '@/components/docs/VersionBadge';
 
 <div className="mb-4 flex flex-wrap items-center gap-2">
-  <VersionBadge version="0.4.1" status="stable" />
+  <VersionBadge version="0.4.1" status="released" />
   <span className="text-xs text-slate-500 dark:text-slate-400">Python &gt;= 3.10 • Licencia MIT • Autor: Gustavo Baranda</span>
 </div>
 
 **`chatflow-agent`** es un framework Python open-source, ligero y asíncrono diseñado para orquestar agentes conversacionales de IA, llamadas a funciones validadas en tiempo de ejecución, transferencias (*handoffs*) multi-agente y pipelines de mensajería multicanal sin la sobrecarga de frameworks monolíticos.
 
-<Callout type="info" title="chatflow-agent v0.4.1 — Última Versión Estable">
-Estás consultando la documentación oficial de **`chatflow-agent` `v0.4.1` (`Última Estable`)**. Entre las capacidades clave de la línea `0.4` se incluyen validación Pydantic de argumentos de herramientas activada por defecto (`validate_args=True` y `ToolArgumentValidationError`), transporte REST directo de Gemini vía `httpx` (eliminando la dependencia `google-genai`), reversión transaccional completa de turnos (historial, agente activo y metadatos ante excepciones, cancelaciones y timeouts), prevención de deadlocks por reentrancia (`ReentrantTurnError` y `Runner.spawn_turn()`), `Runner.reset_session_async()` seguro para la sesión, SQLite persistente en memoria (`db_path=":memory:"`) y validación estricta `ConfigurationError`. ¿Actualizás desde `v0.3.4`? Consultá [Novedades en 0.4.0](/es/docs/v0.4/getting-started/whats-new) y la [Guía de Migración (0.3.4 → 0.4.0)](/es/docs/v0.4/getting-started/migration).
+<Callout type="warn" title="La línea 0.4 ya no tiene soporte">
+Esta documentación cubre `chatflow-agent` `0.4.1`, la última versión de la línea `0.4`, que ya no recibe correcciones. La última versión es la `%SDK_VERSION%` (Beta), con cambios incompatibles respecto a `0.4.x`, y un `pip install chatflow-agent` sin versión fija la instala. Fija `chatflow-agent==0.4.1` para seguir estas páginas. Antes de actualizar, lee el [historial de versiones](/es/changelog) y la [guía de migración a 0.5](https://github.com/GustavoBaranda/chatflow-agent/blob/v%SDK_VERSION%/docs/es/MIGRATION_0.5.md).
 </Callout>
 
-<Callout type="warn" title="chatflow-agent 0.5.2 (Beta) ya está disponible">
-`chatflow-agent` `0.5.2` se publicó el 25 de diciembre de 2026 como versión Beta con cambios incompatibles, y un `pip install chatflow-agent` sin versión fija ahora la instala. Esta documentación cubre `0.4.1`: fijá `chatflow-agent==0.4.1` para seguirla. Consultá el [historial de versiones](/es/changelog#v0.5.2) y la [guía de migración a 0.5](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.2/docs/MIGRATION_0.5.md) para ver qué cambió.
+<Callout type="info" title="Qué incluye la línea 0.4">
+Entre las capacidades clave de la línea `0.4` se incluyen validación Pydantic de argumentos de herramientas activada por defecto (`validate_args=True` y `ToolArgumentValidationError`), transporte REST directo de Gemini vía `httpx` (eliminando la dependencia `google-genai`), reversión transaccional completa de turnos (historial, agente activo y metadatos ante excepciones, cancelaciones y timeouts), prevención de deadlocks por reentrancia (`ReentrantTurnError` y `Runner.spawn_turn()`), `Runner.reset_session_async()` seguro para la sesión, SQLite persistente en memoria (`db_path=":memory:"`) y validación estricta `ConfigurationError`. ¿Actualizas desde `v0.3.4`? Consulta [Novedades en 0.4.0](/es/docs/v0.4/getting-started/whats-new) y la [Guía de Migración (0.3.4 → 0.4.0)](/es/docs/v0.4/getting-started/migration).
 </Callout>
 
 ## Arquitectura del Sistema de un Vistazo
@@ -69,8 +69,8 @@ Estás consultando la documentación oficial de **`chatflow-agent` `v0.4.1` (`Ú
 
 ## Instalación Rápida
 
-<Tabs items={['pip (Estable)', 'uv', 'Con Extras de Canales']}>
-  <Tab value="pip (Estable)">
+<Tabs items={['pip', 'uv', 'Con Extras de Canales']}>
+  <Tab value="pip">
 ```bash
 pip install chatflow-agent==0.4.1
 ```

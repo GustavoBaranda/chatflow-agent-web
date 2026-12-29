@@ -4,16 +4,17 @@ import { renderToString } from 'react-dom/server';
 import { VersionBadge } from '@/components/docs/VersionBadge';
 
 describe('VersionBadge Component', () => {
-  it('renders the default badge for the default track release (0.5.2, labeled Beta)', () => {
+  it('renders the default badge for the default track release (0.5.3, labeled Beta)', () => {
     const html = renderToString(<VersionBadge />);
-    expect(html).toContain('Beta (0.5.2)');
+    expect(html).toContain('Beta (0.5.3)');
     expect(html).toContain('bg-amber-50');
   });
 
-  it('renders explicit stable badge for 0.3.4', () => {
-    const html = renderToString(<VersionBadge version="0.3.4" status="stable" />);
-    expect(html).toContain('Stable (0.3.4)');
-    expect(html).toContain('bg-emerald-50');
+  it('renders a neutral badge for the release that introduced a feature', () => {
+    const html = renderToString(<VersionBadge version="0.3.4" status="released" />);
+    expect(html).toContain('v0.3.4');
+    expect(html).not.toContain('Stable');
+    expect(html).toContain('bg-slate-100');
   });
 
   it('renders deprecated badge when status is deprecated', () => {
@@ -23,14 +24,14 @@ describe('VersionBadge Component', () => {
   });
 
   it('renders a beta badge for releases published with the Beta label', () => {
-    const html = renderToString(<VersionBadge version="0.5.2" status="beta" />);
-    expect(html).toContain('Beta (0.5.2)');
+    const html = renderToString(<VersionBadge version="0.5.3" status="beta" />);
+    expect(html).toContain('Beta (0.5.3)');
     expect(html).toContain('bg-amber-50');
     expect(html).not.toContain('Stable');
   });
 
   it('renders custom children when provided', () => {
-    const html = renderToString(<VersionBadge version="0.4.0" status="stable">New in v0.4.0</VersionBadge>);
+    const html = renderToString(<VersionBadge version="0.4.0" status="released">New in v0.4.0</VersionBadge>);
     expect(html).toContain('New in v0.4.0');
   });
 });

@@ -4,7 +4,7 @@ import { useState, useRef, useEffect, useId, useCallback } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { ChevronDown, Check, GitBranch, Sparkles, CheckCircle2, FlaskConical } from 'lucide-react';
+import { ChevronDown, Check, GitBranch, Sparkles, Archive, FlaskConical } from 'lucide-react';
 import {
   PUBLIC_DOC_TRACKS,
   detectTrackFromPathname,
@@ -84,10 +84,10 @@ export function VersionSelector({ className = '', currentTrack }: VersionSelecto
                 ? 'bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300'
                 : activeConfig.status === 'beta'
                   ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
-                  : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                  : 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
             }`}
           >
-            {activeConfig.badgeLabel}
+            {t(`status.${activeConfig.status}`)}
           </span>
           <span className="text-[11px] text-muted-foreground truncate hidden sm:inline">
             ({activeConfig.sdkVersion})
@@ -140,9 +140,9 @@ export function VersionSelector({ className = '', currentTrack }: VersionSelecto
                       ) : config.status === 'beta' ? (
                         <FlaskConical className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 shrink-0" aria-hidden="true" />
                       ) : (
-                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
+                        <Archive className="h-3.5 w-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
                       )}
-                      <span className="font-semibold text-foreground">{config.label}</span>
+                      <span className="font-semibold text-foreground">{config.track}</span>
                     </div>
                     <span className="text-[11px] text-muted-foreground ps-5.5">
                       SDK {config.sdkVersion}
@@ -156,10 +156,10 @@ export function VersionSelector({ className = '', currentTrack }: VersionSelecto
                           ? 'bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300'
                           : config.status === 'beta'
                             ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
-                            : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                            : 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
                       }`}
                     >
-                      {config.badgeLabel}
+                      {t(`status.${config.status}`)}
                     </span>
                     {isSelected && (
                       <Check className="h-3.5 w-3.5 text-primary shrink-0" aria-hidden="true" />

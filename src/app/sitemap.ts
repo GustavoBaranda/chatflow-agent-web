@@ -6,7 +6,7 @@ import {
   isGenuineTranslation,
   resolveDocSeo,
 } from '@/config/docs-seo';
-import { DEFAULT_DOC_TRACK, PREVIOUS_STABLE_TRACK, PUBLIC_DOC_TRACKS } from '@/config/docs-versions';
+import { DEFAULT_DOC_TRACK, PREVIOUS_DOC_TRACK, PUBLIC_DOC_TRACKS } from '@/config/docs-versions';
 import { hasChangelogTranslation } from '@/lib/changelog';
 
 /**
@@ -14,7 +14,7 @@ import { hasChangelogTranslation } from '@/lib/changelog';
  *
  * Adheres strictly to the platform SEO policy:
  * - Only indexable, canonical URLs are included.
- * - Stable v0.3 documentation is included.
+ * - v0.3 documentation is included.
  * - Genuine Spanish and Brazilian Portuguese translations are included.
  * - Excludes prerelease v0.4 documentation (noindex).
  * - Excludes untranslated English fallback pages under localized URLs (noindex).
@@ -71,7 +71,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     if (track === DEFAULT_DOC_TRACK) {
       return { track, overviewPriority: 0.9, pagePriority: 0.8, changeFrequency: 'weekly' as const };
     }
-    if (track === PREVIOUS_STABLE_TRACK) {
+    if (track === PREVIOUS_DOC_TRACK) {
       return { track, overviewPriority: 0.6, pagePriority: 0.5, changeFrequency: 'monthly' as const };
     }
     return { track, overviewPriority: 0.4, pagePriority: 0.3, changeFrequency: 'yearly' as const };

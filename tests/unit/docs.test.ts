@@ -5,12 +5,12 @@ describe('Documentation Engine & Source Loader', () => {
   it('should load authoritative English index pages for both v0.4 and v0.3', () => {
     const v04Page = source.getPage(['v0.4'], 'en');
     expect(v04Page).toBeDefined();
-    expect(v04Page?.data.title).toContain('v0.4 Stable');
+    expect(v04Page?.data.title).toContain('(v0.4)');
     expect(v04Page?.url).toBe('/en/docs/v0.4');
 
     const v03Page = source.getPage(['v0.3'], 'en');
     expect(v03Page).toBeDefined();
-    expect(v03Page?.data.title).toContain('v0.3 Stable');
+    expect(v03Page?.data.title).toContain('(v0.3)');
     expect(v03Page?.url).toBe('/en/docs/v0.3');
   });
 

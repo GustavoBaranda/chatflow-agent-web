@@ -51,7 +51,7 @@ test.describe('Navigation, Home, and About Suite', () => {
     );
 
     // Release badge with the documented SDK version
-    const badge = page.locator('text=chatflow-agent v0.5.2').first();
+    const badge = page.locator('text=chatflow-agent v0.5.3').first();
     await expect(badge).toBeVisible();
 
     // Primary CTA buttons (no broken internal links)
@@ -82,7 +82,7 @@ test.describe('Navigation, Home, and About Suite', () => {
     await expect(codeShowcase).toContainText(
       'from chatflow_agent import Agent, Runner, SQLiteSessionStore',
     );
-    await expect(codeShowcase).toContainText('chatflow-agent v0.5.2');
+    await expect(codeShowcase).toContainText('chatflow-agent v0.5.3');
 
     // Quickstart deep-link
     const quickstartLink = codeShowcase.locator(

@@ -1,8 +1,8 @@
 ---
 title: "Novedades en 0.5"
 description: Resumen de chatflow-agent 0.5.0 (Beta) — MaxIterationsError, registros de turno con turn_id, TurnUsage, ScriptedEngine, turn_timeout en CLIChannel, reglas de sesión más estrictas y el extra webhook obsoleto.
-sourceRevision: "9ae258f"
-sourceHash: "6aa1a49ae92ff62f5bf7c4d1311da741519881add3ced002cff392b90f4c2d95"
+sourceRevision: "8d743b5"
+sourceHash: "24c33304e1cd97ac261bc507bfcbd984a57b424d291d040416a62bca9a6a24c0"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -19,6 +19,18 @@ import { VersionBadge } from '@/components/docs/VersionBadge';
 <Callout type="warn" title="Cambios incompatibles">
 Dos cambios pueden romper código existente: agotar las iteraciones de herramientas ahora lanza `MaxIterationsError`, y los metadatos de `SQLiteSessionStore` rechazan números no finitos. Además, los almacenes de sesión personalizados que se usan con `WhatsAppChannel` deben implementar la deduplicación de mensajes. Lee la [guía de migración](/docs/v0.5/getting-started/migration) antes de actualizar.
 </Callout>
+
+## Versión de Corrección `0.5.3`
+
+<VersionBadge version="0.5.3" status="beta" />
+
+`0.5.3` se publicó el 29 de diciembre de 2026 con correcciones para la Beta `0.5`. No agrega, elimina ni renombra ningún nombre público, parámetro ni valor por defecto.
+
+* **`Runner.run()` espera los turnos encolados con `spawn_turn()`** en lugar de cancelarlos, así que puede tardar más en retornar. `run_async()` no cambia. Consulta [Turnos Posteriores con `run()`](/docs/v0.5/guides/runner-lifecycle#turnos-posteriores-con-run).
+* **El modelo puede llamar a herramientas con parámetros solo posicionales.** Consulta [Parámetros Solo Posicionales](/docs/v0.5/guides/tools#parámetros-solo-posicionales).
+* **Cualquier fallo al codificar el resultado de una herramienta se convierte en un error de herramienta** en lugar de hacer fallar el turno. Consulta [Aislamiento de Errores y Tolerancia a Fallos](/docs/v0.5/guides/tools#aislamiento-de-errores-y-tolerancia-a-fallos).
+* **Un commit fallido de SQLite restaura la sesión una sola vez,** así que ya no borra mensajes escritos por otro contexto.
+* **`WhatsAppChannel` rechaza los webhooks con HTTP 403** cuando `app_secret` queda vacío después de crear el canal, y sus logs ya no contienen IDs de mensaje sin procesar. Consulta [Integración con WhatsApp](/docs/v0.5/integrations/whatsapp).
 
 ## Versión de Corrección `0.5.2`
 
@@ -147,7 +159,7 @@ Estos cambios afectan a cómo se publica y mantiene el SDK, no a su API:
 | `ScriptedEngine`, `ScriptExhaustedError`, `reply`, `call_tool`, `call_tools`, `handoff_to`, `fail` | `chatflow_agent.testing` | Utilidades de prueba |
 | `BaseSessionStore.supports_message_dedup` | `chatflow_agent` | Atributo de clase |
 
-Las notas completas de la versión, con las referencias a los issues, están en el [historial de versiones](/es/changelog#v0.5.2) y en el [CHANGELOG del SDK](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.2/CHANGELOG.md).
+Las notas completas de la versión, con las referencias a los issues, están en el [historial de versiones](/es/changelog) y en el [CHANGELOG del SDK](https://github.com/GustavoBaranda/chatflow-agent/blob/v%SDK_VERSION%/CHANGELOG.md).
 
 <Cards>
   <Card title="Migración de 0.4.x a 0.5" href="/es/docs/v0.5/getting-started/migration">

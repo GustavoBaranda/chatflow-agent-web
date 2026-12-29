@@ -1,17 +1,48 @@
 ---
 title: Historial de versiones
-description: Historial de versiones del SDK de Python chatflow-agent, desde la última versión estable hasta la primera publicación, con notas de actualización para cada línea.
-sourceRevision: "9d2acc8"
-sourceHash: "1cb9d59d445dd715ca8a7c43898b7322fe4d1106590d28e048d560b9b9300bba"
+description: Historial de versiones del SDK de Python chatflow-agent, desde la última versión hasta la primera publicación, con notas de actualización para cada línea.
+sourceRevision: "8d743b5"
+sourceHash: "4eccb5a662df52fc069d513f927f8e97be8eed9a526e1490c86f1d7494ccf87e"
 ---
 
-Versiones de `chatflow-agent` publicadas en PyPI, de la más reciente a la más antigua; no se listan las compilaciones publicadas antes de una versión final. Cada entrada resume qué cambió y, cuando hace falta, qué revisar antes de actualizar. El registro técnico completo, con referencias a issues y pull requests y el reconocimiento a cada colaborador, está en el [changelog del SDK en GitHub](https://github.com/GustavoBaranda/chatflow-agent/blob/v0.5.2/CHANGELOG.md).
+Versiones de `chatflow-agent` publicadas en PyPI, de la más reciente a la más antigua; no se listan las compilaciones publicadas antes de una versión final. Cada entrada resume qué cambió y, cuando hace falta, qué revisar antes de actualizar. El registro técnico completo, con referencias a issues y pull requests y el reconocimiento a cada colaborador, está en el [changelog del SDK en GitHub](https://github.com/GustavoBaranda/chatflow-agent/blob/v%SDK_VERSION%/CHANGELOG.md).
 
 ## Línea 0.5
 
+<Release version="0.5.3" date="2026-12-29">
+
+Correcciones para la Beta `0.5`. No se agregó, eliminó ni renombró ningún nombre público, parámetro ni valor por defecto, pero `Runner.run()` puede tardar más en retornar.
+
+#### Cambios
+
+- `Runner.run()` espera los turnos encolados con `spawn_turn()` en lugar de cancelarlos, y sigue devolviendo la respuesta del primer turno. Si defines `turn_timeout`, también limita esa espera. `run_async()` no cambia.
+
+#### Correcciones
+
+- El modelo puede llamar a herramientas que tienen parámetros solo posicionales.
+- Cualquier fallo al codificar el resultado de una herramienta se convierte en un error de herramienta en lugar de hacer fallar todo el turno.
+- Un commit fallido de SQLite restaura la sesión una sola vez. Una segunda restauración podía borrar mensajes escritos por otro contexto.
+
+#### Seguridad
+
+- `WhatsAppChannel` rechaza los webhooks con HTTP 403 cuando `app_secret` queda vacío después de crear el canal y `verify_signature=True`. Antes se aceptaban peticiones sin firma.
+- Los logs de WhatsApp muestran una referencia corta en lugar del ID de mensaje sin procesar, y los errores de envío enmascaran el número del destinatario.
+
+#### Problemas conocidos
+
+- Un agente sin `model` que usa un `OpenAIEngine` o un `AnthropicEngine` explícito sigue enviando el modelo de Gemini por defecto. Pasa `model`.
+- Dos instancias de `Runner` con grafos de agentes distintos sobre un mismo `SQLiteSessionStore` pueden cambiar cada una el agente activo de la otra. Usa un almacén por `Runner`.
+
+#### Qué revisar al actualizar desde 0.5.2
+
+- Si tus herramientas llaman a `spawn_turn()` y usas `Runner.run()` o `CLIChannel`, define `turn_timeout` para limitar la espera.
+- Si buscas en los logs de WhatsApp por `wamid`, busca los primeros 12 caracteres hexadecimales de su hash SHA-256.
+
+</Release>
+
 <Release version="0.5.2" date="2026-12-25">
 
-Correcciones para la Beta `0.5`. No se eliminó ni se renombró ningún nombre público, parámetro ni valor por defecto, pero varios caminos de fallo se comportan de otra manera. Este sitio documenta `0.5.2` en la línea `v0.5`.
+Correcciones para la Beta `0.5`. No se eliminó ni se renombró ningún nombre público, parámetro ni valor por defecto, pero varios caminos de fallo se comportan de otra manera.
 
 #### Cambios
 
@@ -34,14 +65,14 @@ Correcciones para la Beta `0.5`. No se eliminó ni se renombró ningún nombre p
 
 #### Problemas conocidos
 
-- Un agente sin `model` que usa un `OpenAIEngine` o un `AnthropicEngine` explícito sigue enviando el modelo de Gemini por defecto. Pasá `model`.
-- Dos instancias de `Runner` con grafos de agentes distintos sobre un mismo `SQLiteSessionStore` pueden cambiar cada una el agente activo de la otra. Usá un almacén por `Runner`.
+- Un agente sin `model` que usa un `OpenAIEngine` o un `AnthropicEngine` explícito sigue enviando el modelo de Gemini por defecto. Pasa `model`.
+- Dos instancias de `Runner` con grafos de agentes distintos sobre un mismo `SQLiteSessionStore` pueden cambiar cada una el agente activo de la otra. Usa un almacén por `Runner`.
 
 #### Qué revisar al actualizar desde 0.5.1
 
-- Manejá `ProviderError` donde una respuesta del modelo pueda quedar truncada o ser rechazada.
-- Revisá el código y las pruebas que esperan que se ejecuten herramientas después de una transferencia en la misma respuesta.
-- Si monitoreás el webhook de WhatsApp, una escritura de deduplicación fallida ahora devuelve un cuerpo JSON con `messages_queued`.
+- Maneja `ProviderError` donde una respuesta del modelo pueda quedar truncada o ser rechazada.
+- Revisa el código y las pruebas que esperan que se ejecuten herramientas después de una transferencia en la misma respuesta.
+- Si monitoreas el webhook de WhatsApp, una escritura de deduplicación fallida ahora devuelve un cuerpo JSON con `messages_queued`.
 
 </Release>
 
@@ -53,7 +84,7 @@ Correcciones para la Beta `0.5`. Un cambio puede romper código existente: un `A
 
 - `Agent` lanza `ConfigurationError` cuando se crea con un `provider` que no sea Gemini o con una `base_url` y sin `model`. Las versiones anteriores enviaban el modelo de Gemini por defecto a ese proveedor.
 - El modelo de Gemini por defecto es `gemini-3.5-flash-lite`. Google apagó `gemini-2.5-flash` el 1 de diciembre de 2026.
-- `WhatsAppChannel` usa la Graph API `v26.0` por defecto. Meta retira `v21.0` el 21 de enero de 2027; pasá `api_version` para fijar otra versión.
+- `WhatsAppChannel` usa la Graph API `v26.0` por defecto. Meta retira `v21.0` el 21 de enero de 2027; pasa `api_version` para fijar otra versión.
 
 #### Correcciones
 
@@ -62,18 +93,18 @@ Correcciones para la Beta `0.5`. Un cambio puede romper código existente: un `A
 
 #### Problemas conocidos
 
-- Un agente sin `model` que usa un `OpenAIEngine` o un `AnthropicEngine` explícito, mediante `Agent(engine=...)` o `Runner(engine=...)`, sigue enviando el modelo de Gemini por defecto. Pasá `model`.
+- Un agente sin `model` que usa un `OpenAIEngine` o un `AnthropicEngine` explícito, mediante `Agent(engine=...)` o `Runner(engine=...)`, sigue enviando el modelo de Gemini por defecto. Pasa `model`.
 
 #### Qué revisar al actualizar desde 0.5.0
 
-- Definí `model` en cada agente que tenga un `provider` que no sea Gemini, una `base_url` o su propio motor de OpenAI o Anthropic.
-- Si dependés de una versión específica de la Graph API, pasá `api_version` a `WhatsAppChannel`.
+- Define `model` en cada agente que tenga un `provider` que no sea Gemini, una `base_url` o su propio motor de OpenAI o Anthropic.
+- Si dependes de una versión específica de la Graph API, pasa `api_version` a `WhatsAppChannel`.
 
 </Release>
 
 <Release version="0.5.0" date="2026-12-21">
 
-Versión Beta con cambios incompatibles. El SDK ahora clasifica el proyecto como `Development Status :: 4 - Beta`. `0.4.1` sigue documentada en la línea `v0.4`. Leé la [guía de migración de 0.4.x a 0.5](/es/docs/v0.5/getting-started/migration) antes de actualizar.
+Versión Beta con cambios incompatibles. El SDK ahora clasifica el proyecto como `Development Status :: 4 - Beta`. `0.4.1` sigue documentada en la línea `v0.4`. Lee la [guía de migración de 0.4.x a 0.5](/es/docs/v0.5/getting-started/migration) antes de actualizar.
 
 #### Cambios incompatibles desde 0.4.x
 
@@ -93,7 +124,7 @@ Versión Beta con cambios incompatibles. El SDK ahora clasifica el proyecto como
 
 #### Obsoleto
 
-- El extra `webhook` instala los mismos paquetes que `whatsapp`. Sigue disponible en `0.5.x` y se eliminará en `0.6.0`; usá `chatflow-agent[whatsapp]` o instalá `fastapi` y `uvicorn` directamente.
+- El extra `webhook` instala los mismos paquetes que `whatsapp`. Sigue disponible en `0.5.x` y se eliminará en `0.6.0`; usa `chatflow-agent[whatsapp]` o instala `fastapi` y `uvicorn` directamente.
 
 #### Correcciones
 
@@ -101,10 +132,10 @@ Versión Beta con cambios incompatibles. El SDK ahora clasifica el proyecto como
 
 #### Qué revisar al actualizar desde 0.4.1
 
-- Manejá `MaxIterationsError` donde un turno pueda agotar las iteraciones de herramientas.
+- Maneja `MaxIterationsError` donde un turno pueda agotar las iteraciones de herramientas.
 - No guardes `NaN` ni `Infinity` en los metadatos de `SQLiteSessionStore`.
 - Un almacén de sesiones personalizado que se use con `WhatsAppChannel` debe implementar ambos métodos de deduplicación; si no, el webhook responde HTTP 500.
-- Reemplazá el extra `webhook` antes de `0.6.0`.
+- Reemplaza el extra `webhook` antes de `0.6.0`.
 
 </Release>
 
@@ -135,15 +166,15 @@ Versión Beta con cambios incompatibles. El SDK ahora clasifica el proyecto como
 
 #### Qué revisar al actualizar desde 0.4.0
 
-- `dedup_ttl_hours=0`, los valores negativos y los strings numéricos como `"48"` ahora lanzan `ConfigurationError`. Convertí los valores que leas de variables de entorno, por ejemplo con `float(...)`.
+- `dedup_ttl_hours=0`, los valores negativos y los strings numéricos como `"48"` ahora lanzan `ConfigurationError`. Convierte los valores que leas de variables de entorno, por ejemplo con `float(...)`.
 - Usar la misma sesión de `SessionStore` desde más de un bucle de eventos ahora lanza `CrossLoopTurnError`.
-- Los motores registrados con `BaseEngine.register()` en lugar de heredar de `BaseEngine` siguen funcionando en ejecución, pero los verificadores de tipos estáticos los rechazan. Heredá de `BaseEngine` o usá `cast(BaseEngine, engine)`.
+- Los motores registrados con `BaseEngine.register()` en lugar de heredar de `BaseEngine` siguen funcionando en ejecución, pero los verificadores de tipos estáticos los rechazan. Hereda de `BaseEngine` o usa `cast(BaseEngine, engine)`.
 
 </Release>
 
 <Release version="0.4.0" date="2026-11-22">
 
-Primera versión estable de la línea 0.4. Reúne todos los cambios probados antes de la versión final; el historial de cada compilación está en el changelog del SDK en GitHub.
+Primera versión final de la línea 0.4. El SDK la publicó con la etiqueta `Production/Stable`; la línea `0.4` ya no tiene soporte. Reúne todos los cambios probados antes de la versión final; el historial de cada compilación está en el changelog del SDK en GitHub.
 
 #### Destacados
 
@@ -159,15 +190,15 @@ Primera versión estable de la línea 0.4. Reúne todos los cambios probados ant
 #### Cambios incompatibles desde 0.3.x
 
 1. Se eliminó la dependencia `google-genai`. `GeminiEngine` requiere una clave de API de Gemini explícita y ya no recurre a Vertex AI ni a Application Default Credentials.
-2. Se eliminó `GeminiEngine.client`. Usá `http_client=` en su lugar.
+2. Se eliminó `GeminiEngine.client`. Usa `http_client=` en su lugar.
 3. Dos instancias distintas de `Agent` con el mismo `name` en un grafo lanzan `ValueError` en lugar de reemplazarse en silencio.
 4. `WhatsAppChannel` ya no acepta `dedup_ttl_hours`; se configura en el almacén de sesiones. `max_body_size`, `enable_docs` y `queue_timeout_seconds` son solo por nombre.
 
 #### Qué revisar al actualizar desde 0.3.4
 
-- Leé la [guía de migración](/es/docs/v0.4/getting-started/migration), con ejemplos de código para cada cambio incompatible.
+- Lee la [guía de migración](/es/docs/v0.4/getting-started/migration), con ejemplos de código para cada cambio incompatible.
 - `WhatsAppChannel(llm_timeout_seconds=...)` ahora vale `120.0` por defecto en lugar de `30.0`.
-- Llamar a `Runner.run()` dentro de un bucle de eventos en ejecución lanza `RuntimeError`; ahí usá `await runner.run_async(...)`.
+- Llamar a `Runner.run()` dentro de un bucle de eventos en ejecución lanza `RuntimeError`; ahí usa `await runner.run_async(...)`.
 
 #### Limitaciones conocidas
 
@@ -183,11 +214,11 @@ Primera versión estable de la línea 0.4. Reúne todos los cambios probados ant
 
 #### Seguridad
 
-- Las claves de API leídas de variables de entorno se envían solo al endpoint oficial del proveedor al que pertenecen. Con un `base_url` personalizado (un proxy, un gateway u otro proveedor), pasá `api_key` de forma explícita; `api_key=""` no envía ninguna credencial. `OpenAIEngine` y `AnthropicEngine` ya no siguen redirecciones HTTP. Ver el aviso [GHSA-mcgm-q29p-3984](https://github.com/GustavoBaranda/chatflow-agent/security/advisories/GHSA-mcgm-q29p-3984).
+- Las claves de API leídas de variables de entorno se envían solo al endpoint oficial del proveedor al que pertenecen. Con un `base_url` personalizado (un proxy, un gateway u otro proveedor), pasa `api_key` de forma explícita; `api_key=""` no envía ninguna credencial. `OpenAIEngine` y `AnthropicEngine` ya no siguen redirecciones HTTP. Ver el aviso [GHSA-mcgm-q29p-3984](https://github.com/GustavoBaranda/chatflow-agent/security/advisories/GHSA-mcgm-q29p-3984).
 
 #### Qué revisar al actualizar desde 0.3.3
 
-- Si enviás las solicitudes a un `base_url` personalizado y dependías de una variable de entorno para la clave, pasá `api_key` de forma explícita.
+- Si enviás las solicitudes a un `base_url` personalizado y dependías de una variable de entorno para la clave, pasa `api_key` de forma explícita.
 
 </Release>
 
@@ -209,7 +240,7 @@ Primera versión estable de la línea 0.4. Reúne todos los cambios probados ant
 - `WhatsAppChannel` desactiva por defecto los endpoints de documentación de FastAPI; se activan con `enable_docs=True`.
 - `OpenAIEngine` ya no reenvía `OPENAI_API_KEY` a un `base_url` remoto personalizado; esos endpoints requieren un `api_key` explícito.
 - `TelegramChannel` divide las respuestas de más de 4.096 caracteres.
-- Llamar a `execute()` sobre una herramienta asíncrona dentro de un bucle de eventos en ejecución lanza `ToolExecutionError`; usá `execute_async()`.
+- Llamar a `execute()` sobre una herramienta asíncrona dentro de un bucle de eventos en ejecución lanza `ToolExecutionError`; usa `execute_async()`.
 - `AnthropicEngine` reintenta los errores transitorios (HTTP 429, 5xx y 529) con espera exponencial y respeta `Retry-After`.
 
 </Release>
@@ -245,8 +276,8 @@ Primera versión estable de la línea 0.4. Reúne todos los cambios probados ant
 
 #### Qué revisar al actualizar desde 0.2.0
 
-- Definí `WHATSAPP_APP_SECRET` y pasalo a `WhatsAppChannel(app_secret=...)`.
-- Bajá `max_turns` a la cantidad de turnos completos que quieras conservar; el valor anterior ahora retiene varias veces más contexto.
+- Define `WHATSAPP_APP_SECRET` y pasalo a `WhatsAppChannel(app_secret=...)`.
+- Baja `max_turns` a la cantidad de turnos completos que quieras conservar; el valor anterior ahora retiene varias veces más contexto.
 
 </Release>
 

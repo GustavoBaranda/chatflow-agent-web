@@ -1,8 +1,8 @@
 ---
 title: "OpenAI e Endpoints Compatíveis"
 description: "Configuração, predefinições, gateways customizados e políticas de segurança para OpenAI, Groq, DeepSeek e xAI Grok."
-sourceRevision: "f45ca0e"
-sourceHash: "d6bb379bb472d28575a997d47713856eb8471b262a69436a2e7658ec6a0f7c90"
+sourceRevision: "8d743b5"
+sourceHash: "51b425238ba25eab92b4a6b3156a494484a5429a5db6e16232fe2d8732b27ab6"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -177,7 +177,7 @@ open_engine = OpenAIEngine(
 
 ## Restrições e Normalização de IDs de Chamadas de Ferramenta (v0.4.0)
 
-<VersionBadge version="0.4.0" status="stable" /> adiciona normalização determinística para valores `tool_call_id` da OpenAI com mais de 40 caracteres. A versão estável v0.3.4 não oferece essa garantia entre provedores:
+<VersionBadge version="0.4.0" status="released" /> adiciona normalização determinística para valores `tool_call_id` da OpenAI com mais de 40 caracteres. A versão v0.3.4 não oferece essa garantia entre provedores:
 
 1. **Truncamento e Hashing:** Se uma mensagem histórica contiver um ID de chamada de ferramenta superior a 40 caracteres, o `OpenAIEngine` o substitui com segurança por um identificador determinístico derivado de SHA-256 (`call_` + 24 caracteres hexadecimais).
 2. **Normalização de Tipos de Esquema:** O motor normaliza automaticamente os tipos de parâmetros do JSON Schema (`_lowercase_schema_types`) mantendo esquemas de propriedades customizadas, garantindo compatibilidade entre diferentes versões dos modelos da OpenAI.

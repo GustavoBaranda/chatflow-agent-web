@@ -1,8 +1,8 @@
 ---
 title: "Google Gemini e Anthropic Claude"
 description: "Google Gemini por meio do google-genai e Anthropic Claude por meio da Messages API no chatflow-agent v0.3.4."
-sourceRevision: "b4b2133"
-sourceHash: "8b21931cd693cdcfcccf6a47f58bcedb6b8f2c1fedaa4177e68942839308a060"
+sourceRevision: "8d743b5"
+sourceHash: "7601180f53ec6c4aef44933a2e34c4016dab2fb539bcfffc301fea979934bf77"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -17,7 +17,7 @@ O Google Gemini e o Anthropic Claude representam duas famílias de modelos avan�
 
 ## Motor Google Gemini
 
-Na versão estável v0.3.4, o `GeminiEngine` usa o cliente `google-genai` do Google para se comunicar com a Gemini Developer API e executar conversas de múltiplos turnos e chamadas de funções.
+Na versão v0.3.4, o `GeminiEngine` usa o cliente `google-genai` do Google para se comunicar com a Gemini Developer API e executar conversas de múltiplos turnos e chamadas de funções.
 
 <Callout type="info" title="Variante Suportada da API Gemini">
 O `GeminiEngine` suporta a **Gemini Developer API** (chaves de API do Google AI Studio). O Google Cloud Vertex AI não é suportado por este motor.
@@ -25,12 +25,12 @@ O `GeminiEngine` suporta a **Gemini Developer API** (chaves de API do Google AI 
 
 ### Autenticação e Credenciais
 
-Na versão estável v0.3.4, o motor lê as credenciais das seguintes fontes, por ordem de prioridade:
+Na versão v0.3.4, o motor lê as credenciais das seguintes fontes, por ordem de prioridade:
 1. `api_key` passada diretamente para `GeminiEngine(api_key="...")` ou `Agent(api_key="...")`.
 2. Variável de ambiente `GEMINI_API_KEY`.
 
 <Callout type="info" title="Opções de credenciais na v0.4.0">
-<VersionBadge version="0.4.0" status="stable" /> adiciona o fallback `GOOGLE_API_KEY` e a opção `api_key_in_query`. Essas opções não estão disponíveis na versão estável v0.3.4.
+<VersionBadge version="0.4.0" status="released" /> adiciona o fallback `GOOGLE_API_KEY` e a opção `api_key_in_query`. Essas opções não estão disponíveis na versão v0.3.4.
 </Callout>
 
 ```python
@@ -56,13 +56,13 @@ assistant = Agent(
 ### Arquitetura do Motor Gemini por Versão
 
 <div className="flex gap-2 my-3">
-  <VersionBadge version="0.3.4" status="stable" />
-  <VersionBadge version="0.4.0" status="stable" />
+  <VersionBadge version="0.3.4" status="released" />
+  <VersionBadge version="0.4.0" status="released" />
 </div>
 
 A implementação do Gemini passou por uma evolução arquitetural fundamental entre as versões:
 
-* **Na versão `v0.3.4` (Estável):** O motor usa o SDK oficial `google-genai` do Google (`from google import genai`), que é instalado automaticamente como dependência principal. Não há pool de conexões.
+* **Na versão `v0.3.4`:** O motor usa o SDK oficial `google-genai` do Google (`from google import genai`), que é instalado automaticamente como dependência principal. Não há pool de conexões.
 * **Na versão `v0.4.0`:** O motor foi reescrito utilizando `httpx` assíncrono nativo contra `https://generativelanguage.googleapis.com/v1beta`. Isso remove a dependência `google-genai` e, dentro de um escopo `async with runner:`, permite que as requisições ao Gemini compartilhem um único cliente HTTP com pool de conexões.
 
 Na v0.3.4, execute os turnos diretamente em um runner compartilhado:
@@ -90,7 +90,7 @@ asyncio.run(main())
 
 ### Configuração de Proxy Customizado (v0.4.0)
 
-<VersionBadge version="0.4.0" status="stable" /> Para direcionar requisições do Gemini por um proxy corporativo na v0.4.0, defina `GOOGLE_GEMINI_BASE_URL`. A versão estável v0.3.4 não oferece suporte a essa variável:
+<VersionBadge version="0.4.0" status="released" /> Para direcionar requisições do Gemini por um proxy corporativo na v0.4.0, defina `GOOGLE_GEMINI_BASE_URL`. A versão v0.3.4 não oferece suporte a essa variável:
 
 ```bash
 export GOOGLE_GEMINI_BASE_URL="https://gemini-proxy.internal.corp"
@@ -180,4 +180,4 @@ runner = Runner(starting_agent=researcher)
 Neste enxame:
 1. O **Researcher** roda no Gemini 2.5 Flash para ingestão rápida e pesquisa de dados.
 2. Com os dados coletados, a sessão transfere o controle para o **Synthesizer** no Claude 3.5 Sonnet.
-3. <VersionBadge version="0.4.0" status="stable" /> Na v0.4.0, mensagens históricas e IDs de chamadas de ferramentas são normalizados. A versão estável v0.3.4 não oferece essa garantia.
+3. <VersionBadge version="0.4.0" status="released" /> Na v0.4.0, mensagens históricas e IDs de chamadas de ferramentas são normalizados. A versão v0.3.4 não oferece essa garantia.

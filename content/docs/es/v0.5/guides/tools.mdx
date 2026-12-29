@@ -1,8 +1,8 @@
 ---
 title: "Herramientas y Function Calling"
 description: "Guía arquitectónica completa sobre llamadas a funciones, esquemas de tipos de parámetros, despacho síncrono y asíncrono, y aislamiento de errores en chatflow-agent."
-sourceRevision: "9ae258f"
-sourceHash: "4c2cfd1db159f4bd01aef0f468d233edbd2cbfea7f2a53083d0e7936e013645e"
+sourceRevision: "8d743b5"
+sourceHash: "d52771ddf2006a32d610642552fd12845d82ca82e369890cb7a35f331c0d1635"
 ---
 
 import { VersionBadge } from '@/components/docs/VersionBadge';
@@ -115,19 +115,23 @@ async def async_fetch_status(service_name: str) -> dict:
 Invocar <code>tool.execute()</code> de forma síncrona sobre una herramienta <code>async def</code> desde dentro de un bucle de eventos en ejecución (ej. en FastAPI, manejadores de Telegram o turnos del Runner) no está soportado. La llamada lanza <code>ToolExecutionError</code>, cuyo <code>original_error</code> es un <code>RuntimeError</code>; un bloque <code>except RuntimeError</code> no lo captura. Utiliza siempre <code>await tool.execute_async()</code> en código asíncrono.
 </Callout>
 
+### Parámetros Solo Posicionales
+
+<VersionBadge version="0.5.3" status="beta" /> Una herramienta puede declarar parámetros solo posicionales, como `city` en `def lookup(city, /)`. Los argumentos del modelo llegan por nombre, y el SDK pasa esos parámetros por posición. Antes de `0.5.3`, todas las llamadas a una herramienta así fallaban.
+
 ---
 
 ## Diferencias de Versión (v0.3.4 vs v0.4.0)
 
 La generación de esquemas y la ejecución de herramientas incorporan mejoras de seguridad importantes en **`v0.4.0`**:
 
-### Versión Estable (`v0.3.4`)
-* <VersionBadge version="0.3.4" status="stable" /> Formato de declaración canónico para Gemini (`to_gemini_declaration()`).
+### Versión de Referencia (`v0.3.4`)
+* <VersionBadge version="0.3.4" status="released" /> Formato de declaración canónico para Gemini (`to_gemini_declaration()`).
 * Mapeo de tipos de un solo nivel para tipos primitivos y `list`/`dict` sin parametrizar.
 * Funciones síncronas delegadas mediante `asyncio.to_thread` durante `execute_async()`, sin validación de argumentos en tiempo de ejecución.
 
 ### Mejoras en `v0.4.0`
-* <VersionBadge version="0.4.0" status="stable" /> **Validación de Argumentos con Pydantic en Tiempo de Ejecución (`validate_args=True` por defecto):**
+* <VersionBadge version="0.4.0" status="released" /> **Validación de Argumentos con Pydantic en Tiempo de Ejecución (`validate_args=True` por defecto):**
   Cada herramienta valida y convierte los argumentos suministrados por el modelo o por quien la invoca frente a sus anotaciones de tipo de Python antes de llamar a la función. Los argumentos inválidos lanzan **`ToolArgumentValidationError`** (una subclase de `ToolExecutionError`):
   * Los enteros sin comillas y los floats finitos se convierten sin problemas a destinos `str`, mientras que los booleanos, listas, diccionarios y `None` se rechazan para `str`.
   * Los booleanos en forma de cadena (`"true"`, `"false"`) se convierten a `bool`; los parámetros numéricos `int` y `float` rechazan los booleanos (`True`/`False`) y los valores no finitos `NaN`/`inf` (`allow_inf_nan=False`).
@@ -153,16 +157,16 @@ except ToolArgumentValidationError as exc:
     assert "values" in str(exc)
 ```
 
-* <VersionBadge version="0.4.0" status="stable" /> **Tipado de Colecciones, Union y Optional:**
+* <VersionBadge version="0.4.0" status="released" /> **Tipado de Colecciones, Union y Optional:**
   * Inspecciona esquemas de elementos internos para `list[T]`, `Sequence[T]`, `set[T]`, `frozenset[T]`, tuplas homogéneas `tuple[T, ...]`, `tuple` sin parametrizar, `dict` y `typing.Annotated[T, ...]`.
   * `Optional[T]` o `T | None` (donde `T` es un tipo soportado) genera `{ "type": "...", "nullable": True }` para Gemini y uniones anulables estándar de JSON Schema para OpenAI/Anthropic.
   * Las uniones de tipos soportados distintos (por ejemplo `int | str`) conservan cada miembro en una lista `anyOf`.
   * `int | float` se amplía de forma determinista a `"NUMBER"` sin importar el orden de declaración.
   * Las anotaciones no soportadas que no son uniones (como clases personalizadas, `BaseModel`, `TypedDict`, `dataclass`, `Enum` o `Literal`) mantienen el fallback de esquema `"STRING"` / `"string"` compatible con versiones anteriores y la validación `Any` en tiempo de ejecución, en lugar de una introspección profunda del esquema.
-* <VersionBadge version="0.4.0" status="stable" /> **`to_openai_parameters()`:** Función auxiliar pública que devuelve una copia profunda de los parámetros con formato JSON Schema (`{"type": "object", "properties": ..., "required": ...}`) para los motores de OpenAI y Anthropic.
-* <VersionBadge version="0.4.0" status="stable" /> **`ToolSchemaError` Inmediato ante Uniones sin Mapeo:** Se lanza en cuanto se crea la herramienta si una anotación de unión contiene un miembro sin mapeo concreto de esquema (por ejemplo `CustomClass | None`, `BaseModel | None` o `int | datetime`). Las anotaciones desconocidas que no son uniones y los parámetros sin anotar siguen recurriendo a `"STRING"` / `"string"`.
-* <VersionBadge version="0.4.0" status="stable" /> **Tipado Estático con `@overload` y `Tool.clone()`:** `@tool` y `@agent.tool` ofrecen firmas `@overload` que devuelven `Tool`, y `Tool.clone(validate_args=...)` crea una copia superficial aislada cuando la herramienta se comparte entre agentes.
-* <VersionBadge version="0.4.0" status="stable" /> **Exclusión de Argumentos Variables:** `*args` y `**kwargs` se omiten automáticamente de los esquemas de parámetros.
+* <VersionBadge version="0.4.0" status="released" /> **`to_openai_parameters()`:** Función auxiliar pública que devuelve una copia profunda de los parámetros con formato JSON Schema (`{"type": "object", "properties": ..., "required": ...}`) para los motores de OpenAI y Anthropic.
+* <VersionBadge version="0.4.0" status="released" /> **`ToolSchemaError` Inmediato ante Uniones sin Mapeo:** Se lanza en cuanto se crea la herramienta si una anotación de unión contiene un miembro sin mapeo concreto de esquema (por ejemplo `CustomClass | None`, `BaseModel | None` o `int | datetime`). Las anotaciones desconocidas que no son uniones y los parámetros sin anotar siguen recurriendo a `"STRING"` / `"string"`.
+* <VersionBadge version="0.4.0" status="released" /> **Tipado Estático con `@overload` y `Tool.clone()`:** `@tool` y `@agent.tool` ofrecen firmas `@overload` que devuelven `Tool`, y `Tool.clone(validate_args=...)` crea una copia superficial aislada cuando la herramienta se comparte entre agentes.
+* <VersionBadge version="0.4.0" status="released" /> **Exclusión de Argumentos Variables:** `*args` y `**kwargs` se omiten automáticamente de los esquemas de parámetros.
 
 ---
 
@@ -180,7 +184,7 @@ En producción, las herramientas pueden experimentar tiempos de espera de red, c
    ```
 3. Se escribe en el log `chatflow_agent.runner` un registro `turn.tool_error` con el mismo `trace_id`. Desde `0.5.0`, ese `trace_id` es el `turn_id` del turno, y el registro nombra las clases de excepción sin el texto de la excepción ni un stack trace. Nada de la excepción se expone al modelo. En lugar de interrumpir la conversación, el agente activo recibe únicamente el error genérico y puede intentar otro enfoque, informar al usuario o transferir a una cola de soporte humano. Si el modelo necesita una explicación específica, haz que la herramienta **devuelva** un mensaje breve y seguro para el usuario en lugar de lanzar una excepción.
 
-<VersionBadge version="0.5.2" status="beta" /> Un resultado que no se puede codificar como JSON, por ejemplo con una referencia circular o una clave de diccionario que no es un string, se trata igual: la herramienta ya se ejecutó, el modelo recibe un `ToolResult` de error con el `trace_id` y el turno continúa. Antes de `0.5.2`, hacía que todo el turno lanzara `JsonCodecError`.
+<VersionBadge version="0.5.2" status="beta" /> Un resultado que no se puede codificar como JSON, por ejemplo con una referencia circular o una clave de diccionario que no es un string, se trata igual: la herramienta ya se ejecutó, el modelo recibe un `ToolResult` de error con el `trace_id` y el turno continúa. Antes de `0.5.2`, hacía que todo el turno lanzara `JsonCodecError`. Desde `0.5.3`, esto cubre cualquier fallo al codificar el resultado, como un `__str__` que lanza una excepción.
 
 ---
 

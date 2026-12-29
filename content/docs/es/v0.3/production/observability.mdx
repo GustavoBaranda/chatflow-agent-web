@@ -1,8 +1,8 @@
 ---
 title: "Observabilidad y Depuración"
 description: "Registro estructurado en producción, telemetría, IDs de correlación, trazado de herramientas e inspección en sistemas chatflow-agent."
-sourceRevision: "85c705c"
-sourceHash: "fd5778c751de69677c189184be1342251492506b92c09880bafa8ddf8a42b58d"
+sourceRevision: "8d743b5"
+sourceHash: "90d4d1e92b11557baa84ea8c208769aab8cd9da185d76bfc188890ab41e50553"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -33,7 +33,7 @@ chatflow_agent
 El SDK no emite métricas ni trazas, y los loggers de los motores no registran cargas útiles de las peticiones, latencias ni recuentos de tokens. Añade esa instrumentación en tu aplicación si la necesitas.
 
 <Callout type="info" title="Loggers adicionales en v0.4.0">
-<VersionBadge version="0.4.0" status="stable" /> agrega `chatflow_agent.tools` y `chatflow_agent.memory`. La versión estable v0.3.4 no los emite.
+<VersionBadge version="0.4.0" status="released" /> agrega `chatflow_agent.tools` y `chatflow_agent.memory`. La versión v0.3.4 no los emite.
 </Callout>
 
 ## Configuración de Registros Estructurados

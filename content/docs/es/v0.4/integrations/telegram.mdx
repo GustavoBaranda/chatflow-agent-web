@@ -1,8 +1,8 @@
 ---
 title: "Integración con Bots de Telegram"
 description: "Despliega asistentes de IA multi-agente en Telegram con python-telegram-bot, memoria de sesión, división de mensajes y controles de administración para grupos."
-sourceRevision: "e918057"
-sourceHash: "7ba8875283e88a9e63317ff61910ea95b0b05a4f5fbe80091bf86504c79a551e"
+sourceRevision: "8d743b5"
+sourceHash: "3812ddf72f0345bf1d5bb376667edbf290cef0328a149063172a84969708647c"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -81,11 +81,11 @@ El constructor de `TelegramChannel` acepta las siguientes opciones:
 | `allowed_updates` | `list[str] \| None` | `None` | Restringe tipos de actualizaciones (ej. `["message"]`). Por defecto todas. |
 | `concurrent_updates` | `bool \| int \| BaseUpdateProcessor` | `False` | Keyword-only (`v0.4.0`). Habilita el procesamiento concurrente entre distintos chats (validado con `ConfigurationError`). |
 | `max_retry_after_seconds` | `float` | `60.0` | Keyword-only (`v0.4.0`). Tiempo máximo de espera (en segundos) ante `RetryAfter` por bloque saliente (validado con `ConfigurationError`). |
-| `turn_timeout` | `float \| None` | `None` | Keyword-only <VersionBadge version="0.4.1" status="stable" />. Duración máxima de cada turno, en segundos, que se pasa a `Runner.run_async()`. `None` deja los turnos sin límite. Ver [Tiempo límite del turno](#tiempo-límite-del-turno). |
+| `turn_timeout` | `float \| None` | `None` | Keyword-only <VersionBadge version="0.4.1" status="released" />. Duración máxima de cada turno, en segundos, que se pasa a `Runner.run_async()`. `None` deja los turnos sin límite. Ver [Tiempo límite del turno](#tiempo-límite-del-turno). |
 
 ## Tiempo Límite del Turno
 
-<VersionBadge version="0.4.1" status="stable" />
+<VersionBadge version="0.4.1" status="released" />
 
 Desde `v0.4.1`, `TelegramChannel(..., turn_timeout=...)` limita cuánto puede durar cada turno. El canal pasa el valor a `Runner.run_async()` mediante `BaseChannel.dispatch_async(..., *, turn_timeout=None)`, así que el límite empieza a contar cuando el turno tiene el bloqueo de la sesión. El valor predeterminado, `None`, mantiene el comportamiento anterior, sin límite.
 

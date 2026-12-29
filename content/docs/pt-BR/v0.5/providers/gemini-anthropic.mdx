@@ -1,8 +1,8 @@
 ---
 title: "Google Gemini e Anthropic Claude"
 description: "Integração de modelos de fronteira de alto desempenho com Google Gemini REST v1beta e Anthropic Claude Messages API."
-sourceRevision: "9ae258f"
-sourceHash: "06da71353d96b5e0df151535de32190f69271f6b1dd271d038e56a89b4f438c3"
+sourceRevision: "8d743b5"
+sourceHash: "5278ee8652d809e9c8d677c13620141035bb2c983bf1597d5f57f2a166dadaf3"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -55,13 +55,13 @@ assistant = Agent(
 ### Pool de Conexões e Arquitetura Zero-SDK
 
 <div className="flex gap-2 my-3">
-  <VersionBadge version="0.4.0" status="stable" />
-  <VersionBadge version="0.3.4" status="stable" />
+  <VersionBadge version="0.4.0" status="released" />
+  <VersionBadge version="0.3.4" status="released" />
 </div>
 
 A implementação do Gemini passou por uma reformulação arquitetural significativa entre as versões:
 
-* **Na `v0.3.4` (Estável):** O motor importava o SDK oficial `google-genai` do Google (`from google import genai`), exigindo a instalação da biblioteca de cliente externa.
+* **Na `v0.3.4`:** O motor importava o SDK oficial `google-genai` do Google (`from google import genai`), exigindo a instalação da biblioteca de cliente externa.
 * **Desde a `v0.4.0`:** O motor foi totalmente reescrito usando `httpx` assíncrono nativo contra `https://generativelanguage.googleapis.com/v1beta` (o `google-genai` deixou de ser uma dependência). Quando o Gemini omite o `id` de uma chamada de ferramenta, o `GeminiEngine` atribui um ID sintético resistente a colisões (`cf_gemini_<24 hex>`) no histórico local e omite os IDs sintéticos ao enviar as partes `functionResponse` de volta ao Gemini (preservando byte a byte os IDs reais do provedor). Ele também suporta **pool de conexões** entre os turnos dos agentes:
 
 ```python
@@ -154,7 +154,7 @@ O `AnthropicEngine` repete automaticamente requisições em caso de restrições
 * **Intervalo Base:** 1.0 segundo.
 * **Intervalo Máximo:** 10.0 segundos.
 
-Esses valores são fixos na `v0.4.0`. <VersionBadge version="0.4.1" status="stable" /> Desde a `v0.4.1` eles podem ser alterados com os argumentos `max_retries`, `base_delay` e `max_delay`, somente nomeados, e `attempt_timeout_seconds` pode limitar o tempo total de cada tentativa; veja [Mudanças na v0.4.1](/pt-BR/docs/v0.5/providers#mudanças-na-v041). Quando uma resposta repetida inclui um cabeçalho `Retry-After` numérico positivo, esse valor substitui o intervalo exponencial (limitado a `max_delay`, 10 segundos por padrão); cabeçalhos `Retry-After` negativos ou malformados voltam à espera exponencial.
+Esses valores são fixos na `v0.4.0`. <VersionBadge version="0.4.1" status="released" /> Desde a `v0.4.1` eles podem ser alterados com os argumentos `max_retries`, `base_delay` e `max_delay`, somente nomeados, e `attempt_timeout_seconds` pode limitar o tempo total de cada tentativa; veja [Mudanças na v0.4.1](/pt-BR/docs/v0.5/providers#mudanças-na-v041). Quando uma resposta repetida inclui um cabeçalho `Retry-After` numérico positivo, esse valor substitui o intervalo exponencial (limitado a `max_delay`, 10 segundos por padrão); cabeçalhos `Retry-After` negativos ou malformados voltam à espera exponencial.
 
 ---
 

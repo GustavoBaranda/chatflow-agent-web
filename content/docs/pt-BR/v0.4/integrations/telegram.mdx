@@ -1,8 +1,8 @@
 ---
 title: "Integração com Bots do Telegram"
 description: "Implante assistentes de IA multiagente no Telegram com python-telegram-bot, memória de sessão, divisão de mensagens e controles de administração em grupos."
-sourceRevision: "e918057"
-sourceHash: "7ba8875283e88a9e63317ff61910ea95b0b05a4f5fbe80091bf86504c79a551e"
+sourceRevision: "8d743b5"
+sourceHash: "3812ddf72f0345bf1d5bb376667edbf290cef0328a149063172a84969708647c"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -81,11 +81,11 @@ O construtor do `TelegramChannel` aceita as seguintes opções:
 | `allowed_updates` | `list[str] \| None` | `None` | Restringe tipos de atualizações (ex.: `["message"]`). O padrão é todas. |
 | `concurrent_updates` | `bool \| int \| BaseUpdateProcessor` | `False` | Keyword-only (`v0.4.0`). Habilita processamento concorrente entre chats diferentes (validado com `ConfigurationError`). |
 | `max_retry_after_seconds` | `float` | `60.0` | Keyword-only (`v0.4.0`). Tempo máximo de espera (em segundos) em `RetryAfter` por bloco enviado (validado com `ConfigurationError`). |
-| `turn_timeout` | `float \| None` | `None` | Keyword-only <VersionBadge version="0.4.1" status="stable" />. Duração máxima de cada turno, em segundos, repassada a `Runner.run_async()`. `None` deixa os turnos sem limite. Veja [Tempo limite do turno](#tempo-limite-do-turno). |
+| `turn_timeout` | `float \| None` | `None` | Keyword-only <VersionBadge version="0.4.1" status="released" />. Duração máxima de cada turno, em segundos, repassada a `Runner.run_async()`. `None` deixa os turnos sem limite. Veja [Tempo limite do turno](#tempo-limite-do-turno). |
 
 ## Tempo Limite do Turno
 
-<VersionBadge version="0.4.1" status="stable" />
+<VersionBadge version="0.4.1" status="released" />
 
 Desde a `v0.4.1`, `TelegramChannel(..., turn_timeout=...)` limita quanto tempo cada turno pode durar. O canal repassa o valor a `Runner.run_async()` por meio de `BaseChannel.dispatch_async(..., *, turn_timeout=None)`, então o limite começa a contar quando o turno detém o lock da sessão. O padrão, `None`, mantém o comportamento anterior, sem limite.
 

@@ -1,8 +1,8 @@
 ---
 title: "Runner y Ciclo de Vida de Ejecución"
 description: "Guía detallada sobre el bucle conversacional de múltiples turnos, resolución de motores, flujo de ejecución de herramientas, tiempos límite y reversión transaccional en chatflow-agent."
-sourceRevision: "bfce6f8"
-sourceHash: "ef03a7a9fe81d230f3881c5522250e1fd5668ee02cbcb65e57e6369b1a539a8f"
+sourceRevision: "8d743b5"
+sourceHash: "4c8554b710ffa1e3ce94aeede1dac42ff2c8b610be3743346ccb197c630c2b84"
 ---
 
 import { VersionBadge } from '@/components/docs/VersionBadge';
@@ -132,7 +132,7 @@ except Exception:
   * Los metadatos de la sesión no se restauran.
   * La cancelación (`asyncio.CancelledError`, lanzada por ejemplo por `asyncio.wait_for` al agotarse el tiempo) no es una `Exception`, por lo que un turno cancelado **no** se revierte: los mensajes que ya añadió permanecen en el historial.
 
-La reversión completa del historial, el agente activo y los metadatos, incluso ante cancelación y `turn_timeout`, es una característica de <VersionBadge version="0.4.0" status="stable" />.
+La reversión completa del historial, el agente activo y los metadatos, incluso ante cancelación y `turn_timeout`, es una característica de <VersionBadge version="0.4.0" status="released" />.
 
 ---
 
@@ -188,8 +188,8 @@ No invoques <code>runner.run()</code> dentro de un bucle de eventos asyncio acti
 
 El motor de ejecución `Runner` incluye mejoras sustanciales de concurrencia y rendimiento entre versiones:
 
-### Versión Estable (`v0.3.4`)
-* <VersionBadge version="0.3.4" status="stable" /> Bucle multi-agente central con `max_handoffs_per_turn` y `max_tool_iterations`.
+### Versión de Referencia (`v0.3.4`)
+* <VersionBadge version="0.3.4" status="released" /> Bucle multi-agente central con `max_handoffs_per_turn` y `max_tool_iterations`.
 * Bloqueo de sesión mediante `session.lock`: serializa los turnos de una sesión con el `SessionStore` en memoria (un único bucle de eventos); no con `SQLiteSessionStore`, que crea un nuevo objeto de sesión y un nuevo bloqueo en cada llamada.
 * Reversión solo del historial cuando una excepción ordinaria escapa de un turno; sin reversión ante cancelación.
 * Ejecución asíncrona directa mediante `await runner.run_async(...)`:
@@ -208,7 +208,7 @@ async def handle_requests():
 ```
 
 <Callout type="info" title="Mejoras en v0.4.0">
-La gestión de conexiones HTTP compartidas mediante <code>async with runner:</code> (para peticiones a Gemini), la prevención de turnos reentrantes con <code>ReentrantTurnError</code>, la serialización por sesión para almacenes SQLite, la reversión completa del estado incluida la cancelación y el seguimiento de cancelación en hilos trabajadores se introducen en <strong>v0.4.0</strong>. En la versión estable v0.3.4, ejecuta los turnos directamente sobre la instancia compartida del runner.
+La gestión de conexiones HTTP compartidas mediante <code>async with runner:</code> (para peticiones a Gemini), la prevención de turnos reentrantes con <code>ReentrantTurnError</code>, la serialización por sesión para almacenes SQLite, la reversión completa del estado incluida la cancelación y el seguimiento de cancelación en hilos trabajadores se introducen en <strong>v0.4.0</strong>. En la versión v0.3.4, ejecuta los turnos directamente sobre la instancia compartida del runner.
 </Callout>
 
 ---

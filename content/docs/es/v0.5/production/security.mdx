@@ -1,8 +1,8 @@
 ---
 title: "Buenas Prácticas de Seguridad"
 description: "Directrices de defensa en profundidad para chatflow-agent, aislamiento de credenciales, mitigaciones de inyección de prompts, firmas de webhooks y privacidad de datos."
-sourceRevision: "9ae258f"
-sourceHash: "27dcf80622effae14ab855e158ff43c37aa0d40c4414624c0570478f3b7239b8"
+sourceRevision: "8d743b5"
+sourceHash: "9c858a5fbc616ff0a9c8aebb54c02f0e65f8e07d5bd435ce9918cb79af130f12"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -91,7 +91,7 @@ Con `verify_signature=True` (el valor predeterminado), construir el canal sin un
 
 ### Enmascaramiento Automático de Números Telefónicos
 
-Los números telefónicos de clientes recibidos vía WhatsApp son Información de Identificación Personal (PII). Desde `v0.4.0`, `WhatsAppChannel` enmascara los valores tanto en sus propios mensajes de log como en la respuesta JSON HTTP del webhook (`"sender"`) conservando los cuatro primeros y los tres últimos caracteres de entrada; por ejemplo, el remitente de Meta `14155552671` se convierte en `1415***671`. Desde `0.5.2`, el número también se enmascara en los tracebacks de los errores en segundo plano y en las advertencias de `SQLiteSessionStore` que nombran una sesión. Los errores que llegan a tu código, como `SessionDeletedError`, conservan el ID de sesión completo. El número sin procesar se sigue usando internamente como ID de sesión y metadatos almacenados por el almacén de sesiones y en el argumento que se pasa a `on_24h_window_expired`. Las aplicaciones y las herramientas externas deben aplicar sus propias políticas de ocultación sobre los datos persistidos.
+Los números telefónicos de clientes recibidos vía WhatsApp son Información de Identificación Personal (PII). Desde `v0.4.0`, `WhatsAppChannel` enmascara los valores tanto en sus propios mensajes de log como en la respuesta JSON HTTP del webhook (`"sender"`) conservando los cuatro primeros y los tres últimos caracteres de entrada; por ejemplo, el remitente de Meta `14155552671` se convierte en `1415***671`. Desde `0.5.2`, el número también se enmascara en los tracebacks de los errores en segundo plano y en las advertencias de `SQLiteSessionStore` que nombran una sesión. Desde `0.5.3`, los logs de WhatsApp también reemplazan los IDs de mensaje sin procesar, que pueden revelar el número, por una referencia SHA-256 corta. Los errores que llegan a tu código, como `SessionDeletedError`, conservan el ID de sesión completo. El número sin procesar se sigue usando internamente como ID de sesión y metadatos almacenados por el almacén de sesiones y en el argumento que se pasa a `on_24h_window_expired`. Las aplicaciones y las herramientas externas deben aplicar sus propias políticas de ocultación sobre los datos persistidos.
 
 ### Administración en Chats Grupales de Telegram
 
@@ -126,12 +126,12 @@ def update_email(user_id: int, new_email: str) -> str:
 
 ## Seguridad en Reentrancia y Concurrencia
 
-<VersionBadge version="0.4.0" status="stable" />
+<VersionBadge version="0.4.0" status="released" />
 
 A partir de `v0.4.0`, `Runner` protege las sesiones frente a turnos reentrantes y carreras con reinicios:
 - Si código iniciado por un turno en curso (una herramienta, o una tarea o hilo que esta inicie: `create_task`, `gather`, `wait_for`, `TaskGroup`, `asyncio.to_thread`) invoca `runner.run_async`, `runner.run`, `runner.reset_session_async` o `runner.reset_session` para la misma sesión, `Runner` lanza `ReentrantTurnError` de inmediato en lugar de provocar un interbloqueo. Utiliza `Runner.spawn_turn()` para encolar un turno posterior.
 - Las peticiones independientes para la misma sesión —incluido `Runner.reset_session_async(session_id)` (utilizado por el `/reset` de `TelegramChannel`)— se serializan mediante el bloqueo de sesión (por instancia de almacén, ID de sesión y bucle de eventos).
-- En `v0.4.0`, el comando interactivo `/reset` de `CLIChannel` invoca directamente `session.clear_history()`, sin el bloqueo de sesión del `Runner`. <VersionBadge version="0.4.1" status="stable" /> Desde `v0.4.1` usa `Runner.reset_session()`, así que se serializa con los turnos de la misma sesión como cualquier otro reinicio.
+- En `v0.4.0`, el comando interactivo `/reset` de `CLIChannel` invoca directamente `session.clear_history()`, sin el bloqueo de sesión del `Runner`. <VersionBadge version="0.4.1" status="released" /> Desde `v0.4.1` usa `Runner.reset_session()`, así que se serializa con los turnos de la misma sesión como cualquier otro reinicio.
 
 Límites arquitectónicos:
 - La serialización aplica a una sola instancia de almacén y bucle de eventos; despliegues multiproceso o distribuidos requieren coordinación externa.

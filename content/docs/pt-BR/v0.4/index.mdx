@@ -1,8 +1,8 @@
 ---
 title: Visão Geral da Documentação
 description: Documentação técnica oficial do chatflow-agent v0.4.1 — o framework leve e assíncrono em Python para fluxos conversacionais multiagente.
-sourceRevision: "8d743b5"
-sourceHash: "c5685c2342215de93b944dd36bf6c6e03be7ff4ff0c9fdea8fab4aad9acc50a2"
+sourceRevision: "e1fcf59"
+sourceHash: "d699accd13297b76378f1721f92bbf198c37604281be4173f35d0c3dcc3119d5"
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
@@ -17,12 +17,12 @@ import { VersionBadge } from '@/components/docs/VersionBadge';
 
 O **`chatflow-agent`** é um framework Python open-source, leve e assíncrono projetado para orquestrar agentes conversacionais de IA, chamadas de funções validadas em tempo de execução, transferências (*handoffs*) multiagente e pipelines multicanal sem o peso de frameworks monolíticos.
 
-<Callout type="info" title="O que a linha 0.4 inclui">
-Entre os principais recursos da linha `0.4` estão validação Pydantic em tempo de execução para argumentos de ferramentas ativada por padrão (`validate_args=True` e `ToolArgumentValidationError`), transporte REST direto do Gemini via `httpx` (removendo a dependência `google-genai`), reversão transacional completa de turnos (histórico, agente ativo e metadados em exceções, cancelamentos e timeouts), prevenção de deadlocks por reentrância (`ReentrantTurnError` e `Runner.spawn_turn()`), `Runner.reset_session_async()` seguro para a sessão, SQLite persistente em memória (`db_path=":memory:"`) e validação estrita `ConfigurationError`. Atualizando da `v0.3.4`? Leia [Novidades na 0.4.0](/pt-BR/docs/v0.4/getting-started/whats-new) e o [Guia de Migração (0.3.4 → 0.4.0)](/pt-BR/docs/v0.4/getting-started/migration).
-</Callout>
-
 <Callout type="warn" title="A linha 0.4 não tem mais suporte">
 Esta documentação cobre o `chatflow-agent` `0.4.1`, a última versão da linha `0.4`, que não recebe mais correções. A versão mais recente é a `%SDK_VERSION%` (Beta), com mudanças incompatíveis em relação à `0.4.x`, e um `pip install chatflow-agent` sem versão fixa a instala. Fixe `chatflow-agent==0.4.1` para seguir estas páginas. Antes de atualizar, leia o [histórico de versões](/pt-BR/changelog) e o [guia de migração para a 0.5](https://github.com/GustavoBaranda/chatflow-agent/blob/v%SDK_VERSION%/docs/MIGRATION_0.5.md).
+</Callout>
+
+<Callout type="info" title="O que a linha 0.4 inclui">
+Entre os principais recursos da linha `0.4` estão validação Pydantic em tempo de execução para argumentos de ferramentas ativada por padrão (`validate_args=True` e `ToolArgumentValidationError`), transporte REST direto do Gemini via `httpx` (removendo a dependência `google-genai`), reversão transacional completa de turnos (histórico, agente ativo e metadados em exceções, cancelamentos e timeouts), prevenção de deadlocks por reentrância (`ReentrantTurnError` e `Runner.spawn_turn()`), `Runner.reset_session_async()` seguro para a sessão, SQLite persistente em memória (`db_path=":memory:"`) e validação estrita `ConfigurationError`. Atualizando da `v0.3.4`? Leia [Novidades na 0.4.0](/pt-BR/docs/v0.4/getting-started/whats-new) e o [Guia de Migração (0.3.4 → 0.4.0)](/pt-BR/docs/v0.4/getting-started/migration).
 </Callout>
 
 ## Arquitetura do Sistema em Resumo
